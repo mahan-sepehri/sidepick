@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.35.3
+
+- The store pages show the new install steps: install from the VS Code Marketplace or Open VSX (Cursor, VSCodium, Windsurf) and get updates automatically.
+- New FAQ entries: VS Code's "Do you trust the publisher?" prompt, and switching from a `.vsix` install to the store version.
+- Published to both stores without stored tokens (GitHub OIDC trusted publishing).
+
 ## 0.35.2
 
 - First release on the VS Code Marketplace and Open VSX.

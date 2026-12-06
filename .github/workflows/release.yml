@@ -2,12 +2,12 @@ name: release
 
 # Push a tag like v0.35.2 (matching package.json's version) to publish
 # the same .vsix to the VS Code Marketplace and Open VSX.
-# VS Code Marketplace: Trusted Publishing (GitHub OIDC), no token. The policy on
+# Both stores trust this workflow over GitHub OIDC; no tokens are stored.
+#   VS Code Marketplace: Trusted Publishing policy on
 #   marketplace.visualstudio.com/manage/publishers/mahan-sepehri/trustedpublishing
-#   names this repo and this file (release.yml); renaming the file breaks it.
-# Open VSX: the first version needs secret OVSX_PAT (open-vsx.org access token).
-#   After that, register this workflow under Settings > Trusted Publishers on
-#   open-vsx.org and delete the secret: the step then publishes over OIDC.
+#   Open VSX: Settings > Trusted Publishers on open-vsx.org.
+#   Both name this repo and this file (release.yml): renaming the file breaks publishing.
+# Open VSX falls back to secret OVSX_PAT (an open-vsx.org access token) if one is set.
 
 on:
   push:
