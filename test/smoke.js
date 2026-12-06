@@ -53,7 +53,22 @@ function assert(cond, msg) {
 // ---------- a page to drive ----------
 const PAGE = `<!doctype html><title>Sidepick smoke</title>
 <h1 id="h">waiting</h1><button id="go" onclick="document.getElementById('h').textContent='clicked'">Go</button>
-<script>console.log("smoke page loaded")</script>`;
+<script>console.log("smoke page loaded")
+// Diagnostics for a click that doesn't land: every input event the page sees,
+// and anything that could move the button or take input away (resize, focus).
+window.__ev = [];
+const t0 = performance.now();
+const note = (type, extra) => window.__ev.push({ type, t: Math.round(performance.now() - t0), ...extra });
+for (const type of ["pointerdown", "pointerup", "mousedown", "mouseup", "click"])
+  addEventListener(type, e => note(type, { x: Math.round(e.clientX), y: Math.round(e.clientY), trusted: e.isTrusted, target: e.target.id || e.target.tagName }), true);
+let moves = 0;
+addEventListener("mousemove", () => moves++ === 0 && note("first mousemove"), true);
+addEventListener("resize", () => note("resize", { w: innerWidth, h: innerHeight }));
+addEventListener("focus", () => note("window focus"));
+addEventListener("blur", () => note("window blur"));
+document.addEventListener("visibilitychange", () => note("visibility", { state: document.visibilityState }));
+window.__moves = () => moves;
+</script>`;
 const site = http.createServer((req, res) => {
   res.writeHead(200, { "content-type": "text/html" });
   res.end(PAGE);
@@ -77,9 +92,42 @@ async function driveThePage(siteUrl) {
   try {
     await tool("wait", { text: "clicked", timeout: 5000 });
   } catch {
-    const ev = await tool("evaluate", { expression: "document.getElementById('h').textContent" });
-    throw new Error(`the click did not land (${clicked.text}); the heading says ${ev.text}`);
+    const at = /at \((-?\d+), (-?\d+)\)/.exec(clicked.text) || [];
+    const diag = await clickDiagnostics(Number(at[1]), Number(at[2]));
+    throw new Error(`the click did not land (${clicked.text}); the heading says ${diag.heading}\n  diagnostics: ${JSON.stringify(diag, null, 2).replace(/\n/g, "\n  ")}`);
   }
+}
+
+// What the page saw, and what sits at the point the engine clicked. Also saved
+// to click-diagnostics.json in the artifacts.
+async function clickDiagnostics(x, y) {
+  const expression = `(() => {
+    const b = document.getElementById("go").getBoundingClientRect();
+    const hit = Number.isFinite(${x}) ? document.elementFromPoint(${x}, ${y}) : null;
+    return {
+      heading: document.getElementById("h").textContent,
+      events: window.__ev,
+      mousemoves: window.__moves(),
+      button: { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height) },
+      clickedAt: { x: ${x}, y: ${y}, hit: hit ? (hit.id || hit.tagName) : null },
+      viewport: { w: innerWidth, h: innerHeight, dpr: devicePixelRatio, zoom: visualViewport && visualViewport.scale },
+      window: { w: outerWidth, h: outerHeight, x: screenX, y: screenY },
+      focus: document.hasFocus(),
+      visibility: document.visibilityState,
+      readyState: document.readyState,
+    };
+  })()`;
+  let diag;
+  try {
+    const r = await tool("evaluate", { expression });
+    diag = JSON.parse(r.text.slice(r.text.indexOf("{")));
+  } catch (e) {
+    diag = { error: `diagnostics failed: ${e.message}` };
+  }
+  try {
+    fs.writeFileSync(path.join(ARTIFACTS, "click-diagnostics.json"), JSON.stringify(diag, null, 2));
+  } catch {}
+  return diag;
 }
 
 function engineRecordedPid() {
