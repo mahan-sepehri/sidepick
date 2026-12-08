@@ -2,7 +2,7 @@
   "name": "sidepick",
   "displayName": "Sidepick",
   "description": "A shared browser for Claude Code and Codex: a live Chrome window next to VS Code and Cursor that you and your agent both see and drive. Pick elements into the prompt, verify changes after hot reload, measure, fill forms, test every screen size.",
-  "version": "0.36.0",
+  "version": "0.36.1",
   "publisher": "mahan-sepehri",
   "license": "MIT",
   "engines": {
@@ -43,7 +43,7 @@
     "color": "#1b1b1d",
     "theme": "dark"
   },
-  "homepage": "https://github.com/mahan-sepehri/sidepick#readme",
+  "homepage": "https://mahan-sepehri.github.io/sidepick/",
   "bugs": {
     "url": "https://github.com/mahan-sepehri/sidepick/issues"
   },

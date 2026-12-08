@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.36.1
+
+- New website: [mahan-sepehri.github.io/sidepick](https://mahan-sepehri.github.io/sidepick/) walks through pick, fix, verify, screen sizes, measure and mark up as you scroll. The store pages' Homepage link now goes there.
+
 ## 0.36.0
 
 - Works with Codex: OpenAI's Codex extension for VS Code and Cursor (`openai.chatgpt`) gets the same 23 browser tools, and picks, marked screenshots and errors go into its chat as an attached file.
