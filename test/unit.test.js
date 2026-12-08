@@ -66,6 +66,124 @@ test("broken registrations (the editor without ELECTRON_RUN_AS_NODE) are recogni
   assert.strictEqual(broken(null), false);
 });
 
+// ---------- MCP registration with Codex (~/.codex/config.toml) ----------
+
+test("Codex: Sidepick's table, with Windows paths and the editor's runtime", () => {
+  const t = platform.codexMcpToml({ nodePath: "C:\\Program Files\\cursor\\Cursor.exe", env: { ELECTRON_RUN_AS_NODE: "1" }, script: "C:\\Users\\a\\.sidepick\\mcp-server.js" });
+  assert.strictEqual(t, '[mcp_servers.sidepick]\ncommand = "C:\\\\Program Files\\\\cursor\\\\Cursor.exe"\nargs = ["C:\\\\Users\\\\a\\\\.sidepick\\\\mcp-server.js"]\nenv = { ELECTRON_RUN_AS_NODE = "1" }\n');
+  assert.ok(!/approval/.test(t));
+  assert.ok(/^default_tools_approval_mode = "approve"$/m.test(platform.codexMcpToml({ nodePath: "/n", script: "/s", approveAll: true })));
+});
+
+test("Codex: the config keeps everything but Sidepick's table", () => {
+  const entry = { nodePath: "/opt/homebrew/bin/node", script: "/u/.sidepick/mcp-server.js" };
+  const block = platform.codexMcpToml(entry);
+  assert.strictEqual(platform.withCodexMcp("", entry), block);
+  assert.strictEqual(platform.withCodexMcp('model = "a"', entry), 'model = "a"\n\n' + block);
+  const before = 'model = "a"\n\n[mcp_servers.sidepick]\ncommand = "old"\nargs = ["old"]\n\n[mcp_servers.sidepick.env]\nA = "1"\n\n[mcp_servers.other]\ncommand = "o"\n';
+  const after = platform.withCodexMcp(before, entry);
+  assert.strictEqual(after, 'model = "a"\n\n' + block + '\n[mcp_servers.other]\ncommand = "o"\n');
+  // Writing it again changes nothing.
+  assert.strictEqual(platform.withCodexMcp(after, entry), after);
+});
+
+test("Codex: what the user set in Sidepick's table stays", () => {
+  const entry = { nodePath: "/n", script: "/s", env: { ELECTRON_RUN_AS_NODE: "1" } };
+  const before = [
+    "# Sidepick's browser tools.",
+    "[mcp_servers.sidepick] # the browser",
+    'command = "old"',
+    "args = [",
+    '  "old",',
+    "]",
+    "tool_timeout_sec = 120",
+    'env = { A = "1" }',
+    "",
+    "[mcp_servers.sidepick.tools.browser_click]",
+    'approval_mode = "approve"',
+    "",
+    "[mcp_servers.sidepick.env]",
+    'B = "2"',
+    "",
+    "# my projects",
+    '[projects."/x"]',
+    'trust_level = "trusted"',
+    "",
+  ].join("\n");
+  const want = [
+    "# Sidepick's browser tools.",
+    "[mcp_servers.sidepick] # the browser",
+    'command = "/n"',
+    'args = ["/s"]',
+    'env = { ELECTRON_RUN_AS_NODE = "1" }',
+    "tool_timeout_sec = 120",
+    "",
+    "[mcp_servers.sidepick.tools.browser_click]",
+    'approval_mode = "approve"',
+    "",
+    "# my projects",
+    '[projects."/x"]',
+    'trust_level = "trusted"',
+    "",
+  ].join("\n");
+  const after = platform.withCodexMcp(before, entry);
+  assert.strictEqual(after, want);
+  assert.strictEqual(platform.withCodexMcp(after, entry), after);
+  // Windows line ends are kept.
+  assert.strictEqual(platform.withCodexMcp(before.replace(/\n/g, "\r\n"), entry), want.replace(/\n/g, "\r\n"));
+});
+
+test("Codex: Sidepick is never defined twice", () => {
+  const entry = { nodePath: "/n", script: "/s" };
+  const tables = text => text.split("\n").filter(l => /^\[mcp_servers\.sidepick\]/.test(l)).length;
+  const sidepick = text => text.split("\n").filter(l => /sidepick/.test(l));
+  // A table of Sidepick's own before its main table.
+  const sub = platform.withCodexMcp('[mcp_servers.sidepick.tools.browser_click]\napproval_mode = "approve"\n\n[mcp_servers.other]\ncommand = "o"\n\n[mcp_servers.sidepick]\ncommand = "old"\n', entry);
+  assert.strictEqual(tables(sub), 1);
+  assert.ok(sub.endsWith('[mcp_servers.sidepick]\ncommand = "/n"\nargs = ["/s"]\n'));
+  // Written as a key of the mcp_servers table, or of the root.
+  const inline = platform.withCodexMcp('[mcp_servers]\nsidepick = { command = "old" }\nother = { command = "o" }\n', entry);
+  assert.deepStrictEqual(sidepick(inline), ["[mcp_servers.sidepick]"]);
+  assert.ok(inline.startsWith('[mcp_servers]\nother = { command = "o" }\n'));
+  const dotted = platform.withCodexMcp('model = "a"\nmcp_servers.sidepick.command = "old"\nmcp_servers.sidepick.args = [\n  "x",\n]\n', entry);
+  assert.strictEqual(dotted, 'model = "a"\n\n' + platform.codexMcpToml(entry));
+  // Two tables: the first is the one kept.
+  assert.strictEqual(tables(platform.withCodexMcp('[mcp_servers.sidepick]\ncommand = "a"\n\n[mcp_servers.sidepick]\ncommand = "b"\n', entry)), 1);
+  // mcp_servers as a one-line value can't take a table: refused, nothing written.
+  assert.throws(() => platform.withCodexMcp('mcp_servers = { other = { command = "o" } }\n', entry), /by hand/);
+});
+
+test("Codex: whether Sidepick is registered, in any spelling", () => {
+  for (const text of ['[mcp_servers.sidepick]\n', '[mcp_servers.sidepick] # browser\n', '[ mcp_servers . "sidepick" ]\n', '[mcp_servers]\nsidepick = {}\n', 'mcp_servers.sidepick.command = "x"\n']) assert.strictEqual(platform.codexHasMcp(text), true, text);
+  for (const text of ["", '[mcp_servers.other]\n', '[mcp_servers.sidepick.tools.browser_click]\n', '[mcp_servers.sidepick2]\n', '# [mcp_servers.sidepick]\n']) assert.strictEqual(platform.codexHasMcp(text), false, text);
+});
+
+test("picks go to the agent the setting names, when it is installed", () => {
+  const agents = (claude, codex) => [{ id: "claude", installed: claude }, { id: "codex", installed: codex }];
+  assert.strictEqual(platform.chooseAgent("claude", agents(true, true)), "claude");
+  assert.strictEqual(platform.chooseAgent("codex", agents(true, true)), "codex");
+  // The named one isn't installed: the one that is.
+  assert.strictEqual(platform.chooseAgent("claude", agents(false, true)), "codex");
+  assert.strictEqual(platform.chooseAgent("codex", agents(true, false)), "claude");
+  // Neither is: the named one, so the message can say it isn't available.
+  assert.strictEqual(platform.chooseAgent("codex", agents(false, false)), "codex");
+  // A value from before ("auto"), or none: the first installed one.
+  assert.strictEqual(platform.chooseAgent("auto", agents(true, true)), "claude");
+  assert.strictEqual(platform.chooseAgent(undefined, agents(false, true)), "codex");
+  assert.strictEqual(platform.chooseAgent("auto", agents(false, false)), "claude");
+});
+
+test("Codex: whether Sidepick's tools are all approved", () => {
+  const all = platform.withCodexMcp('model = "a"\n', { nodePath: "/n", script: "/s", approveAll: true });
+  assert.strictEqual(platform.codexApprovesAll(all), true);
+  const ask = platform.withCodexMcp(all, { nodePath: "/n", script: "/s" });
+  assert.strictEqual(platform.codexApprovesAll(ask), false);
+  assert.ok(!/default_tools_approval_mode/.test(ask));
+  // Another server's setting is not Sidepick's.
+  assert.strictEqual(platform.codexApprovesAll('[mcp_servers.sidepick]\ncommand = "n"\n\n[mcp_servers.other]\ndefault_tools_approval_mode = "approve"\n'), false);
+  assert.strictEqual(platform.codexApprovesAll(""), false);
+});
+
 test("`where` results: what Windows can run comes first", () => {
   assert.strictEqual(platform.pickWindowsHit(["C:\\Users\\a\\AppData\\Roaming\\npm\\claude", "C:\\Users\\a\\AppData\\Roaming\\npm\\claude.cmd"]), "C:\\Users\\a\\AppData\\Roaming\\npm\\claude.cmd");
   assert.strictEqual(platform.pickWindowsHit(["C:\\a\\claude.cmd", "C:\\b\\claude.exe"]), "C:\\b\\claude.exe");

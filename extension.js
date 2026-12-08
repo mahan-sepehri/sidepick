@@ -7,7 +7,7 @@ const vscode = require("vscode");
 const fs = require("fs");
 const path = require("path");
 const os = require("os");
-const { findNode, findClaude, runCli, mcpAddArgs, mcpEntryBroken, PASTE_KEY } = require("./daemon/platform.js");
+const { findNode, findClaude, runCli, mcpAddArgs, mcpEntryBroken, withCodexMcp, codexApprovesAll, codexHasMcp, chooseAgent, PASTE_KEY } = require("./daemon/platform.js");
 const { ensureEngine, stopEngine, migrateLegacyHome, writeConfig, HOME } = require("./daemon/launcher.js");
 
 // A small log of what the editor side does (bridge, picks, mentions), next to
@@ -73,6 +73,8 @@ function connectBridge() {
       ws.on("open", () => {
         if (vscode.window.state.focused) ws.send(JSON.stringify({ t: "focus" }));
         for (const m of b.queue.splice(0)) ws.send(JSON.stringify(m));
+        sentAgents = "";
+        reportAgents();
       });
       ws.on("message", (data, isBinary) => {
         if (isBinary) return;
@@ -88,6 +90,10 @@ function connectBridge() {
         } else if (msg.t === "picked") {
           xlog("picked", msg.kind || "element", msg.id || "", msg.requester === b.id ? "for this window" : `for ${msg.requester} (this window is ${b.id})`);
           if (msg.requester === b.id) onPick(msg).catch(err => xlog("pick failed", err));
+        } else if (msg.t === "setAgent" && AGENTS.some(a => a.id === msg.agent)) {
+          // Chosen on the toolbar's agent menu.
+          xlog("agent set from the toolbar:", msg.agent);
+          cfg().update("agent", msg.agent, vscode.ConfigurationTarget.Global).then(reportAgents, err => xlog("agent setting", err));
         } else if (msg.t === "toast" && msg.text && vscode.window.state.focused) vscode.window.setStatusBarMessage(`Sidepick: ${msg.text}`, 5000);
       });
       ws.on("close", () => {
@@ -154,6 +160,57 @@ let lastClaudeTab = null; // { tab, label, viewColumn }
 function trackClaudeTab() {
   const g = vscode.window.tabGroups.activeTabGroup;
   if (g && isClaudeTab(g.activeTab)) lastClaudeTab = { tab: g.activeTab, label: g.activeTab.label, viewColumn: g.viewColumn };
+}
+
+// ---------- which agent gets the pick ----------
+// Each coding agent Sidepick can hand picks to: an editor extension with a chat
+// panel. The toolbar's agent menu lists them with these details, so it is clear
+// which product picks go into (the extension's chat, not a CLI in a terminal or
+// the editor's own built-in agent). Add an agent here, then teach mentionFile
+// how to put a file into its prompt.
+const AGENTS = [
+  {
+    id: "claude",
+    ext: "anthropic.claude-code",
+    name: "Claude Code",
+    by: "Anthropic",
+    detail: "Picks go into the Claude Code extension's chat panel. Not the claude command in a terminal.",
+  },
+  {
+    id: "codex",
+    ext: "openai.chatgpt",
+    name: "Codex",
+    by: "OpenAI",
+    detail: "Picks go into the Codex extension's chat panel. Not the Codex CLI in a terminal.",
+  },
+];
+const CODEX_EXT = "openai.chatgpt";
+
+const agentInstalled = a => !!vscode.extensions.getExtension(a.ext);
+// "VS Code", "Cursor", "Windsurf"…: the editor these extensions run in.
+const editorName = () => (/visual studio code/i.test(vscode.env.appName) ? "VS Code" : vscode.env.appName.replace(/\s+(insiders|nightly)$/i, "")) || "VS Code";
+
+// sidepick.agent names the agent. When its extension isn't installed, picks go
+// to the first agent in AGENTS that is.
+function pickAgent() {
+  return chooseAgent(cfg().get("agent"), AGENTS.map(a => ({ id: a.id, installed: agentInstalled(a) })));
+}
+const agentName = id => (AGENTS.find(a => a.id === id) || AGENTS[0]).name;
+
+// Tell the engine which agents this window has and where picks go, for the
+// toolbar's agent menu. Sent only when it changed.
+let sentAgents = "";
+function reportAgents() {
+  const editor = editorName();
+  const msg = {
+    t: "agents",
+    current: pickAgent(),
+    options: AGENTS.map(a => ({ id: a.id, name: a.name, by: a.by, kind: `${editor} extension`, ext: a.ext, detail: a.detail, installed: agentInstalled(a) })),
+  };
+  const key = JSON.stringify(msg);
+  if (key === sentAgents || !bridge || bridge.ws.readyState !== 1) return;
+  sentAgents = key;
+  bridge.ws.send(key);
 }
 
 function findClaudeTab() {
@@ -242,7 +299,12 @@ function writePickFile(name, text) {
   return file;
 }
 
-async function mentionFile(file) {
+async function mentionFile(file, agent = pickAgent()) {
+  if (agent === "codex") {
+    // Opens the Codex chat and attaches the file to its prompt.
+    await vscode.commands.executeCommand("chatgpt.addFileToThread", vscode.Uri.file(file));
+    return null;
+  }
   const session = findClaudeTab();
   if (session) await revealTab(session).catch(() => false);
   await vscode.commands.executeCommand("claude-vscode.addToChat", vscode.Uri.file(file));
@@ -251,21 +313,23 @@ async function mentionFile(file) {
 }
 
 async function deliverPickCard(pick, mode) {
+  const agent = pickAgent();
+  const who = agentName(agent);
   if (mode === "clipboard" || mode === "both") await vscode.env.clipboard.writeText(pick.report);
   if (mode !== "mention" && mode !== "both") {
-    vscode.window.setStatusBarMessage("$(target) Pick copied — paste it into the Claude prompt", 4000);
+    vscode.window.setStatusBarMessage(`$(target) Pick copied — paste it into the ${who} prompt`, 4000);
     return;
   }
   const file = writePickFile(`pick-${pick.id || Date.now()}.md`, pick.report);
   xlog("pick card written", file);
   try {
-    const session = await mentionFile(file);
-    xlog("pick mentioned in Claude Code", session ? session.label : "");
-    vscode.window.setStatusBarMessage(`$(target) Pick ${pick.id || ""} added to the Claude prompt${session ? ` (${session.label})` : ""}`, 4000);
+    const session = await mentionFile(file, agent);
+    xlog(`pick mentioned in ${who}`, session ? session.label : "");
+    vscode.window.setStatusBarMessage(`$(target) Pick ${pick.id || ""} added to the ${who} prompt${session ? ` (${session.label})` : ""}`, 4000);
   } catch (err) {
     xlog("mention failed, copied instead", err);
     await vscode.env.clipboard.writeText(pick.report);
-    vscode.window.setStatusBarMessage("$(target) Claude Code isn't available — pick copied to the clipboard instead", 5000);
+    vscode.window.setStatusBarMessage(`$(target) ${who} isn't available — pick copied to the clipboard instead`, 5000);
   }
 }
 
@@ -297,21 +361,31 @@ async function onPick(pick) {
     }
   }
 
-  // No source line to mention: hand Claude the report itself as a file.
-  if (!target && (mode === "mention" || mode === "both")) {
+  // No source line to mention, or Codex (it attaches files, and the report
+  // names the source line itself): hand the agent the report as a file.
+  const agent = pickAgent();
+  const who = agentName(agent);
+  const mention = mode === "mention" || mode === "both";
+  // The report could not be put into the agent's prompt (its extension is
+  // missing or its command failed): it goes to the clipboard instead.
+  let failed = false;
+  if ((!target || agent === "codex") && mention) {
     if (!isShot && mode === "both") await vscode.env.clipboard.writeText(pick.report);
     try {
-      await mentionFile(writePickFile(`${isShot ? "marks" : "errors"}-${Date.now()}.md`, pick.report));
-      vscode.window.setStatusBarMessage(isShot ? `$(device-camera) Marked area added to the Claude prompt — the screenshot is on the clipboard too (${PASTE_KEY})` : "$(bug) Error report added to the Claude prompt", 5000);
+      await mentionFile(writePickFile(`${isShot ? "marks" : "errors"}-${Date.now()}.md`, pick.report), agent);
+      vscode.window.setStatusBarMessage(isShot ? `$(device-camera) Marked area added to the ${who} prompt — the screenshot is on the clipboard too (${PASTE_KEY})` : `$(bug) Error report added to the ${who} prompt`, 5000);
       return;
-    } catch {}
+    } catch (err) {
+      xlog(`${isShot ? "marks" : "errors"}: adding to the ${who} prompt failed`, err);
+      failed = true;
+    }
   }
   // An annotated screenshot is already on the clipboard as an image: keep it there.
-  if (!isShot && (mode === "clipboard" || mode === "both" || !target)) {
+  if (!isShot && (mode === "clipboard" || mode === "both" || !target || failed)) {
     await vscode.env.clipboard.writeText(pick.report);
   }
 
-  if ((mode === "mention" || mode === "both") && target) {
+  if (mention && target && agent !== "codex") {
     const doc = await vscode.workspace.openTextDocument(target.file);
     const session = findClaudeTab();
     let sessionCol;
@@ -342,11 +416,13 @@ async function onPick(pick) {
       vscode.window.setStatusBarMessage(`$(target) ${name} selected — Claude Code command not available`, 4000);
     }
   } else if (isShot) {
-    vscode.window.setStatusBarMessage(`$(device-camera) Annotated screenshot copied — paste it into the Claude prompt (${PASTE_KEY}); Claude gets the marked elements from the browser`, 6000);
+    vscode.window.setStatusBarMessage(`$(device-camera) Annotated screenshot copied — paste it into the ${who} prompt (${PASTE_KEY}); ${who} gets the marked elements from the browser`, 6000);
+  } else if (failed) {
+    vscode.window.setStatusBarMessage(`$(bug) ${who} isn't available — error report copied to the clipboard instead`, 5000);
   } else if (!target) {
-    vscode.window.setStatusBarMessage(isErrors ? "$(bug) Error report copied (no source line in this workspace) — paste it into the Claude prompt" : "$(target) Element report copied (no source location in this workspace) — paste it, or ask Claude to read the pick", 5000);
+    vscode.window.setStatusBarMessage(`$(bug) Error report copied (no source line in this workspace) — paste it into the ${who} prompt`, 5000);
   } else {
-    vscode.window.setStatusBarMessage("$(target) Element report copied — paste it into the Claude prompt", 4000);
+    vscode.window.setStatusBarMessage(`$(bug) Error report copied — paste it into the ${who} prompt`, 4000);
   }
 }
 
@@ -421,6 +497,74 @@ async function registerMcp() {
   });
 }
 
+// ---------- MCP registration with Codex ----------
+// Codex (CLI and the openai.chatgpt extension) reads its MCP servers from
+// ~/.codex/config.toml. Write or replace the [mcp_servers.sidepick] table there,
+// leaving the rest of the file as it is.
+const CODEX_CONFIG = path.join(os.homedir(), ".codex", "config.toml");
+// Replace the config in one step, so a crash can't leave half a file: write a
+// file next to it and rename that over it. A config that is a link (dotfiles)
+// stays one: the file it points to is the one replaced. The text it had is
+// kept next to it as config.toml.sidepick.bak.
+function writeCodexConfig(before, after) {
+  if (after === before && fs.existsSync(CODEX_CONFIG)) return;
+  fs.mkdirSync(path.dirname(CODEX_CONFIG), { recursive: true });
+  const target = fs.existsSync(CODEX_CONFIG) ? fs.realpathSync(CODEX_CONFIG) : CODEX_CONFIG;
+  // The config may hold an API key: the copies get the same permissions.
+  const mode = fs.existsSync(target) ? fs.statSync(target).mode & 0o777 : 0o600;
+  if (fs.existsSync(target)) fs.writeFileSync(target + ".sidepick.bak", before, { mode });
+  const tmp = target + ".sidepick.tmp";
+  try {
+    fs.writeFileSync(tmp, after, { mode });
+    fs.renameSync(tmp, target);
+  } finally {
+    fs.rmSync(tmp, { force: true });
+  }
+}
+async function registerCodex() {
+  try {
+    const before = fs.existsSync(CODEX_CONFIG) ? fs.readFileSync(CODEX_CONFIG, "utf8") : "";
+    const ask = {
+      label: "Ask before tools that change the page",
+      description: "Recommended",
+      detail: "Looking (screenshots, inspect, console, network…) runs without asking. Codex asks before clicks, typing, navigation, page scripts and file uploads.",
+      approveAll: false,
+    };
+    const all = {
+      label: "Approve all Sidepick tools",
+      detail: "Codex never asks. It can then click, type, run scripts in your page (browser_evaluate) and upload local files (browser_upload) on its own.",
+      approveAll: true,
+    };
+    const items = codexApprovesAll(before) ? [all, ask] : [ask, all];
+    const choice = await vscode.window.showQuickPick(items, { title: "Sidepick: register with Codex", placeHolder: "When should Codex ask before using Sidepick's browser tools?", ignoreFocusOut: true });
+    if (!choice) return false;
+    const { nodePath, env } = nodeRuntime();
+    writeCodexConfig(before, withCodexMcp(before, { nodePath, env, script: MCP_SHIM, approveAll: choice.approveAll }));
+    xlog("registered with Codex in", CODEX_CONFIG, choice.approveAll ? "(all tools approved)" : "");
+    vscode.window.showInformationMessage(`Sidepick: registered with Codex (~/.codex/config.toml)${choice.approveAll ? ", all browser tools approved" : ""}. Start a new Codex chat to get the browser_* tools.`);
+    return true;
+  } catch (err) {
+    vscode.window.showErrorMessage(`Sidepick: registering with Codex failed: ${err.message}`);
+    return false;
+  }
+}
+const codexRegistered = () => {
+  try {
+    return codexHasMcp(fs.readFileSync(CODEX_CONFIG, "utf8"));
+  } catch {
+    return false;
+  }
+};
+
+async function offerCodexRegistration(context) {
+  if (!vscode.extensions.getExtension(CODEX_EXT) || codexRegistered() || context.globalState.get("codexOfferDismissed")) return;
+  const yes = "Register";
+  const never = "Don't ask again";
+  const a = await vscode.window.showInformationMessage("Sidepick: register its browser tools with Codex too (~/.codex/config.toml)? Codex can then see and drive the same tab you do.", yes, never);
+  if (a === yes) registerCodex();
+  else if (a === never) context.globalState.update("codexOfferDismissed", true);
+}
+
 async function offerMcpRegistration(context) {
   // A registration that starts the editor instead of Node never worked: offer to replace it, once per version.
   const broken = mcpEntryBroken(mcpEntry());
@@ -434,6 +578,8 @@ async function offerMcpRegistration(context) {
     return;
   }
   if (mcpRegistered() || context.globalState.get("mcpOfferDismissed")) return;
+  // Nothing to register with: neither the Claude Code extension nor its CLI is here.
+  if (!vscode.extensions.getExtension("anthropic.claude-code") && !claudeCli()) return;
   const yes = "Register";
   const never = "Don't ask again";
   const a = await vscode.window.showInformationMessage(
@@ -474,13 +620,18 @@ async function activate(context) {
   const moved = await migrateLegacyHome(cfg().get("port"));
   xlog("activate", require("./package.json").version, vscode.env.appName, moved ? "(moved ~/.claude-browser to ~/.sidepick)" : "");
   writeMcpShim(context.extensionPath);
-  setTimeout(() => offerMcpRegistration(context).catch(() => {}), 3000);
+  // Each agent's offer on its own: an unanswered one doesn't hold up the other.
+  setTimeout(() => {
+    offerMcpRegistration(context).catch(err => xlog("Claude Code offer", err));
+    offerCodexRegistration(context).catch(err => xlog("Codex offer", err));
+  }, 3000);
   trackClaudeTab();
-  context.subscriptions.push(vscode.window.tabGroups.onDidChangeTabs(trackClaudeTab), vscode.window.tabGroups.onDidChangeTabGroups(trackClaudeTab));
+  context.subscriptions.push(vscode.extensions.onDidChange(reportAgents), vscode.window.tabGroups.onDidChangeTabs(trackClaudeTab), vscode.window.tabGroups.onDidChangeTabGroups(trackClaudeTab));
 
   context.subscriptions.push(
     vscode.commands.registerCommand("sidepick.open", url => bridgeSend({ t: "show", url: typeof url === "string" ? url : undefined })),
     vscode.workspace.onDidChangeConfiguration(e => {
+      if (e.affectsConfiguration("sidepick.agent")) reportAgents();
       if (e.affectsConfiguration("sidepick") && syncConfig()) vscode.window.setStatusBarMessage("Sidepick: setting saved, applies after “Restart Browser Engine”", 5000);
     }),
     vscode.commands.registerCommand("sidepick.pick", () => bridgeSend({ t: "pick", on: true })),
@@ -494,6 +645,7 @@ async function activate(context) {
       }
     }),
     vscode.commands.registerCommand("sidepick.registerMcp", registerMcp),
+    vscode.commands.registerCommand("sidepick.registerCodex", registerCodex),
     // Versions before 0.34 (as "Claude Browser") showed the browser in an editor panel: close one a workspace still remembers.
     vscode.window.registerWebviewPanelSerializer("claudeBrowser.panel", { deserializeWebviewPanel: async p => p.dispose() })
   );

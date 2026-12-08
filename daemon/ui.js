@@ -26,6 +26,7 @@
 
   const isMac = /Mac/.test(navigator.platform);
   const ICONS = {
+    caret: '<svg viewBox="0 0 10 10"><path d="M2.5 4 5 6.5 7.5 4"/></svg>',
     grip: '<svg viewBox="0 0 16 16" class="fill"><circle cx="6" cy="4" r="1.1"/><circle cx="10" cy="4" r="1.1"/><circle cx="6" cy="8" r="1.1"/><circle cx="10" cy="8" r="1.1"/><circle cx="6" cy="12" r="1.1"/><circle cx="10" cy="12" r="1.1"/></svg>',
     pick: '<svg viewBox="0 0 16 16"><path d="M2.5 2.5h4M2.5 2.5v4M13.5 2.5h-4M13.5 2.5v4M2.5 13.5h3M2.5 13.5v-3M8 7l6 2.2-2.6 1.1L10.3 13 8 7Z"/></svg>',
     annotate: '<svg viewBox="0 0 16 16"><rect x="2" y="3" width="8.5" height="7" rx="1" stroke-dasharray="2 1.6"/><path d="M8.5 13.5 14 8M14 8h-3.2M14 8v3.2"/></svg>',
@@ -76,6 +77,21 @@
     .sep { width: 1px; height: 18px; background: #3a3a3d; margin: 0 3px; }
     .errs { height: 22px; min-width: 22px; padding: 0 7px; margin: 0 2px; border-radius: 11px; background: #e5484d; color: #fff; font-weight: 600; font-size: 11.5px; display: none; align-items: center; justify-content: center; }
     .errs.show { display: inline-flex; }
+    .agent { height: 22px; padding: 0 8px; margin: 0 2px; border-radius: 11px; background: #2c2c30; border: 1px solid #3a3a3d; color: #d4d4d8; font-size: 11.5px; font-weight: 500; display: none; align-items: center; gap: 4px; white-space: nowrap; }
+    .agent.show { display: inline-flex; }
+    .agent:hover { background: #333337; color: #fff; }
+    .agent .to { color: #8b8b93; }
+    .agent svg { width: 9px; height: 9px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: .7; }
+    .agent.open { background: #333337; color: #fff; }
+    .pop.agents { width: 340px; }
+    .arow { display: grid; grid-template-columns: 14px 1fr; column-gap: 8px; width: 100%; padding: 7px 10px; border-radius: 6px; text-align: left; white-space: normal; }
+    .arow:hover:not(:disabled) { background: #333337; }
+    .arow .chk { grid-row: 1 / span 3; color: #d97757; font-weight: 700; padding-top: 1px; }
+    .arow .an { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; color: #ececec; font-weight: 600; }
+    .arow .kind { padding: 0 6px; border-radius: 4px; background: #34343a; color: #b4b4bb; font-size: 10.5px; font-weight: 500; }
+    .arow .by { color: #8a8a90; font-size: 11px; margin-top: 1px; }
+    .arow .ad { color: #a1a1a8; font-size: 11px; margin-top: 2px; line-height: 1.35; }
+    .arow:disabled { opacity: .5; cursor: default; }
     .errs:hover { background: #f06064; }
     .collapsed { position: fixed; width: 30px; height: 30px; border-radius: 15px; background: #d97757; color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 16px rgba(0,0,0,.35); pointer-events: auto; opacity: .75; }
     .collapsed:hover { opacity: 1; }
@@ -238,10 +254,17 @@
     btns.shot = button("shot", "Screenshot to the clipboard (also saved in ~/.sidepick/screenshots)", async () => {
       const r = await send({ a: "screenshot" });
       if (r && r.error) toast(r.error);
-      else if (r) toast(r.copied ? "Screenshot copied — paste it into the Claude prompt" : `Screenshot saved: ${r.path}`);
+      else if (r) toast(r.copied ? `Screenshot copied — paste it into the ${agentName()} prompt` : `Screenshot saved: ${r.path}`);
     });
+    // Which coding agent's chat gets picks, marks and errors: a menu of the
+    // agents the editor knows (Claude Code, Codex, …) with what each one is.
+    btns.agent = el("button", "agent");
+    btns.agent.onclick = e => {
+      e.stopPropagation();
+      toggleAgents();
+    };
     btns.more = button("more", "More: reload, device size, appearance, clear site data, restart…", b => toggleMenu(b));
-    bar.append(btns.pick, btns.annotate, btns.multi, ...(docked() ? [] : [btns.measure, btns.fill, btns.sweep]), btns.phone, el("span", "sep"), btns.errors, btns.devtools, btns.shot, btns.more);
+    bar.append(btns.pick, btns.annotate, btns.multi, ...(docked() ? [] : [btns.measure, btns.fill, btns.sweep]), btns.phone, el("span", "sep"), btns.agent, btns.errors, btns.devtools, btns.shot, btns.more);
     dot = el("button", "collapsed", ICONS.dot);
     dot.title = "Show the Sidepick toolbar";
     dot.onclick = e => {
@@ -261,8 +284,8 @@
       };
       awayEl.append(b);
     };
-    awayBtn("Show", "go", "Bring Claude's tab in view", "showAgentTab");
-    awayBtn("Work here", "", "Claude continues in this tab instead", "workHere");
+    awayBtn("Show", "go", "Bring the agent's tab in view", "showAgentTab");
+    awayBtn("Work here", "", "The agent continues in this tab instead", "workHere");
     acur = null;
     buildSweep();
     mlayer = el("div", "mlayer");
@@ -283,7 +306,19 @@
     const n = state.errors || 0;
     btns.errors.classList.toggle("show", n > 0);
     btns.errors.textContent = n > 99 ? "99+" : String(n);
-    btns.errors.title = `${n} error${n === 1 ? "" : "s"} on this page — click to send to Claude`;
+    const who = agentName();
+    btns.errors.title = `${n} error${n === 1 ? "" : "s"} on this page — click to send to ${who}`;
+    // Shown once the editor has reported its agents (an older extension doesn't).
+    const ag = state.agent || {};
+    btns.agent.classList.toggle("show", (ag.options || []).some(o => o.kind));
+    btns.agent.classList.toggle("open", popFor === "agents");
+    btns.agent.replaceChildren();
+    const to = el("span", "to");
+    to.textContent = "to";
+    btns.agent.append(to, document.createTextNode(` ${who} `), el("span", "", ICONS.caret));
+    btns.agent.title = `Picks, marked screenshots and errors go to ${who}. Click to choose another agent.`;
+    btns.pick.title = btns.pick.title.replace(/^Pick an element for .+? \(/, `Pick an element for ${who} (`);
+    btns.annotate.title = btns.annotate.title.replace(/^Mark up the page for .+?:/, `Mark up the page for ${who}:`);
     if (awayEl) {
       // A Claude chat has this tab to itself (several chats at once), or Claude
       // works in a background tab while this one is in view.
@@ -296,13 +331,17 @@
         txt.textContent = "";
         b.textContent = owned;
         txt.append(b, " is working in this tab");
-        txt.title = `${owned} works in this tab on its own, so it doesn't get in the way of the other chat. Your picks and marks here still reach Claude.`;
+        txt.title = `${owned} works in this tab on its own, so it doesn't get in the way of the other chat. Your picks and marks here still reach ${agentName()}.`;
       } else {
-        txt.textContent = "Claude is working in another tab: ";
+        txt.textContent = `${state.awayAgent || "An agent"} is working in another tab: `;
         b.textContent = state.away || "";
         txt.append(b);
         txt.title = state.away || "";
       }
+      const who = state.awayAgent || "the agent";
+      const [show, here] = awayEl.querySelectorAll("button");
+      if (show) show.title = `Bring ${state.awayAgent ? `${who}'s` : "the agent's"} tab in view`;
+      if (here) here.title = `${state.awayAgent || "The agent"} continues in this tab instead`;
     }
     const collapsed = !docked() && !!(state.prefs && state.prefs.collapsed);
     bar.classList.toggle("hidden", collapsed);
@@ -443,14 +482,20 @@
     if (pop) pop.remove();
     pop = null;
     popFor = null;
+    if (btns.agent) btns.agent.classList.remove("open");
   }
 
   function openPop(anchor, kids, kind) {
     closePop();
     pop = el("div", "pop");
     pop.append(...kids);
+    if (kind === "agents") pop.classList.add("agents");
     root.append(pop);
     popFor = kind;
+    placePop(anchor);
+  }
+
+  function placePop(anchor) {
     const r = anchor.getBoundingClientRect();
     const w = pop.offsetWidth;
     const h = pop.offsetHeight;
@@ -775,6 +820,63 @@
     openPop(anchor, kids, "menu");
   }
 
+  // ---------- agent menu ----------
+  // The name of the agent picks go to ("Claude Code", "Codex"…).
+  function agentName() {
+    const a = state.agent || {};
+    const o = (a.options || []).find(x => x.id === a.current);
+    return o ? o.name : "Claude";
+  }
+
+  function toggleAgents() {
+    if (popFor === "agents") return closePop();
+    const a = state.agent || {};
+    const options = a.options || [];
+    const choose = id => {
+      closePop();
+      send({ a: "agent", agent: id });
+      // Show it at once; the editor confirms with its next report.
+      state.agent = { ...a, current: id };
+      render();
+    };
+    const row = (id, name, kind, by, detail, checked, disabled) => {
+      const b = el("button", "arow");
+      b.disabled = !!disabled;
+      const chk = el("span", "chk");
+      chk.textContent = checked ? "✓" : "";
+      const n = el("div", "an");
+      n.textContent = name;
+      if (kind) {
+        const k = el("span", "kind");
+        k.textContent = kind;
+        n.append(k);
+      }
+      b.append(chk, n);
+      if (by) {
+        const s = el("div", "by");
+        s.textContent = by;
+        b.append(s);
+      }
+      if (detail) {
+        const d = el("div", "ad");
+        d.textContent = detail;
+        b.append(d);
+      }
+      b.onclick = e => {
+        e.stopPropagation();
+        if (!b.disabled) choose(id);
+      };
+      return b;
+    };
+    const kids = [mhead("Send picks, marked screenshots and errors to")];
+    for (const o of options) {
+      const by = [o.by, o.ext].filter(Boolean).join(" · ");
+      kids.push(row(o.id, o.name, o.kind, by, o.installed ? o.detail : `Not installed. Install the ${o.name} extension${o.ext ? ` (${o.ext})` : ""} to use it.`, a.current === o.id, !o.installed));
+    }
+    openPop(btns.agent, kids, "agents");
+    render();
+  }
+
   async function toggleErrors() {
     if (popFor === "errors") return closePop();
     const m = await send({ a: "errors" });
@@ -796,11 +898,11 @@
       };
       return b;
     };
-    const kids = [mhead(m.items.length ? "Click an error to send it to Claude" : "No errors on this page")];
+    const kids = [mhead(m.items.length ? `Click an error to send it to ${agentName()}` : "No errors on this page")];
     for (const it of m.items) kids.push(row("err", (it.count > 1 ? `×${it.count}  ` : "") + it.text, it.where || (it.kind === "exception" ? "uncaught exception" : "console.error"), () => sendErrors([it.id])));
     for (const r of m.requests) kids.push(row("req", `${r.status} ${r.method} ${r.url}`, "failed request — sent along with any error", () => sendErrors(null)));
     kids.push(msep());
-    if (m.items.length > 1) kids.push(row("act", `Send all ${m.items.length} to Claude`, "", () => sendErrors(null)));
+    if (m.items.length > 1) kids.push(row("act", `Send all ${m.items.length} to ${agentName()}`, "", () => sendErrors(null)));
     kids.push(row("act", "Open DevTools", "", () => send({ a: "devtools", open: true })));
     openPop(btns.errors, kids, "errors");
   }
@@ -889,7 +991,7 @@
     cancel.textContent = "Cancel";
     cancel.onclick = () => setAnnotate(false);
     const sendB = el("button", "chip primary");
-    sendB.textContent = "Send to Claude";
+    sendB.textContent = `Send to ${agentName()}`;
     sendB.disabled = true;
     sendB.onclick = sendAnnotation;
     abar.append(tool("rect", "Rectangle", "Drag to mark an area (hold ⌥ for an arrow)"), tool("arrow", "Arrow", "Drag towards the thing you mean (hold ⌥ for a rectangle)"), note, undoB, cancel, sendB);
@@ -1011,7 +1113,7 @@
   const CURSOR_SVG = '<svg viewBox="0 0 22 22"><path d="M3 2l14.5 6.9-6.3 1.9-2.3 6.2z" fill="#d97757" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>';
   let acurTimer = null;
   let acurPlaced = false;
-  function agent(kind, p) {
+  function agent(kind, p, label = "Claude") {
     if (!root || !root.isConnected) return false;
     if (!acur || !acur.isConnected) {
       acur = el("div", "acur", `<i class="ring"></i>${CURSOR_SVG}<span class="tag">Claude</span>`);
@@ -1029,7 +1131,7 @@
       }
     }
     if (!acurPlaced) return false;
-    acur.querySelector(".tag").textContent = kind === "type" ? "Claude is typing" : "Claude";
+    acur.querySelector(".tag").textContent = kind === "type" ? `${label} is typing` : label;
     acur.classList.add("on");
     if (kind === "click") {
       acur.classList.remove("click");

@@ -581,7 +581,9 @@ class Engine {
     this.active = null;
     this.clients = new Map(); // editor windows (their bridge connection): id -> { ws }
     this.activeClient = null; // the editor window focused last: it gets the picks
-    this.override = null; // { width, height, mobile } fixed device size
+    this.override = null; // { width, height, mobile, by? } fixed device size; by: the Claude session that set it
+    this.winWatch = null; // { o, w, h }: the window's size when an agent's fixed size was set
+    this.sizeReleased = null; // { by, size }: an agent's size the user let go of by resizing the window
     this.effective = { ...DEFAULT_VIEWPORT, mobile: false };
     this.logs = [];
     this.logSeq = 0;
@@ -1434,11 +1436,18 @@ class Engine {
   // Keeps the "Claude is working in another tab" notice of every tab current.
   pushAway() {
     for (const t of this.tabs) {
-      const want = this.awayFor(t) + "|" + this.ownedFor(t);
+      const want = this.awayFor(t) + "|" + this.awayAgent() + "|" + this.ownedFor(t);
       if ((t.awayShown || "") === want) continue;
       t.awayShown = want;
       this.pushUi(t);
     }
+  }
+
+  // The agent working in the shared tab ("Codex", "Claude"), for the notice
+  // in the other tabs; "" when not known (an older MCP server, no session).
+  awayAgent() {
+    const s = this.sharedBy && this.sessions.get(this.sharedBy.id);
+    return (s && s.agent) || "";
   }
 
   awayFor(tab) {
@@ -1623,12 +1632,12 @@ class Engine {
     const live = [...this.sessions.values()].filter(x => Date.now() - x.at < SHARED_HOLD_MS || this.tabs.some(t => t.owner === x.id));
     if (!s || live.length < 2) return "";
     const mine = s.tab && this.tabs.includes(s.tab) ? `in its own tab [${this.tabs.indexOf(s.tab)}]` : this.sharedBusyFor(s) ? "without a tab yet (the shared tab is in use by another session)" : "in the shared tab";
-    return `\nClaude sessions using the browser: ${live.length}. This one works ${mine}.`;
+    return `\nAgent sessions using the browser (Claude Code, Codex): ${live.length}. This one works ${mine}.`;
   }
 
   ownedFor(tab) {
     const s = tab && tab.owner ? this.sessions.get(tab.owner) : null;
-    return s ? `Claude chat ${s.n}` : "";
+    return s ? `${s.agent || "Claude"} chat ${s.n}` : "";
   }
 
   // Whether the running tool call may read from this tab (not another session's).
@@ -1669,6 +1678,35 @@ class Engine {
     if (tab !== this.active || !this.override || this.multi) return null;
     const e = this.computeEffective();
     return { ...this.cssSize(e), mobile: !!e.mobile };
+  }
+
+  // An agent's fixed size in the shared tab stays until the agent resets it,
+  // and agents often finish without doing so. Resizing the window is the user
+  // saying "fit the window again": let the agent's size go then. A size the
+  // user chose themself (the toolbar) is kept.
+  async watchWindowSize() {
+    const o = this.override;
+    const tab = this.active;
+    if (!o || o.by === undefined || this.multi || !tab || !tab.cdp || tab.sweep || tab.owner) {
+      this.winWatch = null;
+      return;
+    }
+    const r = await withTimeout(tab.cdp.send("Browser.getWindowForTarget"), 2000, "window bounds").catch(() => null);
+    if (!r || !r.bounds || this.override !== o) return;
+    const w = r.bounds.width, h = r.bounds.height;
+    const base = this.winWatch;
+    if (!base || base.o !== o) {
+      this.winWatch = { o, w, h };
+      return;
+    }
+    if (base.w === w && base.h === h) return;
+    this.winWatch = null;
+    this.override = null;
+    this.sizeReleased = { by: o.by, size: `${o.width}×${o.height}${o.mobile ? " mobile" : ""}` };
+    tab.viewportKey = null;
+    await this.applyViewport();
+    this.pushUi();
+    log(`window resized (${base.w}x${base.h} -> ${w}x${h}): the fixed size ${this.sizeReleased.size} a Claude session set is released`);
   }
 
   // Chrome drops a tab's device size behind the engine's back: when the tab
@@ -1750,7 +1788,10 @@ class Engine {
     const tab = this.cur;
     if (!tab || !tab.page || tab.page.isClosed()) return;
     const at = loc && T ? { x: T.ox + loc.x * T.s, y: T.oy + loc.y * T.s } : null;
-    tab.page.mainFrame().evaluate((k, p) => window.__cbUi && window.__cbUi.agent && window.__cbUi.agent(k, p), kind, at).catch(() => {});
+    // Labelled with the agent of the running tool call.
+    const c = toolCtx.getStore();
+    const label = (c && c.agent) || "Claude";
+    tab.page.mainFrame().evaluate((k, p, l) => window.__cbUi && window.__cbUi.agent && window.__cbUi.agent(k, p, l), kind, at, label).catch(() => {});
   }
 
   tabList() {
@@ -2387,9 +2428,12 @@ class Engine {
       device: o && !this.multi ? `${o.width}x${o.height}${o.mobile ? "m" : ""}` : "",
       prefs: this.uiPrefs,
       bridge: this.bridgeConnected(),
+      // The coding agents of the editor window that gets picks, and the one picks go to.
+      agent: this.agentState(),
       sweep: tab && tab.sweep ? { on: true, paused: !!tab.sweep.paused, done: !!tab.sweep.done, label: tab.sweep.label || "" } : { on: false },
       // Claude works in a background tab: the title of that tab, for the notice in this one.
       away: tab ? this.awayFor(tab) : "",
+      awayAgent: this.awayAgent(),
       // A Claude session has this tab to itself: the notice says which.
       owned: tab ? this.ownedFor(tab) : "",
     };
@@ -2415,6 +2459,21 @@ class Engine {
   async uiCapture(tab, mode) {
     if (!tab) return;
     await withTimeout(tab.page.mainFrame().evaluate(m => (window.__cbUi ? window.__cbUi.capture(m) : true), mode), 1500, "toolbar").catch(() => {});
+  }
+
+  // The coding agents of the editor window that gets picks, as it last
+  // reported them: { current: id, options: [{ id, name, by, kind, ext, detail,
+  // installed }] }. Claude alone when it hasn't (an extension from before the
+  // agent menu).
+  agentState() {
+    const c = this.clients.get(this.bridgeTarget());
+    return c && c.agents ? c.agents : { current: "claude", options: [{ id: "claude", name: "Claude Code", installed: true }] };
+  }
+
+  agentName() {
+    const a = this.agentState();
+    const o = a.options.find(x => x.id === a.current);
+    return o ? o.name : "Claude";
   }
 
   bridgeConnected() {
@@ -2989,7 +3048,7 @@ class Engine {
 
   // What the toolbar says after something was handed to Claude.
   sentText(what) {
-    return this.bridgeConnected() ? `${what} sent to the Claude prompt.` : `${what} saved — the editor isn't connected; ask Claude to read it (browser_picked).`;
+    return this.bridgeConnected() ? `${what} sent to the ${this.agentName()} prompt.` : `${what} saved — the editor isn't connected; ask your agent to read it (browser_picked).`;
   }
 
   // Side-by-side: each pane logs the same errors; keep one of each.
@@ -3145,6 +3204,18 @@ class Engine {
         this.pickRequester = this.bridgeTarget();
         this.setPickWindow(tab, !!msg.on);
         return J(true);
+      case "agent": {
+        // The toolbar's agent menu: the editor window saves it as its
+        // sidepick.agent setting and reports the new state back.
+        const id = this.bridgeTarget();
+        const c = id && this.clients.get(id);
+        const known = c && c.agents && c.agents.options.some(o => o.id === msg.agent && o.installed);
+        if (!known) return J(false);
+        c.agents = { ...c.agents, current: msg.agent };
+        if (c.ws.readyState === 1) c.ws.send(JSON.stringify({ t: "setAgent", agent: msg.agent }));
+        this.pushUi();
+        return J(true);
+      }
       case "showAgentTab":
         await this.reveal();
         return J(true);
@@ -3748,8 +3819,25 @@ class Engine {
     switch (msg.t) {
       case "focus":
         // The editor window focused last gets the picks.
-        this.activeClient = id;
+        if (this.activeClient !== id) {
+          this.activeClient = id;
+          this.pushUiSoon();
+        }
         return;
+      case "agents": {
+        // Which coding agents this editor window has, and where picks go.
+        const c = this.clients.get(id);
+        const str = (v, n = 200) => (typeof v === "string" ? v.slice(0, n) : "");
+        const options = (Array.isArray(msg.options) ? msg.options : [])
+          .filter(o => o && typeof o.id === "string" && o.id)
+          .slice(0, 12)
+          .map(o => ({ id: str(o.id, 40), name: str(o.name, 60) || o.id, by: str(o.by, 60), kind: str(o.kind, 60), ext: str(o.ext, 80), detail: str(o.detail, 300), installed: !!o.installed }));
+        if (c && options.length) {
+          c.agents = { current: options.some(o => o.id === msg.current) ? msg.current : options[0].id, options };
+          this.pushUiSoon();
+        }
+        return;
+      }
       case "show":
         await this.showWindow(msg.url);
         return;
@@ -3842,12 +3930,19 @@ class Engine {
 
   // A tool call. `sid` names the Claude session it comes from ("" when unknown:
   // then it acts on the shared tab, as every call did before sessions).
-  async tool(name, args = {}, sid = "") {
+  // agent: who calls ("Codex", "Claude"), from the MCP server; "" when unknown.
+  async tool(name, args = {}, sid = "", agent = "") {
     const s = this.session(sid);
-    const ctx = { s, live: true };
+    if (s && agent) s.agent = agent;
+    const ctx = { s, live: true, agent: agent || (s && s.agent) || "" };
     try {
       return await toolCtx.run(ctx, async () => {
         let note = s ? await this.sessionEnter(s, name, args) : "";
+        const rel = this.sizeReleased;
+        if (rel && rel.by === (s ? s.id : "") && name !== "viewport") {
+          this.sizeReleased = null;
+          note = (note ? note + "\n" : "") + `[The user resized the browser window, so the fixed size you set (${rel.size}) was released: the page fits the window again. Set it again with browser_viewport only if you still need that size.]`;
+        }
         this.recentTools.push(`${name}${s ? "#" + s.n : ""}@${new Date().toISOString().slice(11, 19)}`);
         if (this.recentTools.length > 12) this.recentTools.shift();
         let sized = null;
@@ -4282,7 +4377,7 @@ class Engine {
         const swept = this.cur && this.cur.sweep && (args.reset || (args.width && args.height)) ? "\n(A size sweep was running in this tab; it was stopped.)" : "";
         if (swept) await this.stopSweep(this.cur);
         if (own) {
-          if (args.sizes || args.multi !== undefined) throw new Error("The side-by-side view lives in the shared tab, which another Claude session is using. In this session's own tab set one size (width, height, mobile), or call browser_screenshot with viewports:true for a picture at each device size.");
+          if (args.sizes || args.multi !== undefined) throw new Error("The side-by-side view lives in the shared tab, which another agent session is using. In this session's own tab set one size (width, height, mobile), or call browser_screenshot with viewports:true for a picture at each device size.");
           if (args.reset) await this.setOwnViewport(own, null);
           else if (args.width && args.height) await this.setOwnViewport(own, { width: args.width, height: args.height, mobile: !!args.mobile });
           if (!own.ownVp) await sleep(300);
@@ -4300,7 +4395,8 @@ class Engine {
         }
         if (this.multi && (args.reset || (args.width && args.height))) await this.setMulti(null);
         if (args.reset) this.override = null;
-        else if (args.width && args.height) this.override = { width: args.width, height: args.height, mobile: !!args.mobile };
+        else if (args.width && args.height) this.override = { width: args.width, height: args.height, mobile: !!args.mobile, by: (this.ctxSession() || { id: "" }).id };
+        if (this.sizeReleased && this.sizeReleased.by === (this.ctxSession() || { id: "" }).id) this.sizeReleased = null;
         // Set it again even when the engine believes it is set: Chrome may have dropped it.
         if (this.active) this.active.viewportKey = null;
         await this.applyViewport();
@@ -4330,12 +4426,12 @@ class Engine {
         } else if (action === "switch" || action === "close") {
           const tab = this.tabByRef(args.index ?? args.id);
           if (!tab) throw new Error(`No tab ${args.index ?? args.id}`);
-          if (others(tab)) throw new Error(`Tab ${where(tab)} is in use by another Claude session: leave it alone. For a tab of your own call browser_tabs with action "new" (and a url).`);
+          if (others(tab)) throw new Error(`Tab ${where(tab)} is in use by another agent session: leave it alone. For a tab of your own call browser_tabs with action "new" (and a url).`);
           if (!mine(tab) && s && this.sharedBusyFor(s)) {
             throw new Error(
               tab === this.active
-                ? `Tab ${where(tab)} is the shared tab and another Claude session is working in it: leave it alone. Work in your own tab; for another one call browser_tabs with action "new" (and a url).`
-                : `Tab ${where(tab)} is not one of this session's tabs. While another Claude session uses the shared tab, keep to your own: open that page with browser_tabs action "new" and its url.`
+                ? `Tab ${where(tab)} is the shared tab and another agent session is working in it: leave it alone. Work in your own tab; for another one call browser_tabs with action "new" (and a url).`
+                : `Tab ${where(tab)} is not one of this session's tabs. While another agent session uses the shared tab, keep to your own: open that page with browser_tabs action "new" and its url.`
             );
           }
           if (action === "switch") {
@@ -4355,16 +4451,16 @@ class Engine {
         const at = this.cur;
         const tag = t =>
           others(t)
-            ? "   (in use by another Claude session: leave it alone)"
+            ? "   (in use by another agent session: leave it alone)"
             : t === this.active && s && this.sharedBusyFor(s)
-              ? "   (the shared tab: another Claude session is working in it, leave it alone)"
+              ? "   (the shared tab: another agent session is working in it, leave it alone)"
               : mine(t)
                 ? "   (this session's own tab)"
                 : "";
         if (s && (this.tabs.some(others) || this.tabs.some(mine) || this.sharedBusyFor(s))) {
           const ownNote =
             at && mine(at)
-              ? "\n▶ is this session's own tab: a background tab of the user's browser window that runs as if it were in view. Every tool works on it as usual and nothing here disturbs the user or the other Claude sessions."
+              ? "\n▶ is this session's own tab: a background tab of the user's browser window that runs as if it were in view. Every tool works on it as usual and nothing here disturbs the user or the other agent sessions."
               : this.sharedBusyFor(s)
                 ? "\nThis session has no tab yet: its next tool call opens one of its own (or call this tool with action \"new\" and a url)."
                 : "";
@@ -4463,8 +4559,8 @@ const server = http.createServer(async (req, res) => {
     req.on("data", c => (body += c));
     req.on("end", async () => {
       try {
-        const { name, args, session } = JSON.parse(body || "{}");
-        const content = await engine.tool(name, args || {}, typeof session === "string" ? session.slice(0, 80) : "");
+        const { name, args, session, agent } = JSON.parse(body || "{}");
+        const content = await engine.tool(name, args || {}, typeof session === "string" ? session.slice(0, 80) : "", typeof agent === "string" ? agent.slice(0, 40) : "");
         json(200, { content });
       } catch (e) {
         log("tool error", e.message);
@@ -4529,6 +4625,16 @@ process.on("uncaughtException", e => log("uncaughtException", e));
 setInterval(() => {
   if (!engine.clients.size && Date.now() - engine.lastActivity > IDLE_EXIT_MS) shutdown();
 }, 60 * 1000).unref();
+
+let sizing = false;
+setInterval(() => {
+  if (sizing || shuttingDown || !engine.override) return;
+  sizing = true;
+  engine
+    .watchWindowSize()
+    .catch(e => log("window size", e.message))
+    .finally(() => (sizing = false));
+}, 1000).unref();
 
 let watching = false;
 setInterval(() => {

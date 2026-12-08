@@ -175,6 +175,136 @@ function mcpEntryBroken(entry) {
   return editor && !(entry.env && entry.env.ELECTRON_RUN_AS_NODE);
 }
 
+// ---------- Codex: ~/.codex/config.toml ----------
+// The keys of Sidepick's [mcp_servers.sidepick] table that Sidepick writes.
+// approveAll: Codex runs every Sidepick tool without asking; otherwise it asks
+// before the tools that change the page (the read-only ones say so with
+// readOnlyHint).
+function codexMcpKeys({ nodePath, env = {}, script, approveAll = false }) {
+  const q = v => JSON.stringify(v);
+  const keys = ["command = " + q(nodePath), "args = [" + q(script) + "]"];
+  const envs = Object.entries(env);
+  if (envs.length) keys.push("env = { " + envs.map(([k, v]) => k + " = " + q(v)).join(", ") + " }");
+  if (approveAll) keys.push('default_tools_approval_mode = "approve"');
+  return keys;
+}
+const codexMcpToml = entry => ["[mcp_servers.sidepick]", ...codexMcpKeys(entry), ""].join("\n");
+
+// A table header line ("[a.b]", "[[a.b]]", with or without a comment after
+// it) gives its key path, without quotes or spaces; any other line gives null.
+function tomlTable(line) {
+  const m = /^\s*\[\[?\s*([^\[\]]+?)\s*\]\]?\s*(?:#.*)?$/.exec(line);
+  return m ? m[1].replace(/\s*\.\s*/g, ".").replace(/["']/g, "") : null;
+}
+const CODEX_TABLE = "mcp_servers.sidepick";
+const SIDEPICK_KEY = "(?:sidepick|\"sidepick\"|'sidepick')";
+// The keys Sidepick owns in its table: they are replaced; the others (a
+// timeout, enabled_tools…) and the per-tool approvals are the user's and stay.
+const OWNED_KEY = /^\s*(?:command|args|env|default_tools_approval_mode)\s*[=.]/;
+
+// The lines of a config, cut into the root part and one section per table:
+// [{ key, lines }], the header line first in each table's lines.
+function tomlSections(lines) {
+  const out = [{ key: "", lines: [] }];
+  for (const line of lines) {
+    const key = tomlTable(line);
+    if (key !== null) out.push({ key, lines: [] });
+    out[out.length - 1].lines.push(line);
+  }
+  return out;
+}
+
+// lines without the key lines that match "owned" (a value that runs over
+// several lines, such as an array, goes with its key).
+function withoutKeys(lines, owned) {
+  const out = [];
+  let depth = 0;
+  for (const line of lines) {
+    if (depth <= 0 && !owned.test(line)) {
+      out.push(line);
+      continue;
+    }
+    // Brackets outside strings say whether the value continues on the next line.
+    const bare = line.replace(/"(?:[^"\\]|\\.)*"|'[^']*'/g, "").replace(/#.*$/, "");
+    depth += (bare.match(/[[{]/g) || []).length - (bare.match(/[\]}]/g) || []).length;
+  }
+  return out;
+}
+
+// Whether the config defines Sidepick's server in any spelling: its table, or
+// a key of the mcp_servers table.
+function codexHasMcp(text) {
+  const sections = tomlSections(text.split(/\r?\n/));
+  const inline = (s, re) => s.lines.some(l => re.test(l));
+  return sections.some(
+    s =>
+      s.key === CODEX_TABLE ||
+      (s.key === "" && inline(s, new RegExp("^\\s*mcp_servers\\s*\\.\\s*" + SIDEPICK_KEY + "\\s*[=.]"))) ||
+      (s.key === "mcp_servers" && inline(s, new RegExp("^\\s*" + SIDEPICK_KEY + "\\s*[=.]")))
+  );
+}
+
+// The config text with Sidepick's server set to "entry" (see codexMcpKeys).
+// Only what Sidepick owns changes: its command, args, env and approval of all
+// tools. The rest of its table, the per-tool approvals under it and the rest
+// of the file stay as they are. Throws when the file defines mcp_servers in a
+// way a table can't be added to.
+function withCodexMcp(text, entry) {
+  const eol = /\r\n/.test(text) ? "\r\n" : "\n";
+  const keys = codexMcpKeys(entry);
+  const sections = tomlSections(text.split(/\r?\n/));
+  if (sections[0].lines.some(l => /^\s*mcp_servers\s*=/.test(l))) throw new Error("mcp_servers is written on one line in this file; add Sidepick there by hand");
+  let written = false;
+  const out = [];
+  for (const s of sections) {
+    if (s.key === CODEX_TABLE && !written) {
+      // Sidepick's table: its header (and a comment on it) stays, then
+      // Sidepick's keys, then whatever else was in the table.
+      written = true;
+      out.push(s.lines[0], ...keys, ...withoutKeys(s.lines.slice(1), OWNED_KEY));
+    } else if (s.key === CODEX_TABLE || s.key === CODEX_TABLE + ".env") {
+      // A second table, or env as a table of its own: both would clash with
+      // the keys just written. Comments that lead up to the next table stay.
+      const rest = s.lines.slice(1);
+      let last = rest.length;
+      while (last > 0 && /^\s*(#.*)?$/.test(rest[last - 1])) last--;
+      const tail = rest.slice(last);
+      const comment = tail.findIndex(l => /^\s*#/.test(l));
+      if (comment >= 0) out.push(...tail.slice(comment));
+    } else if (s.key === "") {
+      // Sidepick written as keys of the root: mcp_servers.sidepick.command = …
+      out.push(...withoutKeys(s.lines, new RegExp("^\\s*mcp_servers\\s*\\.\\s*" + SIDEPICK_KEY + "\\s*[=.]")));
+    } else if (s.key === "mcp_servers") {
+      // …or of the mcp_servers table: sidepick = { command = … }
+      out.push(s.lines[0], ...withoutKeys(s.lines.slice(1), new RegExp("^\\s*" + SIDEPICK_KEY + "\\s*[=.]")));
+    } else out.push(...s.lines);
+  }
+  if (written) return out.join(eol);
+  const head = out.join(eol).replace(/\s+$/, "");
+  return (head ? head + eol + eol : "") + ["[" + CODEX_TABLE + "]", ...keys, ""].join(eol);
+}
+
+// Whether Sidepick's table approves every tool.
+function codexApprovesAll(text) {
+  const table = tomlSections(text.split(/\r?\n/)).find(s => s.key === CODEX_TABLE);
+  return !!table && table.lines.some(l => /^\s*default_tools_approval_mode\s*=\s*"approve"/.test(l));
+}
+
+// ---------- which agent gets the picks ----------
+// agents: [{ id, installed }], in order of preference. The agent the setting
+// names when its extension is installed, else the first one installed (else
+// the named one, so a message can say that it isn't there).
+function chooseAgent(setting, agents) {
+  const named = agents.find(a => a.id === setting);
+  if (named && named.installed) return named.id;
+  return (agents.find(a => a.installed) || named || agents[0]).id;
+}
+
+module.exports.codexMcpToml = codexMcpToml;
+module.exports.withCodexMcp = withCodexMcp;
+module.exports.codexApprovesAll = codexApprovesAll;
+module.exports.codexHasMcp = codexHasMcp;
+module.exports.chooseAgent = chooseAgent;
 module.exports.mcpAddArgs = mcpAddArgs;
 module.exports.mcpEntryBroken = mcpEntryBroken;
 

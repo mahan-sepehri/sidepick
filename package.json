@@ -1,8 +1,8 @@
 {
   "name": "sidepick",
   "displayName": "Sidepick",
-  "description": "A shared browser for Claude Code: a live Chrome window next to VS Code and Cursor that you and Claude both see and drive. Pick elements into the prompt, verify changes after hot reload, measure, fill forms, test every screen size.",
-  "version": "0.35.3",
+  "description": "A shared browser for Claude Code and Codex: a live Chrome window next to VS Code and Cursor that you and your agent both see and drive. Pick elements into the prompt, verify changes after hot reload, measure, fill forms, test every screen size.",
+  "version": "0.36.0",
   "publisher": "mahan-sepehri",
   "license": "MIT",
   "engines": {
@@ -19,6 +19,9 @@
     "claude",
     "claude code",
     "anthropic",
+    "codex",
+    "openai",
+    "chatgpt",
     "browser",
     "mcp",
     "ai",
@@ -74,6 +77,10 @@
       {
         "command": "sidepick.registerMcp",
         "title": "Sidepick: Register MCP Server with Claude Code"
+      },
+      {
+        "command": "sidepick.registerCodex",
+        "title": "Sidepick: Register MCP Server with Codex"
       }
     ],
     "keybindings": [
@@ -104,7 +111,20 @@
             "both"
           ],
           "default": "mention",
-          "description": "What picking an element does: add a short pick card (what the element is, where it is on the page, its source line when known) to the Claude Code prompt as an @-mentioned file, copy the card, or both. Claude fetches more detail with browser_inspect only when the task needs it."
+          "description": "What picking an element does: add a short pick card (what the element is, where it is on the page, its source line when known) to the agent's prompt (Claude Code: an @-mentioned file; Codex: an attached file), copy the card, or both. The agent fetches more detail with browser_inspect only when the task needs it."
+        },
+        "sidepick.agent": {
+          "type": "string",
+          "enum": [
+            "claude",
+            "codex"
+          ],
+          "enumDescriptions": [
+            "Claude Code: Anthropic's extension (anthropic.claude-code), its chat panel",
+            "Codex: OpenAI's extension (openai.chatgpt), its chat panel"
+          ],
+          "default": "claude",
+          "description": "Which coding agent's chat panel gets picks, marked screenshots and errors. When that agent's extension isn't installed, they go to the one that is. Also set from the agent menu on the Sidepick toolbar."
         },
         "sidepick.nodePath": {
           "type": "string",

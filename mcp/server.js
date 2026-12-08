@@ -13,7 +13,7 @@ const { ensureEngine, callTool } = require("../daemon/launcher.js");
 const VERSION = require("../package.json").version;
 
 const PORT = Number(process.env.SIDEPICK_PORT || 47321);
-// One MCP server runs per Claude session: this id lets the engine tell the
+// One MCP server runs per agent session: this id lets the engine tell the
 // sessions apart and give each its own tab when several work at once.
 const SESSION = crypto.randomBytes(8).toString("hex");
 
@@ -26,10 +26,20 @@ const server = new McpServer(
       "If the user refers to something they picked, marked or sent from the browser and there is no card in the prompt, call browser_picked.",
       "After editing code that changes the page, check it with one browser_verify call (pass pick: N when working from a pick).",
       "The browser_* tools never take the user's mouse, keyboard or window focus: they keep working in whatever app they are in. Don't ask them to wait or to look at the browser for a tool to work.",
-      "Several Claude sessions can use the browser at once. While another Claude session is working in the shared tab, this session is given a tab of its own (a tool result says so): a background tab of the same window that runs as if it were in view, where every browser_* tool works as usual. Keep to your own tabs then: never switch to, navigate or close a tab that browser_tabs marks as in use by another Claude session; for another page call browser_tabs with action new.",
+      "Several agent sessions (Claude Code, Codex) can use the browser at once. While another session is working in the shared tab, this session is given a tab of its own (a tool result says so): a background tab of the same window that runs as if it were in view, where every browser_* tool works as usual. Keep to your own tabs then: never switch to, navigate or close a tab that browser_tabs marks as in use by another agent session; for another page call browser_tabs with action new.",
     ].join("\n"),
   }
 );
+
+// Which agent this server runs for, from the client's MCP handshake: the
+// engine labels its pointer in the page with it ("Codex", "Claude").
+function agentLabel() {
+  const c = server.server.getClientVersion() || {};
+  const id = `${c.name || ""} ${c.title || ""}`;
+  if (/codex/i.test(id)) return "Codex";
+  if (/claude/i.test(id)) return "Claude";
+  return "";
+}
 
 let engine = null;
 async function call(name, args) {
@@ -37,18 +47,18 @@ async function call(name, args) {
     if (!engine) engine = await ensureEngine({ port: PORT, nodePath: process.execPath });
     let res;
     try {
-      res = await callTool(engine.port, engine.token, name, args, SESSION);
+      res = await callTool(engine.port, engine.token, name, args, SESSION, agentLabel());
     } catch (e) {
       // A call that timed out reached the engine and may still be running:
       // sending it again would run the tool twice (and double the wait).
       if (e.timedOut) throw e;
       // Engine may have exited (idle) — restart once.
       engine = await ensureEngine({ port: PORT, nodePath: process.execPath });
-      res = await callTool(engine.port, engine.token, name, args, SESSION);
+      res = await callTool(engine.port, engine.token, name, args, SESSION, agentLabel());
     }
     if (res && res.error === "bad token") {
       engine = await ensureEngine({ port: PORT, nodePath: process.execPath });
-      res = await callTool(engine.port, engine.token, name, args, SESSION);
+      res = await callTool(engine.port, engine.token, name, args, SESSION, agentLabel());
     }
     return { content: res.content || [{ type: "text", text: JSON.stringify(res) }], isError: !!res.isError };
   } catch (e) {
@@ -59,6 +69,12 @@ async function call(name, args) {
 // Claude often calls a tool before its schema is in the prompt and guesses the
 // argument names. A guessed name must come back as an error that lists the real
 // ones: zod drops unknown keys by default, and the tool then ran without them.
+// Tools that only look at the page (no clicks, typing, navigation or page
+// scripts) say so with readOnlyHint: agents that honour it, such as Codex, run
+// them without asking for approval each time. browser_wait is not one of them:
+// its `expression` is JavaScript that runs in the page.
+const READ_ONLY = new Set(["browser_screenshot", "browser_snapshot", "browser_console", "browser_react", "browser_network", "browser_picked", "browser_verify", "browser_inspect", "browser_downloads", "browser_status"]);
+
 const registerTool = server.registerTool.bind(server);
 server.registerTool = (name, config, handler) => {
   const shape = config.inputSchema || {};
@@ -69,7 +85,8 @@ server.registerTool = (name, config, handler) => {
         ? `${name} has no argument ${issue.keys.map(k => `"${k}"`).join(", ")}. ${names.length ? `It takes: ${names.join(", ")}` : "It takes no arguments"}.`
         : ctx.defaultError,
   });
-  return registerTool(name, { ...config, inputSchema: z.object(shape, { errorMap }).strict() }, handler);
+  const annotations = READ_ONLY.has(name) ? { readOnlyHint: true, ...config.annotations } : config.annotations;
+  return registerTool(name, { ...config, ...(annotations ? { annotations } : {}), inputSchema: z.object(shape, { errorMap }).strict() }, handler);
 };
 
 const target = {
