@@ -315,21 +315,25 @@ async function mentionFile(file, agent = pickAgent()) {
 async function deliverPickCard(pick, mode) {
   const agent = pickAgent();
   const who = agentName(agent);
+  // Changes made by hand with the toolbar's Tweak: one card for all of them.
+  const tweak = pick.kind === "tweak";
+  const icon = tweak ? "$(settings)" : "$(target)";
+  const what = tweak ? "Changes" : "Pick";
   if (mode === "clipboard" || mode === "both") await vscode.env.clipboard.writeText(pick.report);
   if (mode !== "mention" && mode !== "both") {
-    vscode.window.setStatusBarMessage(`$(target) Pick copied — paste it into the ${who} prompt`, 4000);
+    vscode.window.setStatusBarMessage(`${icon} ${what} copied — paste ${tweak ? "them" : "it"} into the ${who} prompt`, 4000);
     return;
   }
-  const file = writePickFile(`pick-${pick.id || Date.now()}.md`, pick.report);
-  xlog("pick card written", file);
+  const file = writePickFile(tweak ? `tweak-${Date.now()}.md` : `pick-${pick.id || Date.now()}.md`, pick.report);
+  xlog(`${tweak ? "tweak" : "pick"} card written`, file);
   try {
     const session = await mentionFile(file, agent);
-    xlog(`pick mentioned in ${who}`, session ? session.label : "");
-    vscode.window.setStatusBarMessage(`$(target) Pick ${pick.id || ""} added to the ${who} prompt${session ? ` (${session.label})` : ""}`, 4000);
+    xlog(`${tweak ? "tweak" : "pick"} mentioned in ${who}`, session ? session.label : "");
+    vscode.window.setStatusBarMessage(`${icon} ${tweak ? "Changes" : `Pick ${pick.id || ""}`} added to the ${who} prompt${session ? ` (${session.label})` : ""}`, 4000);
   } catch (err) {
     xlog("mention failed, copied instead", err);
     await vscode.env.clipboard.writeText(pick.report);
-    vscode.window.setStatusBarMessage(`$(target) ${who} isn't available — pick copied to the clipboard instead`, 5000);
+    vscode.window.setStatusBarMessage(`${icon} ${who} isn't available — ${tweak ? "changes" : "pick"} copied to the clipboard instead`, 5000);
   }
 }
 

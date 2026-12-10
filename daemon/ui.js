@@ -33,6 +33,7 @@
     multi: '<svg viewBox="0 0 16 16"><rect x="1.5" y="5.5" width="3" height="6" rx="0.8"/><rect x="6" y="4" width="4" height="8" rx="0.8"/><rect x="11.5" y="3" width="3" height="10" rx="0.8"/></svg>',
     devtools: '<svg viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M1.5 9.5h13M4.5 11.5h2"/></svg>',
     shot: '<svg viewBox="0 0 16 16"><path d="M2 5.5A1.5 1.5 0 0 1 3.5 4h1.3l1-1.5h4.4l1 1.5h1.3A1.5 1.5 0 0 1 14 5.5v6A1.5 1.5 0 0 1 12.5 13h-9A1.5 1.5 0 0 1 2 11.5z"/><circle cx="8" cy="8.5" r="2.3"/></svg>',
+    tweak: '<svg viewBox="0 0 16 16"><path d="M2 4.5h6M11.5 4.5H14M2 11.5h2.5M8 11.5h6"/><circle cx="9.7" cy="4.5" r="1.7"/><circle cx="6.2" cy="11.5" r="1.7"/></svg>',
     measure: '<svg viewBox="0 0 16 16"><path d="M1.8 10.5 10.5 1.8l3.7 3.7-8.7 8.7z"/><path d="M4.4 7.9l1.4 1.4M6.4 5.9l1 1M8.4 3.9l1.4 1.4"/></svg>',
     phone: '<svg viewBox="0 0 16 16"><rect x="4" y="1.5" width="8" height="13" rx="1.6"/><path d="M7 12.3h2"/></svg>',
     fill: '<svg viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="9" height="3" rx=".8"/><rect x="1.5" y="8" width="6" height="3" rx=".8"/><path d="M9.5 13.8l.4-1.9 4.2-4.2a1 1 0 0 1 1.5 1.5l-4.2 4.2z"/></svg>',
@@ -145,6 +146,91 @@
     .chip.primary { background: #d97757; color: #fff; }
     .chip.primary:hover { background: #e2876a; }
     .chip[disabled] { opacity: .45; pointer-events: none; }
+    .tlayer { position: fixed; inset: 0; pointer-events: auto; cursor: default; }
+    .tlayer > div { position: fixed; box-sizing: border-box; pointer-events: none; }
+    .tlayer .thov { border: 1px dashed #d97757; }
+    .tlayer .tsel { border: 1.5px solid #d97757; }
+    .tlayer .tsel.also { border-style: dashed; }
+    .tlayer .tspace.pad { background: rgba(74, 222, 128, .34); }
+    .tlayer .tspace.mar { background: rgba(251, 146, 60, .34); }
+    .tseg { display: flex; padding: 2px; background: #2f2f32; border-radius: 7px; }
+    .tseg button { flex: 1; padding: 4px 6px; border-radius: 5px; color: #c9c9cf; text-align: center; font-size: 11.5px; white-space: nowrap; }
+    .tseg button:hover { color: #fff; }
+    .tseg button.on { background: #4a4a4f; color: #fff; }
+    .tseg.ttabs { margin: 8px 10px 0; }
+    .tseg.ttabs button.on { background: #d97757; }
+    .tseg.tsides { margin-bottom: 7px; }
+    .tseg.tsides button { font: 12px/1.2 ui-monospace, Menlo, monospace; }
+    .tlayer.adding { cursor: copy; }
+    .tlayer.dragging { cursor: grabbing; }
+    .tpanel.tdim { opacity: .18; pointer-events: none; }
+    .tlayer .tsel.moving { border-style: dashed; background: rgba(217,119,87,.10); }
+    .tlayer .tinto { border: 1.5px dashed rgba(59,130,246,.9); background: rgba(59,130,246,.06); border-radius: 3px; }
+    .tlayer .tdrop { background: #3b82f6; border-radius: 2px; box-shadow: 0 0 0 1.5px rgba(255,255,255,.9); }
+    .tlayer .ttip { padding: 3px 8px; background: #1c1c1e; color: #fff; font: 500 11px/16px -apple-system, sans-serif; border-radius: 5px; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.3); max-width: 60vw; overflow: hidden; text-overflow: ellipsis; }
+    .ttog { margin-top: 7px; }
+    .ttog .tchip { font: 11px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; padding: 4px 7px; }
+    .tlayer .tdone { border: 1px dotted rgba(217,119,87,.85); }
+    .tlayer .ttag { height: 18px; padding: 0 6px; background: #d97757; color: #fff; font: 600 10.5px/18px -apple-system, sans-serif; border-radius: 4px 4px 0 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .tbar { position: fixed; display: flex; align-items: center; gap: 5px; padding: 5px; background: #202022; border: 1px solid #3a3a3d; border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.4); pointer-events: auto; white-space: nowrap; user-select: none; -webkit-user-select: none; max-width: calc(100vw - 12px); }
+    .tbar .seg { display: inline-flex; padding: 2px; background: #2f2f32; border-radius: 7px; }
+    .tbar .seg .chip { padding: 3px 9px; background: transparent; }
+    .tbar .seg .chip.on { background: #4a4a4f; color: #fff; }
+    .tbar .b { width: 26px; height: 26px; }
+    .chip.warn { background: #e5484d; color: #fff; }
+    .chip.wide { display: block; width: 100%; text-align: center; }
+    .tpanel { position: fixed; display: flex; flex-direction: column; width: 276px; max-height: calc(100vh - 74px); background: #202022; border: 1px solid #3a3a3d; border-radius: 11px; box-shadow: 0 8px 30px rgba(0,0,0,.4); pointer-events: auto; user-select: none; -webkit-user-select: none; overflow: hidden; }
+    .tpanel .thd { display: flex; align-items: center; gap: 2px; height: 28px; padding: 0 6px; border-bottom: 1px solid #323236; cursor: grab; color: #a1a1a8; font-weight: 600; flex: none; }
+    .tpanel .thd:active { cursor: grabbing; }
+    .tpanel .thd .grip { width: 14px; height: 28px; }
+    .tpanel .tbody { overflow: auto; overscroll-behavior: contain; }
+    .tpanel.frozen .sec { opacity: .4; pointer-events: none; }
+    .tpanel .tfrozen { padding: 8px 10px; background: #3a2a22; color: #f0b9a3; line-height: 1.4; border-bottom: 1px solid #323236; }
+    .tpanel .tempty { padding: 20px 16px; color: #a1a1a8; text-align: center; line-height: 1.5; }
+    .tpanel .sec { padding: 9px 10px 10px; border-bottom: 1px solid #323236; }
+    .tpanel .sec:last-child { border-bottom: 0; }
+    .tpanel .st { display: flex; align-items: center; justify-content: space-between; min-height: 18px; margin-bottom: 6px; color: #8b8b93; font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+    .tpanel .steps { display: inline-flex; gap: 4px; }
+    .tpanel .steps .tchip { min-width: 0; padding: 2px 6px; text-transform: none; letter-spacing: 0; }
+    .tpanel .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; color: #6b6b73; margin: -2px 0 4px -4px; }
+    .tpanel .crumbs button { padding: 2px 4px; border-radius: 4px; color: #a1a1a8; font: 11px/1.3 ui-monospace, Menlo, monospace; }
+    .tpanel .crumbs button:hover { background: #333337; color: #fff; }
+    .tpanel .crumbs button.cur { color: #fff; font-weight: 600; }
+    .tpanel .twhat { color: #ececec; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tpanel textarea { all: unset; box-sizing: border-box; display: block; width: 100%; min-height: 30px; margin-bottom: 5px; padding: 6px 8px; background: #151517; border: 1px solid #3a3a3d; border-radius: 7px; color: #fff; font: 12px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; cursor: text; user-select: text; -webkit-user-select: text; }
+    .tpanel textarea:focus { border-color: #d97757; }
+    .tgrid { display: flex; flex-wrap: wrap; gap: 4px; }
+    .tchip { min-width: 30px; padding: 4px 6px; border-radius: 6px; background: #2f2f32; color: #e4e4e7; text-align: center; font: 11.5px/1.2 ui-monospace, Menlo, monospace; }
+    .tchip.plain { color: #a1a1a8; }
+    .tchip, .tsw { position: relative; }
+    .tchip.used::after { content: ""; position: absolute; left: 50%; bottom: 1px; width: 3px; height: 3px; margin-left: -1.5px; border-radius: 50%; background: currentColor; opacity: .75; }
+    .tsw.used::after { content: ""; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: var(--dot, #fff); opacity: .8; }
+    .tlegend::before { content: ""; display: inline-block; width: 4px; height: 4px; margin: 0 6px 2px 0; border-radius: 50%; background: #a1a1a8; vertical-align: middle; }
+    .tchip:hover { background: #3f3f44; color: #fff; }
+    .tchip.on { background: #d97757; color: #fff; }
+    .tchip.fake:not(.on) { opacity: .45; }
+    .tchip[disabled] { opacity: .35; pointer-events: none; }
+    .tsw { width: 22px; height: 22px; border-radius: 6px; border: 1px solid rgba(255,255,255,.22); }
+    .tsw:hover { border-color: #fff; }
+    .tsw.on { outline: 2px solid #d97757; outline-offset: 1px; border-color: #fff; }
+    .tmore { display: block; margin-top: 7px; padding: 2px 0; color: #a1a1a8; font-size: 11px; text-decoration: underline; text-underline-offset: 2px; }
+    .tmore:hover { color: #fff; }
+    .tsub { margin: 7px 0 5px; color: #8b8b93; font-size: 11px; }
+    .tsub:first-of-type { margin-top: 0; }
+    .tcap { margin-top: 6px; color: #a1a1a8; font: 11px/1.35 ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
+    .tnote { color: #8b8b93; line-height: 1.4; }
+    .tpanel .st .tnote { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 11px; }
+    .pop.tweaks { width: 420px; }
+    .thead { display: block; width: 100%; padding: 6px 8px 2px; border-radius: 5px; color: #fff; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .thead:hover { background: #333337; }
+    .trow { display: flex; align-items: flex-start; gap: 8px; padding: 3px 8px; border-radius: 5px; font: 11.5px/1.35 ui-monospace, Menlo, monospace; color: #c9c9cf; }
+    .trow:hover { background: #2e2e32; }
+    .trow .p { flex: none; color: #e2876a; }
+    .trow .v { flex: 1; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+    .trow .v s { color: #77777f; }
+    .trow .x { flex: none; width: 18px; height: 18px; border-radius: 4px; text-align: center; color: #77777f; }
+    .trow .x:hover { background: #47474d; color: #fff; }
+    .root.capture .tlayer, .root.capture .tbar, .root.capture .tpanel { visibility: hidden !important; }
     .mlayer { position: fixed; inset: 0; pointer-events: none; }
     .mlayer > div { position: fixed; box-sizing: border-box; pointer-events: none; }
     .mlayer .box { border: 1px solid #0d99ff; }
@@ -153,6 +239,7 @@
     .mlayer .mar { background: rgba(246,166,80,.28); }
     .mlayer .ln { background: #f24822; }
     .mlayer .guide { border: 0 dashed #f24822; opacity: .8; }
+    .mlayer .align { border: 0 dashed #0d99ff; opacity: .85; }
     .mlayer .lbl { padding: 1px 5px; border-radius: 4px; background: #f24822; color: #fff; font: 600 11px/16px -apple-system, sans-serif; white-space: nowrap; transform: translate(-50%, -50%); font-variant-numeric: tabular-nums; }
     .mlayer .lbl.size { background: #0d99ff; transform: translate(-50%, 0); }
     .mlayer .lbl.padl { background: #2f9e44; font-size: 10.5px; line-height: 14px; padding: 0 4px; }
@@ -238,15 +325,28 @@
       bar.append(grip);
     }
     const k = isMac ? "⌥⇧" : "Alt+Shift+";
-    btns.pick = button("pick", `Pick an element for Claude (${k}P). While picking: ↑ widens to the parent, ↓ narrows back, Shift-click keeps picking, Esc cancels.`, () => send({ a: "pick", on: !state.picking }));
-    btns.annotate = button("annotate", `Mark up the page for Claude: draw rectangles or arrows, add a note, send (${k}S)`, () => setAnnotate(!annot.on));
-    btns.multi = button("multi", `Side by side: mobile, tablet and desktop in this tab (${k}M)`, () => send({ a: "multi", on: !(state.multi && state.multi.on) }));
+    btns.pick = button("pick", `Pick an element for Claude (${k}P). While picking: ↑ widens to the parent, ↓ narrows back, Shift-click keeps picking, Esc cancels.`, () => {
+      if (tweak.on && !setTweak(false)) return;
+      send({ a: "pick", on: !state.picking });
+    });
+    btns.annotate = button("annotate", `Mark up the page for Claude: draw rectangles or arrows, add a note, send (${k}S)`, () => {
+      if (tweak.on && !setTweak(false)) return;
+      setAnnotate(!annot.on);
+    });
+    btns.tweak = button("tweak", "", () => setTweak(!tweak.on));
+    btns.multi = button("multi", `Side by side: mobile, tablet and desktop in this tab (${k}M)`, () => {
+      if (tweak.on && !setTweak(false)) return;
+      send({ a: "multi", on: !(state.multi && state.multi.on) });
+    });
     btns.errors = el("button", "errs");
     btns.errors.onclick = e => {
       e.stopPropagation();
       toggleErrors();
     };
-    btns.measure = button("measure", "Measure (or hold ⌥): hover for size, padding and margin; click an element, then hover another for the distance between them. Esc clears.", () => setMeasure(!measure.on));
+    btns.measure = button("measure", "Measure (or hold ⌥): hover for size, padding and margin; click an element, then hover another for the distance between them. Hold Shift to run the element's edges across the page and check what lines up with it. Esc clears.", () => {
+      if (tweak.on && !setTweak(false)) return;
+      setMeasure(!measure.on);
+    });
     btns.phone = button("phone", "Open on my phone: a QR code of this page with localhost swapped for this Mac's network address", b => togglePhone(b));
     btns.fill = button("fill", "Fill this form with test data (the form you used last, else the biggest one on the page)", b => toggleFill(b));
     btns.sweep = button("sweep", "Sweep device sizes: the page goes from the window's size through common laptop, tablet and phone sizes (width and height) down to the first iPhone SE, 320×568", () => send({ a: "sweep", cmd: state.sweep && state.sweep.on ? "stop" : "start" }));
@@ -264,7 +364,7 @@
       toggleAgents();
     };
     btns.more = button("more", "More: reload, device size, appearance, clear site data, restart…", b => toggleMenu(b));
-    bar.append(btns.pick, btns.annotate, btns.multi, ...(docked() ? [] : [btns.measure, btns.fill, btns.sweep]), btns.phone, el("span", "sep"), btns.agent, btns.errors, btns.devtools, btns.shot, btns.more);
+    bar.append(btns.pick, btns.annotate, ...(docked() ? [] : [btns.tweak]), btns.multi, ...(docked() ? [] : [btns.measure, btns.fill, btns.sweep]), btns.phone, el("span", "sep"), btns.agent, btns.errors, btns.devtools, btns.shot, btns.more);
     dot = el("button", "collapsed", ICONS.dot);
     dot.title = "Show the Sidepick toolbar";
     dot.onclick = e => {
@@ -290,6 +390,12 @@
     buildSweep();
     mlayer = el("div", "mlayer");
     root.append(mlayer, bar, sbar, dot, toastEl, awayEl);
+    if (tweak.on && tweak.layer) {
+      // The toolbar was rebuilt under a new root: the tweak UI moves with it.
+      root.insertBefore(tweak.layer, bar);
+      root.append(tweak.panel, tweak.tbar);
+      if (T()) T().init({ probeParent: root, onChange: tweakChanged });
+    }
     render();
     place();
   }
@@ -299,6 +405,7 @@
     const multiOn = !!(state.multi && state.multi.on);
     btns.pick.classList.toggle("on", !!state.picking);
     btns.annotate.classList.toggle("on", annot.on);
+    btns.tweak.classList.toggle("on", tweak.on);
     btns.multi.classList.toggle("on", multiOn);
     btns.devtools.classList.toggle("on", !!state.devtools);
     renderSweep();
@@ -319,6 +426,8 @@
     btns.agent.title = `Picks, marked screenshots and errors go to ${who}. Click to choose another agent.`;
     btns.pick.title = btns.pick.title.replace(/^Pick an element for .+? \(/, `Pick an element for ${who} (`);
     btns.annotate.title = btns.annotate.title.replace(/^Mark up the page for .+?:/, `Mark up the page for ${who}:`);
+    btns.tweak.title = `Tweak: change text, type, colours, spacing, borders and corners by hand, with the values your project's CSS has, then send the changes to ${who} to make them in the code`;
+    if (tweak.on && tweak.btn.send) tweak.btn.send.textContent = `Send to ${who}`;
     if (awayEl) {
       // A Claude chat has this tab to itself (several chats at once), or Claude
       // works in a background tab while this one is in view.
@@ -537,7 +646,7 @@
 
   // ---------- measure: sizes, padding, margin and distances ----------
   let mlayer = null;
-  const measure = { on: false, alt: false, anchor: null, x: -1, y: -1, raf: 0, cursor: null };
+  const measure = { on: false, alt: false, shift: false, anchor: null, x: -1, y: -1, raf: 0, cursor: null };
   const measuring = () => measure.on || measure.alt;
 
   function setMeasure(on) {
@@ -608,6 +717,17 @@
     if (measure.anchor && !measure.anchor.isConnected) measure.anchor = null;
     const H = measure.x >= 0 ? hitAt(measure.x, measure.y) : null;
     const A = measure.anchor;
+    // Shift held: the four edges of the element under the pointer run on across
+    // the window as dashed lines, to see what else lines up with it. They sit
+    // on the element's own outermost pixels, like the box drawn over them.
+    const G = measure.shift ? H || A : null;
+    if (G) {
+      const g = G.getBoundingClientRect();
+      div("align", g.left, 0, 0, innerHeight, { borderLeftWidth: "1px" });
+      div("align", g.right - 1, 0, 0, innerHeight, { borderLeftWidth: "1px" });
+      div("align", 0, g.top, innerWidth, 0, { borderTopWidth: "1px" });
+      div("align", 0, g.bottom - 1, innerWidth, 0, { borderTopWidth: "1px" });
+    }
     if (H && (!A || H === A)) {
       // One element: its box, padding (green) and margin (orange), and its size.
       const r = H.getBoundingClientRect();
@@ -707,6 +827,7 @@
     e => {
       measure.x = e.clientX;
       measure.y = e.clientY;
+      measure.shift = e.shiftKey;
     },
     true
   );
@@ -729,8 +850,9 @@
   window.addEventListener(
     "keydown",
     e => {
-      if (e.key === "Alt" && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.repeat) setAlt(true);
-      else if (e.key !== "Alt" && measure.alt) setAlt(false); // ⌥ was part of a shortcut or a character
+      if (e.key === "Shift") measure.shift = true; // while measuring: alignment lines
+      if (e.key === "Alt" && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.repeat && !tweak.on) setAlt(true);
+      else if (e.key !== "Alt" && e.key !== "Shift" && measure.alt) setAlt(false); // ⌥ was part of a shortcut or a character
       if (e.key === "Escape" && measuring()) {
         if (measure.anchor) measure.anchor = null;
         else setMeasure(false);
@@ -744,10 +866,14 @@
     "keyup",
     e => {
       if (e.key === "Alt") setAlt(false);
+      if (e.key === "Shift") measure.shift = false;
     },
     true
   );
-  window.addEventListener("blur", () => setAlt(false));
+  window.addEventListener("blur", () => {
+    setAlt(false);
+    measure.shift = false;
+  });
 
   // ---------- open on my phone ----------
   async function togglePhone(anchor) {
@@ -1107,6 +1233,1229 @@
     if (r && r.text) toast(r.text, 4500);
   }
 
+  // ---------- tweak: change text, size, weight and colour by hand, send the changes ----------
+  // The recorder and the project's sizes, weights and colours are in tweak.js
+  // (window.__cbTweak); this is what the user sees. A clear layer over the page
+  // takes the pointer, so the page gets no clicks and no hover while tweaking.
+  const T = () => window.__cbTweak || null;
+  const tweak = { on: false, sel: null, also: [], adding: false, tab: "text", drag: null, textSub: "type", space: "padding", sides: { padding: "blrt", margin: "blrt", gap: "xy" }, hov: null, editing: null, layer: null, panel: null, tbar: null, body: null, boxes: null, btn: {}, groups: [], tag: "", raf: 0, moved: false, more: "", swallow: 0, sure: 0 };
+  const tweakCount = () => tweak.groups.reduce((a, g) => a + g.rows.length, 0);
+  // Everything a change in the panel goes to: the selected element first.
+  const tweakTargets = () => [tweak.sel, ...tweak.also].filter(e => e && e.isConnected);
+  const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  const clipText = (s, n) => {
+    s = String(s || "").replace(/\s+/g, " ").trim();
+    return s.length > n ? s.slice(0, n - 1) + "…" : s;
+  };
+  const shortName = e => e.tagName.toLowerCase() + (e.classList && e.classList[0] ? "." + clipText(e.classList[0], 16) : "");
+  const tagLabel = e => {
+    const t = clipText(e.innerText || e.textContent, 30);
+    return e.tagName.toLowerCase() + (t ? ` “${t}”` : "");
+  };
+
+  // Unsent changes are kept by the engine, so a reload of the page (the dev
+  // server's, or the user's) doesn't lose them: they are made again after it.
+  const tweakUrl = () => location.href;
+  function saveTweaks() {
+    clearTimeout(tweak.saveT);
+    tweak.saveT = setTimeout(() => {
+      if (tweak.on && T() && T().peeking()) return saveTweaks();
+      const items = tweak.on && T() ? T().save() : null;
+      if (items) send({ a: "tweakSave", url: tweakUrl(), items });
+    }, 200);
+  }
+  async function restoreTweaks() {
+    const t = T();
+    if (!t || tweak.on || docked()) return;
+    const r = await send({ a: "tweakLoad" });
+    if (!r || !Array.isArray(r.items) || !r.items.length) return;
+    // Only a reload of the page they were made on: coming here from another
+    // page, or back to it later, starts clean.
+    const nav = performance.getEntriesByType("navigation")[0];
+    if (r.url !== tweakUrl() || !nav || nav.type !== "reload") return void send({ a: "tweakSave", url: tweakUrl(), items: [] });
+    // Not on top of something the user has started meanwhile.
+    const busy = () => tweak.on || docked() || state.picking || annot.on || measure.on;
+    // The page may still be building itself: wait until the elements are there
+    // and their number has stopped growing.
+    let found = -1;
+    for (let i = 0; i < 28; i++) {
+      await new Promise(res => setTimeout(res, 300));
+      const n = t.found(r.items);
+      if (document.readyState === "complete" && n === found && (n === r.items.length || i >= 8) && (n > 0 || i >= 27)) break;
+      found = n;
+    }
+    if (busy()) return;
+    if (!t.found(r.items)) {
+      send({ a: "tweakSave", url: tweakUrl(), items: [] });
+      return toast("Your unsent tweaks couldn't be put back: the page is different after the reload", 6000);
+    }
+    if (!setTweak(true)) return;
+    const n = t.restore(r.items);
+    const lost = r.items.length - n;
+    toast(`Put your unsent tweaks back after the reload${lost ? ` (${plural(lost, "element")} couldn't be found again)` : ""}. Discard drops them.`, 6000);
+  }
+
+  // Returns false when it stays as it is (unsent changes are never dropped silently).
+  function setTweak(on) {
+    on = !!on;
+    if (on === tweak.on) return true;
+    const t = T();
+    if (on) {
+      if (docked()) return false;
+      if (!t) {
+        toast("Tweak isn't loaded on this page; reload it");
+        return false;
+      }
+      if (state.picking) send({ a: "pick", on: false });
+      if (annot.on) setAnnotate(false);
+      if (measure.on) setMeasure(false);
+      closePop();
+      tweak.on = true;
+      tweak.sel = tweak.hov = null;
+      tweak.also = [];
+      tweak.adding = false;
+      tweak.moved = false;
+      buildTweak();
+      t.init({ probeParent: root, onChange: tweakChanged });
+      renderTweakPanel();
+      tweakChanged();
+      const tick = () => {
+        if (!tweak.on) return;
+        drawTweak();
+        tweak.raf = requestAnimationFrame(tick);
+      };
+      tick();
+    } else {
+      endEdit(true);
+      const n = tweakCount();
+      if (n) {
+        if (t) t.view(false);
+        toast(`${plural(n, "change")} not sent yet: send or discard ${n === 1 ? "it" : "them"} first`);
+        return false;
+      }
+      if (t) t.discard();
+      tweak.on = false;
+      clearTimeout(tweak.saveT);
+      send({ a: "tweakSave", url: tweakUrl(), items: [] });
+      cancelAnimationFrame(tweak.raf);
+      for (const k of ["layer", "panel", "tbar"]) {
+        if (tweak[k]) tweak[k].remove();
+        tweak[k] = null;
+      }
+      tweak.sel = tweak.hov = tweak.body = tweak.boxes = tweak.drag = null;
+      tweak.also = [];
+      tweak.adding = false;
+      tweak.groups = [];
+      closePop();
+    }
+    render();
+    return true;
+  }
+
+  // The element under a point, below our own layer; inside open shadow roots too.
+  function hitUnder(x, y) {
+    for (let e of document.elementsFromPoint(x, y)) {
+      if (e === host) continue;
+      for (let i = 0; i < 10 && e.shadowRoot; i++) {
+        const inner = e.shadowRoot.elementsFromPoint(x, y).find(n => n !== e && e.shadowRoot.contains(n));
+        if (!inner) break;
+        e = inner;
+      }
+      return e === document.documentElement ? null : e;
+    }
+    return null;
+  }
+
+  function buildTweak() {
+    const layer = el("div", "tlayer");
+    const boxes = { hov: el("div", "thov"), sel: el("div", "tsel"), tag: el("div", "ttag"), done: [], also: [], space: [0, 1, 2, 3].map(() => el("div", "tspace")), into: el("div", "tinto"), drop: el("div", "tdrop"), tip: el("div", "ttip") };
+    layer.append(...boxes.space);
+    for (const b of [boxes.hov, boxes.sel, boxes.tag, boxes.into, boxes.drop, boxes.tip]) b.style.display = "none";
+    layer.append(boxes.hov, boxes.sel, boxes.tag, boxes.into, boxes.drop, boxes.tip);
+    const frozen = () => T().state().before;
+    // Dragging an element moves it in the page: a press, then the pointer
+    // going somewhere. The selected element when the press is on it (so a
+    // card can be taken by its text), else the element pressed.
+    let press = null;
+    const endDrag = () => {
+      press = null;
+      if (!tweak.drag) return;
+      tweak.drag = null;
+      layer.classList.remove("dragging");
+    };
+    layer.addEventListener("pointerdown", e => {
+      endDrag();
+      if (e.button !== 0 || frozen() || tweak.adding || tweak.editing || tweak.sending) return;
+      press = { x: e.clientX, y: e.clientY, id: e.pointerId, hit: hitUnder(e.clientX, e.clientY) };
+    });
+    layer.addEventListener("pointermove", e => {
+      // (The button let go where the layer didn't see it: over the panel, outside the window.)
+      if (press && (e.pointerId !== press.id || !(e.buttons & 1))) endDrag();
+      if (press && !tweak.drag && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 6) {
+        const pick = tweak.sel && press.hit && tweak.sel.contains(press.hit) && T().canMove(tweak.sel) ? tweak.sel : press.hit;
+        if (pick && !frozen() && !tweak.editing && T().canMove(pick)) {
+          closePop();
+          if (pick !== tweak.sel) tweakSelect(pick);
+          tweak.drag = { el: pick, at: null, x: e.clientX, y: e.clientY };
+          try {
+            layer.setPointerCapture(press.id);
+          } catch {}
+          layer.classList.add("dragging");
+        } else press = null;
+      }
+      if (tweak.drag) {
+        tweak.drag.x = e.clientX;
+        tweak.drag.y = e.clientY;
+        tweak.hov = null;
+        return;
+      }
+      tweak.hov = frozen() ? null : hitUnder(e.clientX, e.clientY);
+    });
+    layer.addEventListener("pointerup", () => {
+      const d = tweak.drag;
+      try {
+        if (d) {
+          // The click that follows the release is not a pick.
+          tweak.swallow = Date.now() + 350;
+          const at = dropPlace(d);
+          if (at && !at.same && d.el.isConnected) T().moveTo(d.el, at.parent, at.next);
+        }
+      } finally {
+        endDrag();
+      }
+    });
+    layer.addEventListener("pointercancel", endDrag);
+    layer.addEventListener("pointerleave", () => (tweak.hov = null));
+    layer.addEventListener("click", e => {
+      if (Date.now() < tweak.swallow) return;
+      closePop();
+      if (frozen()) return toast("This is the page before your changes. Switch to After to keep editing.");
+      tweakSelect(hitUnder(e.clientX, e.clientY));
+    });
+    layer.addEventListener("dblclick", e => {
+      if (frozen()) return;
+      const t = hitUnder(e.clientX, e.clientY);
+      if (!t) return;
+      tweak.adding = false;
+      tweakSelect(t);
+      startEdit(t);
+    });
+    layer.addEventListener("contextmenu", e => e.preventDefault());
+    // The wheel scrolls the page as usual; a scrolling box inside the page is scrolled by hand.
+    layer.addEventListener(
+      "wheel",
+      e => {
+        for (let n = hitUnder(e.clientX, e.clientY); n && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+          const cs = getComputedStyle(n);
+          const y = /auto|scroll|overlay/.test(cs.overflowY) && n.scrollHeight > n.clientHeight + 1;
+          const x = /auto|scroll|overlay/.test(cs.overflowX) && n.scrollWidth > n.clientWidth + 1;
+          if (!x && !y) continue;
+          e.preventDefault();
+          n.scrollBy(x ? e.deltaX : 0, y ? e.deltaY : 0);
+          return;
+        }
+      },
+      { passive: false }
+    );
+
+    // The bar: what applies to all changes.
+    const tbar = el("div", "tbar");
+    const chip = (label, title, run, cls) => {
+      const c = el("button", "chip" + (cls ? " " + cls : ""));
+      c.textContent = label;
+      c.title = title;
+      c.onclick = e => {
+        e.stopPropagation();
+        run(c);
+      };
+      return c;
+    };
+    const b = (tweak.btn = {});
+    b.undo = chip("Undo", "Undo the last change", () => {
+      endEdit(true);
+      T().undo();
+    });
+    b.redo = chip("Redo", "Redo the change you undid", () => {
+      endEdit(true);
+      T().redo();
+    });
+    const seg = el("span", "seg");
+    seg.title = "Flip between the page as it was and the page with your changes";
+    b.before = chip("Before", "The page as it was", () => {
+      endEdit(true);
+      closePop();
+      T().view(true);
+    });
+    b.after = chip("After", "The page with your changes", () => T().view(false));
+    seg.append(b.before, b.after);
+    b.list = chip("", "What you changed. Each change can be taken back on its own.", c => toggleTweakList(c));
+    b.discard = chip("Discard", "Throw all changes away: the page goes back to how it was", () => {
+      endEdit(false);
+      // Asked twice: there is no undo for this one.
+      if (Date.now() > tweak.sure) {
+        tweak.sure = Date.now() + 3500;
+        b.discard.textContent = `Discard ${plural(tweakCount(), "change")}?`;
+        b.discard.classList.add("warn");
+        setTimeout(() => tweak.on && Date.now() >= tweak.sure && tweakChanged(), 3600);
+        return;
+      }
+      tweak.sure = 0;
+      closePop();
+      T().discard();
+      toast("Changes discarded: the page is as it was");
+    });
+    b.send = chip("", "Send the changes to your agent to make them in the code. The page then shows what the code renders again.", sendTweaks, "primary");
+    b.close = button("close", "Leave Tweak", () => setTweak(false));
+    tbar.append(b.undo, b.redo, el("span", "sep"), seg, el("span", "sep"), b.list, b.discard, b.send, b.close);
+
+    // The panel: what applies to the selected element.
+    const panel = el("div", "tpanel");
+    const head = el("div", "thd");
+    head.title = "Drag to move the panel";
+    const title = el("span", "tt");
+    title.textContent = "Tweak";
+    head.append(el("span", "grip", ICONS.grip), title);
+    const body = el("div", "tbody");
+    panel.append(head, body);
+    let start = null;
+    head.addEventListener("pointerdown", e => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      head.setPointerCapture(e.pointerId);
+      const r = panel.getBoundingClientRect();
+      start = { x: e.clientX, y: e.clientY, left: r.left, top: r.top };
+    });
+    head.addEventListener("pointermove", e => {
+      if (!start) return;
+      tweak.moved = true;
+      panel.style.left = Math.max(6, Math.min(innerWidth - panel.offsetWidth - 6, start.left + e.clientX - start.x)) + "px";
+      panel.style.top = Math.max(6, Math.min(innerHeight - 60, start.top + e.clientY - start.y)) + "px";
+    });
+    const end = () => (start = null);
+    head.addEventListener("pointerup", end);
+    head.addEventListener("pointercancel", end);
+    for (const t of ["keydown", "keyup", "keypress", "input"]) panel.addEventListener(t, e => e.stopPropagation());
+
+    root.insertBefore(layer, bar);
+    root.append(panel, tbar);
+    Object.assign(tweak, { layer, panel, tbar, body, boxes });
+    placeTweak();
+  }
+
+  // Where the dragged element would land now; null over the toolbars (a
+  // release there moves nothing) and where it can't go.
+  function dropPlace(d) {
+    const top = root.getRootNode().elementFromPoint(d.x, d.y);
+    if (top && top !== tweak.layer && !tweak.layer.contains(top)) return null;
+    try {
+      return T().dropAt(d.el, hitUnder(d.x, d.y), d.x, d.y);
+    } catch {
+      return null;
+    }
+  }
+
+  function placeTweak() {
+    if (!tweak.tbar) return;
+    tweak.tbar.style.left = Math.max(6, Math.round((innerWidth - tweak.tbar.offsetWidth) / 2)) + "px";
+    tweak.tbar.style.top = "12px";
+    if (tweak.moved) return;
+    // Beside the selected element, not over it.
+    const p = tweak.panel;
+    const w = p.offsetWidth || 276;
+    const r = tweak.sel && tweak.sel.isConnected ? tweak.sel.getBoundingClientRect() : null;
+    const left = r && r.right > innerWidth - w - 24 && r.left > w + 24;
+    p.style.left = (left ? 12 : Math.max(6, innerWidth - w - 12)) + "px";
+    p.style.top = "58px";
+  }
+
+  function tweakSelect(e) {
+    endEdit(true);
+    e = e && e.isConnected ? e : null;
+    if (tweak.adding && e && tweak.sel) {
+      // "Add by clicking" is on: a click adds the element, or takes it out again.
+      if (e === tweak.sel) {
+        if (tweak.also.length) tweak.sel = tweak.also.shift();
+      } else if (tweak.also.includes(e)) tweak.also = tweak.also.filter(x => x !== e);
+      else tweak.also.push(e);
+    } else {
+      tweak.sel = e;
+      tweak.also = [];
+      if (!e) tweak.adding = false;
+    }
+    tweak.hov = null;
+    renderTweakPanel();
+    placeTweak();
+  }
+
+  // Outlines: the element under the pointer, the selected one, the changed ones.
+  function drawTweak() {
+    const bx = tweak.boxes;
+    if (!bx) return;
+    const put = (box, r) => {
+      box.style.display = "block";
+      box.style.left = r.left + "px";
+      box.style.top = r.top + "px";
+      box.style.width = r.width + "px";
+      box.style.height = r.height + "px";
+    };
+    const gone = tweak.groups.filter(g => !g.el.isConnected).length;
+    if (gone && !tweak.sending) {
+      // The page drew these again as new elements: the changes went with the old ones.
+      tweakChanged();
+      tweak.groups = tweak.groups.filter(g => g.el.isConnected);
+      toast(`The page redrew ${gone === 1 ? "an element you changed, so its changes are" : `${gone} elements you changed, so their changes are`} gone`, 6000);
+    }
+    if (tweak.sel && !tweak.sel.isConnected) {
+      // The page rebuilt this part: what was selected is gone.
+      tweak.sel = null;
+      renderTweakPanel();
+    }
+    tweak.layer.style.display = state.picking ? "none" : "";
+    // While an element is dragged: the place it would land, as a line; the
+    // container that would take it; and in words, by the pointer.
+    const d = tweak.drag && tweak.drag.el.isConnected ? tweak.drag : null;
+    if (d) {
+      // Near the top or the bottom of the window the page scrolls along.
+      const pull = d.y < 44 ? -1 : d.y > innerHeight - 44 ? 1 : 0;
+      if (pull) scrollBy(0, pull * 14);
+      d.at = dropPlace(d);
+    }
+    const at = d && d.at && !d.at.same ? d.at : null;
+    if (at) {
+      put(bx.into, at.parent.getBoundingClientRect());
+      const l = at.line;
+      put(bx.drop, l.across ? { left: l.x - 1.5, top: l.y, width: 3, height: l.len } : { left: l.x, top: l.y - 1.5, width: l.len, height: 3 });
+    } else bx.into.style.display = bx.drop.style.display = "none";
+    if (d) {
+      const text = at ? `Move ${at.text}` : d.at ? "Stays where it is" : "Can't go here";
+      if (bx.tip.textContent !== text) bx.tip.textContent = text;
+      bx.tip.style.display = "block";
+      bx.tip.style.left = Math.max(4, Math.min(innerWidth - bx.tip.offsetWidth - 4, d.x + 14)) + "px";
+      bx.tip.style.top = Math.max(4, Math.min(innerHeight - 26, d.y + 18)) + "px";
+    } else bx.tip.style.display = "none";
+    bx.sel.classList.toggle("moving", !!d);
+    // The panel steps aside while something is dragged: what is under it can be dropped on.
+    tweak.panel.classList.toggle("tdim", !!d);
+    const s = tweak.sel;
+    const h = tweak.hov && tweak.hov.isConnected && tweak.hov !== s && !tweak.editing ? tweak.hov : null;
+    if (h) put(bx.hov, h.getBoundingClientRect());
+    else bx.hov.style.display = "none";
+    if (s) {
+      const r = s.getBoundingClientRect();
+      put(bx.sel, r);
+      if (bx.tag.textContent !== tweak.tag) bx.tag.textContent = tweak.tag;
+      bx.tag.style.display = "block";
+      bx.tag.style.left = Math.max(0, r.left) + "px";
+      bx.tag.style.top = (r.top >= 18 ? r.top - 18 : r.bottom) + "px";
+    } else bx.sel.style.display = bx.tag.style.display = "none";
+    // On the Spacing tab: the element's padding (green) or margin (orange), as Measure draws them.
+    const fam = s && tweak.tab === "space" && tweak.space !== "gap" && !tweak.editing ? tweak.space : "";
+    if (fam) {
+      const cs = getComputedStyle(s);
+      const r = s.getBoundingClientRect();
+      const v = side => parseFloat(cs.getPropertyValue(`${fam}-${side}`)) || 0;
+      const bw = side => (fam === "padding" ? parseFloat(cs.getPropertyValue(`border-${side}-width`)) || 0 : 0);
+      const [T0, R0, B0, L0] = ["top", "right", "bottom", "left"].map(v);
+      // The box the strips hug: inside the border for padding, the border box for margin.
+      const x0 = r.left + bw("left");
+      const y0 = r.top + bw("top");
+      const x1 = r.right - bw("right");
+      const y1 = r.bottom - bw("bottom");
+      const rects = fam === "padding" ? [[x0, y0, x1 - x0, T0], [x1 - R0, y0 + T0, R0, y1 - y0 - T0 - B0], [x0, y1 - B0, x1 - x0, B0], [x0, y0 + T0, L0, y1 - y0 - T0 - B0]] : [[x0 - L0, y0 - T0, x1 - x0 + L0 + R0, T0], [x1, y0, R0, y1 - y0], [x0 - L0, y1, x1 - x0 + L0 + R0, B0], [x0 - L0, y0, L0, y1 - y0]];
+      bx.space.forEach((d, i) => {
+        const q = rects[i];
+        d.className = "tspace " + (fam === "padding" ? "pad" : "mar");
+        if (q[2] > 0 && q[3] > 0) put(d, { left: q[0], top: q[1], width: q[2], height: q[3] });
+        else d.style.display = "none";
+      });
+    } else bx.space.forEach(d => (d.style.display = "none"));
+    if (tweak.also.some(e => !e.isConnected)) {
+      tweak.also = tweak.also.filter(e => e.isConnected);
+      renderTweakPanel();
+    }
+    const also = tweak.also.slice(0, 200);
+    while (bx.also.length < also.length) {
+      const d = el("div", "tsel also");
+      tweak.layer.append(d);
+      bx.also.push(d);
+    }
+    bx.also.forEach((d, i) => (also[i] ? put(d, also[i].getBoundingClientRect()) : (d.style.display = "none")));
+    tweak.layer.classList.toggle("adding", tweak.adding);
+    const els = tweak.groups.map(g => g.el).filter(e => e !== s && !tweak.also.includes(e) && e.isConnected).slice(0, 40);
+    while (bx.done.length < els.length) {
+      const d = el("div", "tdone");
+      tweak.layer.append(d);
+      bx.done.push(d);
+    }
+    bx.done.forEach((d, i) => (els[i] ? put(d, els[i].getBoundingClientRect()) : (d.style.display = "none")));
+  }
+
+  // After every change, undo, redo or flip: the bar, and the panel unless the
+  // user is typing in it.
+  function tweakChanged() {
+    if (!tweak.on || !tweak.tbar) return;
+    const t = T();
+    const st = t.state();
+    tweak.groups = t.changes();
+    const n = tweakCount();
+    const b = tweak.btn;
+    b.undo.disabled = !st.canUndo;
+    b.redo.disabled = !st.canRedo;
+    b.before.classList.toggle("on", st.before);
+    b.after.classList.toggle("on", !st.before);
+    b.before.disabled = !n;
+    b.list.textContent = plural(n, "change");
+    b.list.disabled = !n;
+    b.discard.disabled = !st.steps;
+    if (Date.now() >= tweak.sure) {
+      b.discard.textContent = "Discard";
+      b.discard.classList.remove("warn");
+    }
+    b.send.textContent = `Send to ${agentName()}`;
+    b.send.disabled = !n;
+    // While the changes are on their way, nothing here can change them.
+    if (tweak.sending) for (const k of ["send", "discard", "before", "undo", "redo", "list"]) b[k].disabled = true;
+    if (popFor === "tweaks") n ? toggleTweakList(b.list, true) : closePop();
+    saveTweaks();
+    const sr = root.getRootNode();
+    const typing = sr.activeElement && sr.activeElement.tagName === "TEXTAREA" && tweak.panel.contains(sr.activeElement);
+    if (!typing) renderTweakPanel();
+    placeTweak();
+  }
+
+  function renderTweakPanel() {
+    const body = tweak.body;
+    if (!body) return;
+    const t = T();
+    t.endPreview();
+    const st = t.state();
+    tweak.panel.classList.toggle("frozen", st.before);
+    const kids = [];
+    const sec = (name, right) => {
+      const s = el("div", "sec");
+      const h = el("div", "st");
+      const l = el("span");
+      l.textContent = name;
+      h.append(l);
+      if (right) h.append(right);
+      s.append(h);
+      kids.push(s);
+      return s;
+    };
+    const note = text => {
+      const d = el("div", "tnote");
+      d.textContent = text;
+      return d;
+    };
+    const cap = text => {
+      const d = el("div", "tcap");
+      d.textContent = text;
+      return d;
+    };
+    const s = tweak.sel && tweak.sel.isConnected ? tweak.sel : null;
+    if (st.before) kids.push(Object.assign(el("div", "tfrozen"), { textContent: "This is the page before your changes. Switch to After to keep editing." }));
+    if (!s) {
+      tweak.tag = "";
+      kids.push(Object.assign(el("div", "tempty"), { textContent: "Click anything on the page to change its text, type, alignment, spacing, fill or border. Drag it to move it. Double-click text to rewrite it in place." }));
+      body.replaceChildren(...kids);
+      return;
+    }
+    let o;
+    try {
+      o = t.options(s);
+    } catch (e) {
+      kids.push(note("Couldn't read this element's styles: " + e.message));
+      body.replaceChildren(...kids);
+      return;
+    }
+    const sr = s.getBoundingClientRect();
+    tweak.tag = tweak.tab === "text" ? `${shortName(s)} · ${o.size}px · ${o.weight}` : `${shortName(s)} · ${Math.round(sr.width)}×${Math.round(sr.height)}`;
+    const targets = tweakTargets();
+    const many = targets.length > 1;
+    // Whether all selected elements have the same value now.
+    const same = prop => {
+      const v = getComputedStyle(s).getPropertyValue(prop);
+      return targets.every(e => getComputedStyle(e).getPropertyValue(prop) === v);
+    };
+    const mixed = prop => (many && !same(prop) ? ` · not the same on all ${targets.length}` : "");
+
+    // Which element: itself and what it sits in, to step outwards.
+    const head = el("div", "sec");
+    const crumbs = el("div", "crumbs");
+    const chain = [];
+    for (let e = s; e && e.nodeType === 1 && e !== document.documentElement && chain.length < 4; e = e.parentElement) chain.unshift(e);
+    chain.forEach((e, i) => {
+      const c = el("button", e === s ? "cur" : "");
+      c.textContent = shortName(e);
+      c.title = e === s ? "The selected element" : "Select this element instead: it is around the selected one";
+      c.onclick = ev => {
+        ev.stopPropagation();
+        if (e === s) return;
+        tweak.adding = false;
+        tweakSelect(e);
+      };
+      crumbs.append(c);
+      if (i < chain.length - 1) crumbs.append(Object.assign(el("span"), { textContent: "›" }));
+    });
+    const what = el("div", "twhat");
+    what.textContent = many ? `${targets.length} elements: ${targets.slice(0, 3).map(tagLabel).join(", ")}${targets.length > 3 ? "…" : ""}` : tagLabel(s);
+    what.title = many ? targets.map(tagLabel).join("\n") : "";
+    head.append(crumbs, what);
+    // Several elements at once: the ones like this one, or the ones clicked.
+    const sim = t.similar(s);
+    const together = el("div", "tgrid ttog");
+    const isSet = list => list.length === targets.length && list.every(e => targets.includes(e));
+    const setChip = (list, label, title) => {
+      if (list.length < 2) return;
+      const c = el("button", "tchip" + (isSet(list) ? " on" : ""));
+      c.textContent = label;
+      c.title = title;
+      c.onclick = e => {
+        e.stopPropagation();
+        tweak.also = isSet(list) ? [] : list.filter(x => x !== s);
+        tweak.adding = false;
+        renderTweakPanel();
+      };
+      together.append(c);
+    };
+    setChip(sim.near, `+ ${sim.near.length - 1} like it nearby`, "Also change the elements next to it that have the same tag and classes (the other links of a menu, the other cards of a row)");
+    setChip(sim.page, `+ ${sim.page.length - 1} like it on the page`, "Also change every element on the page with the same tag and classes");
+    const add = el("button", "tchip" + (tweak.adding ? " on" : ""));
+    add.textContent = tweak.adding ? "Adding: click elements" : "+ Add by clicking";
+    add.title = "Turn on, then click other elements on the page to change them together with this one. Click one again to take it out.";
+    add.onclick = e => {
+      e.stopPropagation();
+      tweak.adding = !tweak.adding;
+      renderTweakPanel();
+    };
+    together.append(add);
+    if (many) {
+      const one = el("button", "tchip");
+      one.textContent = "Only this one";
+      one.title = "Back to the one element";
+      one.onclick = e => {
+        e.stopPropagation();
+        tweak.also = [];
+        tweak.adding = false;
+        renderTweakPanel();
+      };
+      together.append(one);
+    }
+    head.append(together);
+    kids.push(head);
+
+    // Move: its place among the elements beside it, or out of its container.
+    // Into another container goes by dragging it there.
+    const ms = many ? null : t.moveSteps(s);
+    if (ms) {
+      const hint = el("span", "tnote");
+      hint.textContent = "or drag it on the page";
+      const mv = sec("Move", hint);
+      const g = el("div", "tseg");
+      const step = (label, title, at) => {
+        const c = el("button", "tsegb");
+        c.textContent = label;
+        c.title = title;
+        c.disabled = !at;
+        c.onclick = e => {
+          e.stopPropagation();
+          t.moveTo(s, at.parent, at.next, "move");
+        };
+        g.append(c);
+      };
+      const up = shortName(ms.parent);
+      step("Earlier", ms.earlier ? `Before ${tagLabel(ms.earlier.by)}` : `It is the first in ${up}`, ms.earlier);
+      step("Later", ms.later ? `After ${tagLabel(ms.later.by)}` : `It is the last in ${up}`, ms.later);
+      step("Out, before", ms.outBefore ? `Out of ${up}: placed just before it` : `It can't leave ${up}`, ms.outBefore);
+      step("Out, after", ms.outAfter ? `Out of ${up}: placed just after it` : `It can't leave ${up}`, ms.outAfter);
+      mv.append(g, cap(`${ms.index} of ${ms.count} in ${up}${ms.moved ? " · moved" : ""}`));
+    }
+
+    // A chip or swatch for a value: with the pointer over it the page shows
+    // the value, a click chooses it. make() → [styles, undo key, names].
+    const wire = (c, make) => {
+      c.onclick = e => {
+        e.stopPropagation();
+        tweak.clicked = [e.clientX, e.clientY];
+        // First the page as it is without the look: what a choice does can
+        // depend on what the element has (wrapping ends a one-line cut).
+        t.endPreview();
+        const [map, key, named] = make();
+        t.setStyles(targets, map, key, named);
+      };
+      // After a click the panel is drawn again and a chip lands under the
+      // resting pointer: that is no wish to look at its value (the "+" chip
+      // would show the step after the one just chosen).
+      c.onmouseenter = e => {
+        const at = tweak.clicked;
+        if (at && Math.abs(e.clientX - at[0]) + Math.abs(e.clientY - at[1]) < 3) return;
+        tweak.clicked = null;
+        if (!c.disabled) t.preview(targets, make()[0]);
+      };
+      c.onmouseleave = () => t.endPreview();
+      return c;
+    };
+    // Swatches of the project's colours for one use; the long rest on request.
+    function palette(into, pal, label, key, pick) {
+      const group = (list, title) => {
+        if (!list.length) return;
+        if (title) into.append(Object.assign(el("div", "tsub"), { textContent: title }));
+        const g = el("div", "tgrid");
+        for (const x of list) {
+          const c = el("button", "tsw" + (x.cur ? " on" : "") + (x.used ? " used" : ""));
+          c.style.background = x.css;
+          c.style.setProperty("--dot", x.c[0] * 0.299 + x.c[1] * 0.587 + x.c[2] * 0.114 > 150 ? "#000" : "#fff");
+          c.title = `${x.hex}${x.names ? " · " + x.names : ""}${x.used ? " · in use on this page" : ""}`;
+          wire(c, () => pick(x));
+          g.append(c);
+        }
+        into.append(g);
+      };
+      group(pal.primary, pal.other.length ? label : "");
+      const curOther = pal.other.some(x => x.cur);
+      const open = tweak.more === key || curOther || !pal.primary.length;
+      if (open) group(pal.other, "Other colours in the CSS");
+      if (pal.other.length && !curOther && pal.primary.length) {
+        const m = el("button", "tmore");
+        m.textContent = open ? "Show fewer colours" : `Show ${plural(pal.other.length, "other colour")} from the CSS`;
+        m.onclick = e => {
+          e.stopPropagation();
+          tweak.more = open ? "" : key;
+          renderTweakPanel();
+        };
+        into.append(m);
+      }
+    }
+    // Chips for a list of values; the one all selected sides have is lit.
+    function chips(list, label, title, isOn, pick) {
+      const g = el("div", "tgrid");
+      for (const x of list) {
+        const c = el("button", "tchip" + (isOn(x) ? " on" : "") + (title(x) ? "" : " plain"));
+        c.textContent = label(x);
+        c.title = [`${x.px}px`, title(x)].filter(Boolean).join(" · ");
+        wire(c, () => pick(x));
+        g.append(c);
+      }
+      return g;
+    }
+    const seg = (items, cur, pick) => {
+      const d = el("div", "tseg");
+      for (const [id, label, title] of items) {
+        const c = el("button", "tsegb" + (id === cur ? " on" : ""));
+        c.textContent = label;
+        if (title) c.title = title;
+        c.onclick = e => {
+          e.stopPropagation();
+          pick(id);
+          renderTweakPanel();
+        };
+        d.append(c);
+      }
+      return d;
+    };
+    kids.push(Object.assign(seg([["text", "Text", "Words, font size, weight and colour"], ["space", "Spacing", "Padding, margin and gap"], ["box", "Fill & border", "Background colour, border and corner radius"]], tweak.tab, id => (tweak.tab = id)), { className: "tseg ttabs" }));
+
+    // Spacing: padding, margin and gap, on the steps the project's CSS has.
+    function renderSpace() {
+      const bo = t.boxOptions(s);
+      const fam = tweak.space;
+      const head = el("div", "sec");
+      head.append(seg([["padding", "Padding", "The room inside the element, around its content"], ["margin", "Margin", "The room around the element"], ["gap", "Gap", "The room between the things it holds (a flex or grid container)"]], fam, id => (tweak.space = id)));
+      kids.push(head);
+      if (fam === "gap" && !bo.flex) {
+        const g = sec("Gap");
+        g.append(note("Gap is the room between the things a flex or grid container holds. This element isn't one."));
+        const up = s.parentElement;
+        if (up && /flex|grid/.test(getComputedStyle(up).display)) {
+          const c = el("button", "chip wide");
+          c.textContent = `Select its container (${shortName(up)})`;
+          c.onclick = e => {
+            e.stopPropagation();
+            tweak.adding = false;
+            tweakSelect(up);
+          };
+          g.append(c);
+        }
+        return;
+      }
+      const key = tweak.sides[fam];
+      const props = [...key].map(ch => bo.sides[fam][ch]);
+      const vals = [...key].map(ch => bo.cur[fam][ch]);
+      const one = vals.every(v => v === vals[0]) ? vals[0] : null;
+      const apply = x => {
+        const map = {};
+        const named = {};
+        for (const p of x ? props : []) {
+          map[p] = x.px + "px";
+          named[p] = t.spaceName(x, fam, key);
+        }
+        return [map, "space" + fam + key, named];
+      };
+      const steps = el("span", "steps");
+      const step = (label, title, x) => {
+        const c = el("button", "tchip");
+        c.textContent = label;
+        c.title = title;
+        c.disabled = !x;
+        return wire(c, () => apply(x));
+      };
+      const list = bo.spacing[fam];
+      const nums = vals.filter(v => typeof v === "number");
+      const lo = nums.length ? Math.min(...nums) : NaN;
+      const hi = nums.length ? Math.max(...nums) : NaN;
+      steps.append(step("−", "The next smaller step", [...list].reverse().find(x => x.px < lo)), step("+", "The next larger step", list.find(x => x.px > hi)));
+      const sp = sec(fam === "gap" ? "Gap between what it holds" : fam === "padding" ? "Padding inside it" : "Margin around it", steps);
+      const SIDE = fam === "gap" ? [["xy", "Both", "Between rows and between columns"], ["y", "Rows", "Between rows (row-gap)"], ["x", "Columns", "Between columns (column-gap)"]] : [["blrt", "All", "All four sides"], ["lr", "↔", "Left and right"], ["bt", "↕", "Top and bottom"], ["t", "↑", "Top"], ["r", "→", "Right"], ["b", "↓", "Bottom"], ["l", "←", "Left"]];
+      sp.append(Object.assign(seg(SIDE, key, id => (tweak.sides[fam] = id)), { className: "tseg tsides" }));
+      sp.append(chips(list, x => String(Math.round(x.px * 10) / 10), x => t.spaceName(x, fam, key), x => x.px === one, apply));
+      const c = bo.cur[fam];
+      const now = fam === "gap" ? `rows ${c.y} · columns ${c.x}` : `top ${c.t} · right ${c.r} · bottom ${c.b} · left ${c.l}`;
+      const name = typeof one === "number" ? t.spaceName(list.find(x => x.px === one), fam, key) : "";
+      sp.append(cap(`${now}${nums.length ? " px" : ""}${name ? " · " + name : ""}${many ? ` · shown for the first of ${targets.length}` : ""}`));
+      if (list.filter(x => t.spaceName(x, fam, key)).length < 2) sp.append(note("This page's CSS has no named spacing steps, so these are the amounts its rules use."));
+    }
+
+    // Fill, border and corners.
+    function renderBox() {
+      const bo = t.boxOptions(s);
+      const cs0 = getComputedStyle(s);
+      const fill = sec("Fill");
+      const none = el("button", "tchip" + (bo.bg.none ? " on" : ""));
+      none.textContent = "None";
+      none.title = "No fill: what is behind the element shows through";
+      wire(none, () => [{ "background-color": "transparent" }, "bg", { "background-color": "" }]);
+      const fg = el("div", "tgrid");
+      fg.append(none);
+      fill.append(fg);
+      palette(fill, bo.bg, "Used for fills", "bg", x => [{ "background-color": x.css }, "bg", { "background-color": x.names }]);
+      const bc = bo.bg.all.find(x => x.cur);
+      fill.append(cap(bo.bg.none ? "no fill" : `${bc ? bc.hex : ""}${bc && bc.names ? " · " + bc.names : ""}${mixed("background-color")}`));
+      if (cs0.backgroundImage !== "none") fill.append(note("This element also has a background image or gradient, which sits over its fill."));
+
+      const W = Object.values(bo.sides.bwidth);
+      const widths = Object.values(bo.cur.bwidth);
+      const width = widths.every(v => v === widths[0]) ? widths[0] : null;
+      const bs = sec("Border");
+      bs.append(
+        chips(bo.widths, x => String(x.px), x => x.names, x => x.px === width, x => {
+          const map = {};
+          const named = {};
+          for (const p of W) {
+            map[p] = x.px + "px";
+            named[p] = x.names;
+            // A border with no line style doesn't show: make it a solid line.
+            if (x.px > 0 && /none|hidden/.test(bo.bstyle)) map[p.replace("width", "style")] = "solid";
+          }
+          return [map, "bwidth", named];
+        })
+      );
+      bs.append(cap(width == null ? `top ${widths[0]} · right ${widths[1]} · bottom ${widths[2]} · left ${widths[3]} px` : width ? `${width}px ${bo.bstyle}` : "no border"));
+      if (widths.some(v => v > 0)) {
+        palette(bs, bo.border, "Used for borders", "border", x => {
+          const map = {};
+          const named = {};
+          for (const p of ["border-top-color", "border-right-color", "border-bottom-color", "border-left-color"]) {
+            map[p] = x.css;
+            named[p] = x.names;
+          }
+          return [map, "bcolor", named];
+        });
+        const oc = bo.border.all.find(x => x.cur);
+        if (oc) bs.append(cap(`${oc.hex}${oc.names ? " · " + oc.names : ""}`));
+      } else bs.append(note("Pick a width to give it a border, then its colour."));
+
+      const R = Object.values(bo.sides.radius);
+      const rs = Object.values(bo.cur.radius);
+      const radius = rs.every(v => v === rs[0]) ? rs[0] : null;
+      const cr = sec("Corners");
+      cr.append(
+        chips(bo.radii, x => x.label, x => x.names, x => x.px === radius, x => {
+          const map = {};
+          const named = {};
+          for (const p of R) {
+            map[p] = Math.min(x.px, 9999) + "px";
+            named[p] = x.names;
+          }
+          return [map, "radius", named];
+        })
+      );
+      const rc = bo.radii.find(x => x.px === radius);
+      cr.append(cap(radius == null ? rs.map(v => v + "px").join(" · ") : `${radius >= 9999 ? "full" : radius + "px"}${rc && rc.names ? " · " + rc.names : ""}`));
+    }
+
+    // Paragraph: alignment, wrapping, and long text cut short.
+    function renderPara() {
+      const po = t.paraOptions(s);
+      // One row of choices, each showing on the page while the pointer is over it.
+      const row = (list, label, title, make) => {
+        const d = el("div", "tseg");
+        for (const x of list) {
+          const c = el("button", "tsegb" + (x.cur ? " on" : ""));
+          c.textContent = label(x);
+          c.title = [title(x), x.names].filter(Boolean).join(" · ");
+          wire(c, () => make(x));
+          d.append(c);
+        }
+        return d;
+      };
+      if (po.block) {
+        const is = el("div", "sec");
+        is.append(note("This is text inside a line (a link, a span). Alignment and “…” belong to the block around it."));
+        const c = el("button", "chip wide");
+        c.textContent = `Select its block (${shortName(po.block)})`;
+        c.onclick = e => {
+          e.stopPropagation();
+          tweak.adding = false;
+          tweakSelect(po.block);
+        };
+        is.append(c);
+        kids.push(is);
+      }
+      // Not the same on all the selected elements.
+      const differ = k => (many && !targets.every(e => t.paraState(e)[k] === po[k]) ? ` · not the same on all ${targets.length}` : "");
+      const A = { start: "Start", center: "Centre", end: "End", justify: "Justify" };
+      const sideOf = { start: po.rtl ? "right" : "left", end: po.rtl ? "left" : "right" };
+      const as = sec("Alignment");
+      as.append(row(po.aligns, x => A[x.id], x => (sideOf[x.id] ? `${A[x.id]}: the ${sideOf[x.id]} side, as this text reads ${po.rtl ? "right to left" : "left to right"}` : x.id === "justify" ? "Both sides flush" : "Centred"), x => [{ "text-align": x.value }, "align", { "text-align": x.names }]));
+      const ac = po.aligns.find(x => x.cur);
+      as.append(cap(`${ac ? A[ac.id].toLowerCase() : po.align}${ac && sideOf[ac.id] ? ` (${sideOf[ac.id]})` : ""}${ac && ac.names ? " · " + ac.names : ""}${mixed("text-align")}`));
+
+      const W = { wrap: ["Wrap", "Lines break where they run out of room"], nowrap: ["No wrap", "Everything stays on one line"], balance: ["Balanced", "Lines of about the same length: for headings"], pretty: ["Pretty", "No lone word on the last line: for paragraphs"] };
+      const ws = sec("Wrapping");
+      ws.append(row(po.wraps, x => W[x.id][0], x => W[x.id][1], x => [e => t.wrapMap(e, x.id), "wrap"]));
+      const wc = po.wraps.find(x => x.cur);
+      ws.append(cap(`${W[po.wrap][0].toLowerCase()}${wc && wc.names ? " · " + wc.names : ""}${differ("wrap")}`));
+
+      const T1 = x => (x.id === "off" ? "Off" : x.id === "one" ? "1 line" : x.id === "1" ? "1 (clamp)" : `${x.id} lines`);
+      const tr = sec("Cut short with …");
+      // "2 lines", "3 lines"… as numbers when there are many: the row is narrow.
+      tr.append(row(po.truncs, x => (po.truncs.length > 5 && /^\d+$/.test(x.id) ? x.id : T1(x)), x => (x.id === "off" ? "All of the text shows" : x.id === "one" ? "One line, ending in … when the text is longer" : `At most ${x.id} ${x.id === "1" ? "line (a line clamp)" : "lines"}, the last one ending in …`), x => [e => t.truncMap(e, x.id), "trunc"]));
+      const tc = po.truncs.find(x => x.cur);
+      tr.append(cap(`${tc ? T1(tc).toLowerCase() : po.trunc}${tc && tc.names ? " · " + tc.names : ""}${differ("trunc")}`));
+      if (po.trunc !== "off" && po.fits) tr.append(note("All of the text fits now, so no … shows. It will when the text is longer or the box narrower."));
+      // Chrome draws the … of a cut at several lines past the end of the
+      // line, out of sight, when the text is aligned to its end side.
+      else if (/^\d+$/.test(po.trunc) && po.align === "end") tr.append(note("The browser hides the … of several lines on text aligned to the end. It shows with start or centre alignment."));
+    }
+
+    if (tweak.tab === "space") renderSpace();
+    else if (tweak.tab === "box") renderBox();
+    else renderText();
+    function renderText() {
+    // Text: one field for each piece of text the element holds itself.
+    const nodes = t.textNodes(s);
+    const ts = sec("Text");
+    if (many) ts.append(note("Text is rewritten one element at a time: choose “Only this one” first."));
+    else if (nodes.length) {
+      nodes.slice(0, 6).forEach(node => {
+        const ta = el("textarea");
+        const lead = /^\s*/.exec(node.data)[0];
+        const trail = /\s*$/.exec(node.data)[0];
+        ta.value = t.collapse(node.data);
+        ta.rows = 1;
+        ta.spellcheck = false;
+        const fit = () => {
+          ta.style.height = "auto";
+          ta.style.height = Math.min(140, ta.scrollHeight + 2) + "px";
+        };
+        ta.addEventListener("input", () => {
+          t.setText(s, [[node, lead + ta.value.replace(/\n/g, " ") + trail]], "text");
+          fit();
+        });
+        ta.addEventListener("keydown", e => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            ta.blur();
+          }
+        });
+        ta.addEventListener("blur", () => tweak.on && renderTweakPanel());
+        ts.append(ta);
+        requestAnimationFrame(fit);
+      });
+      if (canEditInPlace(s)) ts.append(cap("Or double-click the text on the page."));
+    } else ts.append(note(s.children.length ? "Its words are inside the elements it holds: click the text itself to rewrite it." : "No text in this element."));
+
+    const sub = el("div", "sec");
+    sub.append(seg([["type", "Type", "Font size, weight, line height and colour"], ["para", "Paragraph", "Alignment, wrapping, and cutting long text short with …"]], tweak.textSub, id => (tweak.textSub = id)));
+    kids.push(sub);
+    if (tweak.textSub === "para") return renderPara();
+
+    // Size: the sizes the project's CSS has.
+    const cur = o.sizes.findIndex(x => x.cur);
+    // A size brings its line height along, unless one was chosen by hand
+    // with "Line height" (one a size brought goes by "comes with…").
+    const setSize = x => [
+      !x
+        ? {}
+        : e => {
+            const by = t.byHand(e, "line-height");
+            const own = by != null && !by.startsWith("comes with");
+            return [own ? { "font-size": x.px + "px" } : { "font-size": x.px + "px", "line-height": x.lh || null }, { "font-size": x.names, "line-height": x.lh ? `comes with ${x.names ? x.names.split(", ")[0] : "this size"}` : "" }];
+          },
+      "size",
+    ];
+    const steps = el("span", "steps");
+    const step = (label, title, x) => {
+      const c = el("button", "tchip");
+      c.textContent = label;
+      c.title = title;
+      c.disabled = !x;
+      return wire(c, () => setSize(x));
+    };
+    steps.append(step("A−", "The next smaller size", o.sizes[cur - 1]), step("A+", "The next larger size", o.sizes[cur + 1]));
+    const ss = sec("Size", steps);
+    const sg = el("div", "tgrid");
+    for (const x of o.sizes) {
+      const c = el("button", "tchip" + (x.cur ? " on" : "") + (x.names ? "" : " plain") + (x.used ? " used" : ""));
+      c.textContent = String(Math.round(x.px * 10) / 10);
+      c.title = `${x.px}px${x.names ? " · " + x.names : ""}${x.lh ? ` · line height ${x.lh}` : ""}${x.used ? " · in use on this page" : ""}`;
+      wire(c, () => setSize(x));
+      sg.append(c);
+    }
+    const sc = o.sizes[cur];
+    ss.append(sg, cap(`${o.size}px${sc && sc.names ? " · " + sc.names : " · no name in the CSS"}${mixed("font-size")}`));
+
+    // Weight: what the font has, and what the CSS uses.
+    const ws = sec("Weight");
+    const wg = el("div", "tgrid");
+    for (const x of o.weights) {
+      const c = el("button", "tchip" + (x.cur ? " on" : "") + (x.real ? "" : " fake") + (x.used ? " used" : ""));
+      c.textContent = String(x.w);
+      c.title = [x.word, x.names, x.real ? "" : `no font file of ${o.font} has this weight: the browser would fake it`, x.used ? "in use on this page" : ""].filter(Boolean).join(" · ");
+      wire(c, () => [{ "font-weight": String(x.w) }, "weight", { "font-weight": x.names }]);
+      wg.append(c);
+    }
+    const wc = o.weights.find(x => x.cur);
+    ws.append(wg, cap([o.weight, wc && wc.word, wc && wc.names].filter(Boolean).join(" · ") + mixed("font-weight")));
+
+    // Line height: the ones the project's CSS names.
+    const ls = sec("Line height");
+    const lg = el("div", "tgrid");
+    for (const x of o.leads) {
+      const c = el("button", "tchip" + (x.cur ? " on" : "") + (x.names ? "" : " plain"));
+      c.textContent = x.label;
+      c.title = [`${x.px}px at this size`, x.names].filter(Boolean).join(" · ");
+      wire(c, () => [{ "line-height": x.css }, "lead", { "line-height": x.names }]);
+      lg.append(c);
+    }
+    const lc = o.leads.find(x => x.cur);
+    ls.append(lg, cap(`${o.lead}${lc && lc.names ? " · " + lc.names : ""}${mixed("line-height")}`));
+
+    // Colour: the colours the project's CSS has.
+    const cs = sec("Text colour");
+    palette(cs, { primary: o.textColors, other: o.otherColors }, "Used for text", "color", x => [{ color: x.css }, "color", { color: x.names }]);
+    const cc = [...o.textColors, ...o.otherColors].find(x => x.cur);
+    cs.append(cap(`${o.color}${cc && cc.names ? " · " + cc.names : ""}${mixed("color")}`));
+    kids.push(Object.assign(el("div", "sec tnote tlegend"), { textContent: "A dot marks what this page's text already uses." }));
+    if (o.fromPage) kids.push(Object.assign(el("div", "sec tnote"), { textContent: "This page's CSS names few sizes or colours, so the ones its text uses now are offered too." }));
+    }
+
+    if (o.unread) kids.push(Object.assign(el("div", "sec tnote"), { textContent: `${plural(o.unread, "stylesheet")} from another site couldn't be read, so some of the project's sizes and colours may be missing here.` }));
+    if (tweak.groups.some(g => targets.includes(g.el))) {
+      const r = el("button", "chip wide");
+      r.textContent = many ? `Put these ${targets.length} elements back as they were` : "Put this element back as it was";
+      r.onclick = e => {
+        e.stopPropagation();
+        t.revert(targets);
+      };
+      const rs = el("div", "sec");
+      rs.append(r);
+      kids.push(rs);
+    }
+    const top = body.scrollTop;
+    body.replaceChildren(...kids);
+    body.scrollTop = top;
+  }
+
+  // The list of changes, each with its own "take back".
+  function toggleTweakList(anchor, refresh) {
+    if (popFor === "tweaks" && !refresh) return closePop();
+    const kids = [];
+    for (const g of tweak.groups) {
+      const h = el("button", "thead");
+      h.textContent = tagLabel(g.el);
+      h.title = "Select this element";
+      h.onclick = e => {
+        e.stopPropagation();
+        closePop();
+        T().view(false);
+        tweak.adding = false;
+        tweakSelect(g.el);
+        g.el.scrollIntoView({ block: "nearest", inline: "nearest" });
+      };
+      kids.push(h);
+      for (const r of g.rows) {
+        const row = el("div", "trow");
+        const p = el("span", "p");
+        p.textContent = r.prop;
+        const v = el("span", "v");
+        const was = el("s");
+        was.textContent = r.prop === "text" ? `“${clipText(r.from, 60)}”` : r.from;
+        v.append(was, document.createTextNode(` → ${r.prop === "text" ? `“${clipText(r.to, 90)}”` : r.to}${r.names ? `  (${r.names})` : ""}`));
+        v.title = `${r.from} → ${r.to}`;
+        const x = el("button", "x");
+        x.textContent = "✕";
+        x.title = "Take back just this change";
+        x.onclick = e => {
+          e.stopPropagation();
+          T().view(false);
+          T().revert(g.el, r.props || r.prop, r.node);
+        };
+        row.append(p, v, x);
+        kids.push(row);
+      }
+    }
+    openPop(anchor, kids, "tweaks");
+    pop.classList.add("tweaks");
+    placePop(anchor);
+  }
+
+  // Rewriting text in place: only where the element holds nothing but text, so
+  // its text nodes can be handed back to the page as the same objects.
+  const canEditInPlace = e => e && !e.children.length && T().textNodes(e).length > 0 && !/^(INPUT|TEXTAREA|SELECT|OPTION|SCRIPT|STYLE)$/.test(e.tagName) && !e.isContentEditable;
+  function startEdit(e) {
+    if (tweak.editing) endEdit(true);
+    if (!canEditInPlace(e)) {
+      const ta = tweak.body && tweak.body.querySelector("textarea");
+      if (ta) {
+        ta.focus();
+        ta.select();
+      }
+      return;
+    }
+    const nodes = [...e.childNodes];
+    tweak.editing = { el: e, nodes, datas: nodes.map(n => n.data), ce: e.getAttribute("contenteditable"), sp: e.getAttribute("spellcheck") };
+    e.setAttribute("contenteditable", "plaintext-only");
+    e.setAttribute("spellcheck", "false");
+    // The pointer goes to the page for now, to place the caret in the text.
+    tweak.layer.style.pointerEvents = "none";
+    tweak.hov = null;
+    e.focus();
+    try {
+      getSelection().selectAllChildren(e);
+    } catch {}
+    e.addEventListener("blur", () => tweak.editing && tweak.editing.el === e && endEdit(true), { once: true });
+  }
+  function endEdit(keep) {
+    const ed = tweak.editing;
+    if (!ed) return;
+    tweak.editing = null;
+    const typed = ed.el.textContent.replace(/\n+$/, "");
+    // The page gets its own text nodes back, with the text they had…
+    const put = (name, v) => (v == null ? ed.el.removeAttribute(name) : ed.el.setAttribute(name, v));
+    put("contenteditable", ed.ce);
+    put("spellcheck", ed.sp);
+    ed.el.replaceChildren(...ed.nodes);
+    ed.nodes.forEach((n, i) => (n.data = ed.datas[i]));
+    try {
+      getSelection().removeAllRanges();
+    } catch {}
+    if (tweak.layer) tweak.layer.style.pointerEvents = "";
+    tweak.swallow = Date.now() + 350;
+    // …and the new words go in as a recorded change.
+    const t = T();
+    const words = ed.nodes.filter(n => n.nodeType === 3 && n.data.trim());
+    if (keep && t && words.length && t.collapse(typed) !== t.collapse(words.map(n => n.data).join(""))) {
+      const lead = /^\s*/.exec(words[0].data)[0];
+      const trail = /\s*$/.exec(words[words.length - 1].data)[0];
+      t.setText(ed.el, [[words[0], lead + t.collapse(typed) + trail], ...words.slice(1).map(n => [n, ""])]);
+    } else if (tweak.on) renderTweakPanel();
+  }
+  // While text is rewritten in place: keys are the user's typing, not the
+  // page's shortcuts; a press elsewhere on the page ends it and goes no further.
+  for (const type of ["keydown", "keyup", "keypress"]) {
+    window.addEventListener(
+      type,
+      e => {
+        if (!tweak.editing || e.composedPath().includes(host)) return;
+        e.stopImmediatePropagation();
+        if (type !== "keydown") return;
+        if (e.key === "Enter" && !e.isComposing) {
+          e.preventDefault();
+          endEdit(true);
+        } else if (e.key === "Escape") {
+          e.preventDefault();
+          endEdit(false);
+        }
+      },
+      true
+    );
+  }
+  for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup", "click", "dblclick", "auxclick", "contextmenu"]) {
+    window.addEventListener(
+      type,
+      e => {
+        const stray = !tweak.editing && tweak.on && Date.now() < tweak.swallow;
+        if ((!tweak.editing && !stray) || e.composedPath().includes(host)) return;
+        e.stopImmediatePropagation();
+        if (tweak.editing && e.composedPath().includes(tweak.editing.el)) {
+          // Inside the text: the caret moves, the page's own handlers and links stay out of it.
+          if (type === "click" || type === "auxclick") e.preventDefault();
+          return;
+        }
+        e.preventDefault();
+        if (type === "pointerdown" && tweak.editing) endEdit(true);
+      },
+      true
+    );
+  }
+
+  async function sendTweaks() {
+    if (tweak.sending) return;
+    const t = T();
+    endEdit(true);
+    t.view(false);
+    const groups = t.changes();
+    if (!groups.length) return toast("Nothing changed yet");
+    tweak.sending = true;
+    try {
+      await sendTweakGroups(t, groups);
+    } finally {
+      tweak.sending = false;
+      if (tweak.on) tweakChanged();
+    }
+  }
+  async function sendTweakGroups(t, groups) {
+    closePop();
+    const rows = groups.map(g => g.rows.map(r => ({ prop: r.prop, from: r.from, to: r.to, names: r.names, was: r.was })));
+    // A moved element: what it comes after (or before) now, and its new
+    // container, for the agent to find that place in the code.
+    const near = groups.map(g => {
+      const m = g.rows.find(r => r.prop === "move" && r.near);
+      if (!m) return [];
+      const n = m.near;
+      return [n.prev ? ["now after", n.prev] : n.next ? ["now before", n.next] : null, n.out || (!n.prev && !n.next) ? ["now in", n.parent] : null].filter(Boolean);
+    });
+    // The elements are described as the code has them: the agent looks for the
+    // old text in the source, and its own edit is later compared with this state.
+    t.view(true);
+    const cb = window.__cb;
+    const items = groups.map((g, i) => {
+      let rep = null;
+      try {
+        rep = cb && cb.buildReport ? cb.buildReport(g.el) : null;
+      } catch {}
+      const anchors = near[i].map(([label, e]) => {
+        let a = null;
+        try {
+          a = cb && cb.buildReport ? cb.buildReport(e) : null;
+        } catch {}
+        return { label, card: a ? a.card : { what: tagLabel(e) }, chain: a ? a.chain : [] };
+      });
+      return { rows: rows[i], card: rep ? rep.card : { what: tagLabel(g.el) }, chain: rep ? rep.chain : [], ref: rep ? rep.ref : null, selector: rep ? rep.selector : "", anchors };
+    });
+    const r = await send({ a: "tweak", items, vp: { w: innerWidth, h: innerHeight } });
+    if (!r || !r.ok) {
+      // Nothing is lost: the changes are back on the page.
+      t.view(false);
+      return toast((r && r.text) || "Couldn't send the changes; they are still here");
+    }
+    t.discard();
+    tweak.groups = [];
+    setTweak(false);
+    toast(r.text, 7000);
+  }
+
   // ---------- Claude's pointer ----------
   // Claude clicks, types and scrolls through the browser's debugging
   // interface, never with the real mouse: this draws where it is acting.
@@ -1160,6 +2509,7 @@
       if (e.code === "KeyS") {
         e.preventDefault();
         e.stopImmediatePropagation();
+        if (tweak.on && !setTweak(false)) return;
         setAnnotate(!annot.on);
       } else if (e.code === "KeyT" && !docked()) {
         e.preventDefault();
@@ -1185,6 +2535,7 @@
     if (sw.w && state.sweep && state.sweep.on) sw.w.textContent = `${innerWidth} × ${innerHeight}`;
     place();
     if (annot.on) setAnnotate(false);
+    placeTweak();
   });
 
   // ---------- out of the way of Claude's mouse ----------
@@ -1200,7 +2551,7 @@
   const setAside = on => root && root.classList.toggle("aside", on);
   function overToolbar(x, y) {
     if (!root) return false;
-    for (const e of root.querySelectorAll(".bar, .sbar, .pop, .abar, .collapsed, .away, .layer, .toast")) {
+    for (const e of root.querySelectorAll(".bar, .sbar, .pop, .abar, .tbar, .tpanel, .collapsed, .away, .layer, .toast")) {
       const cs = getComputedStyle(e);
       if (cs.display === "none" || cs.visibility === "hidden") continue;
       const r = e.getBoundingClientRect();
@@ -1244,6 +2595,7 @@
     aside,
     agent,
     annotate: on => setAnnotate(on === undefined ? !annot.on : !!on),
+    tweak: on => setTweak(on === undefined ? !tweak.on : !!on),
     raise: () => host && raise(),
   };
 
@@ -1251,6 +2603,7 @@
     const s = await send({ a: "state" });
     if (s) state = { ...state, ...s };
     mount();
+    restoreTweaks();
     // Keep the toolbar attached and on top when the page rebuilds its document
     // or opens a popover/dialog of its own.
     new MutationObserver(() => {

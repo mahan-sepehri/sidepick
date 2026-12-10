@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.36.7
+
+- New toolbar tool, **Tweak**: change the page by hand and let your agent make the change in the code. Click an element, then rewrite its text (in the panel, or double-click it on the page), and pick a font size, weight and text colour from the ones your project's CSS already has: sizes and weights from its utility classes, tokens and font files, colours from its text colours and colour tokens. Undo and redo, flip between **Before** and **After**, take back single changes from the list, or discard everything.
+- Tweak also sets **spacing** (padding, margin and gap, for all sides or the ones you choose), the **fill**, the **border** (width and colour) and the **corner radius**, on the steps your project's CSS has: its spacing and radius tokens, its utility classes, and for Tailwind 4 the multiples of `--spacing`. The element's padding or margin is drawn on the page while you change it.
+- Hover a size, colour or step and the page shows it at once; a click keeps it. A dot marks the sizes, weights and colours the page's text already uses.
+- Unsent changes survive a reload of the page, the dev server's included: they are made again on the reloaded page, each on the element it was made on, also when the page has grown around it.
+- Change several elements together: the similar ones next to the selected element, every similar one on the page, or the ones you click. One change, one step to undo, one entry in the card.
+- Works with any CSS, not only Tailwind: Bootstrap, plain CSS with custom properties, CSS modules, CSS-in-JS. Class names a build tool generated are never suggested to the agent.
+- **Send** puts one card into the agent's chat with every change as `property: before → after` (sides with the same change as one line), the class or token the project has for the new value, and a pick number for each element, so `browser_verify({pick: N})` shows the agent whether its edit matches. The page goes back to what the code renders.
+- Tweak, more for text: **line height** (the project's line-height classes and tokens), **alignment** (start, centre, end, justify, by the text's direction), **wrapping** (wrap, no wrap, balanced, pretty) and **cutting long text short with "…"** on one line or a number of lines. The Text tab is split into Type and Paragraph. In the card, cutting short is one line: `truncate: off → 2 lines (.line-clamp-2)`.
+- Tweak can **move elements**. Drag one on the page: a line shows where it will land, the container that takes it is outlined, and a tip says it in words ("Move after a “Docs”"). Or use the panel's Earlier, Later, Out before and Out after. Dragged over one of its own kind (another card of the row) it lands beside that one; near a container's edge, beside the container; else inside it. A list item stays in a list, a table row in a table. Moves undo, show in Before / After, come back after a reload, and go to the agent as `move: 1st of 3 in div.stats, before … → 3rd of 3 in div.stats, after …`, with the code line of what the element now sits beside. On a React or Vue page, the framework taking away or adding next to a moved element no longer blanks the page.
+- Measure: hold Shift while measuring (the toolbar button, or ⌥ then Shift) and the edges of the element under the pointer run on across the page as dashed lines, to check what lines up with it. Nothing is drawn until Shift is held.
+- The engine takes its pictures of a tab one at a time. Two element pictures started at the same moment (a pick while the agent takes a screenshot, for instance) could leave the window showing only a scrap of the page.
+
 ## 0.36.1
 
 - New website: [mahan-sepehri.github.io/sidepick](https://mahan-sepehri.github.io/sidepick/) walks through pick, fix, verify, screen sizes, measure and mark up as you scroll. The store pages' Homepage link now goes there.

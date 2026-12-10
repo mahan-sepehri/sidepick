@@ -30,7 +30,7 @@ const SESSION_FILE = path.join(HOME, "session.json");
 const SHOTS_DIR = path.join(HOME, "screenshots");
 const INPAGE = fs.readFileSync(path.join(__dirname, "inpage.js"), "utf8");
 // The toolbar shown in the page, and the side-by-side page.
-const UI_SCRIPT = fs.readFileSync(path.join(__dirname, "fill.js"), "utf8") + "\n" + fs.readFileSync(path.join(__dirname, "ui.js"), "utf8");
+const UI_SCRIPT = ["fill.js", "tweak.js", "ui.js"].map(f => fs.readFileSync(path.join(__dirname, f), "utf8")).join("\n");
 const SHELL_HTML = fs.readFileSync(path.join(__dirname, "shell.html"), "utf8");
 // Settings written by the editor extension (the MCP server can start us too).
 const CONFIG = (() => {
@@ -528,15 +528,22 @@ const CHOOSER_TOOLS = new Set(["click", "type", "press"]);
 const GUARDED_TOOLS = new Set(["navigate", "click", "type", "press", "select", "upload", "evaluate", "tabs"]);
 
 const INSPECT_ASPECTS = ["styles", "rules", "layout", "animation", "events", "html", "react", "source"];
+// "Component: <X> · Code: <Y> used at file:line" for a pick, or "".
+function codeLine(p) {
+  const c = p.card || {};
+  const at = p.target >= 0 ? p.chain[p.target] : (p.chain || []).find(x => x.src);
+  const code = at && at.src ? `${at.name.startsWith("<") ? `${at.name} written` : `<${at.name}> used`} at ${at.src}` : "";
+  const sameComponent = at && at.src && (at.name === c.component || path.basename(at.src.split(":")[0]).replace(/\.\w+$/, "") === c.component);
+  return [c.component && !sameComponent ? `Component: <${c.component}>` : "", code ? `Code: ${code}` : ""].filter(Boolean).join(" · ");
+}
+
 function pickCard(p) {
   const c = p.card || {};
   const lines = [`[Picked in the browser — pick ${p.id}] ${c.what || "element"}`];
   if (c.where) lines.push(`In: ${c.where}`);
   lines.push(`Page: ${p.title ? p.title.slice(0, 60) + " — " : ""}${String(p.url || "").split("#")[0]}${c.pane ? ` (${c.pane} pane)` : ""}`);
-  const at = p.target >= 0 ? p.chain[p.target] : (p.chain || []).find(x => x.src);
-  const code = at && at.src ? `${at.name.startsWith("<") ? `${at.name} written` : `<${at.name}> used`} at ${at.src}` : "";
-  const sameComponent = at && at.src && (at.name === c.component || path.basename(at.src.split(":")[0]).replace(/\.\w+$/, "") === c.component);
-  if (c.component || code) lines.push([c.component && !sameComponent ? `Component: <${c.component}>` : "", code ? `Code: ${code}` : ""].filter(Boolean).join(" · "));
+  const code = codeLine(p);
+  if (code) lines.push(code);
   lines.push(`More only if needed: browser_inspect({pick: ${p.id}, aspect: ${INSPECT_ASPECTS.join("|")}})`);
   return lines.join("\n");
 }
@@ -1962,7 +1969,7 @@ class Engine {
     }
     const pick = { report: lines.join("\n"), chain, selector: "", url: tab.page.url(), at: Date.now() };
     this.picks.unshift(pick);
-    this.picks.length = Math.min(this.picks.length, 10);
+    this.trimPicks();
     this.broadcast({ t: "picked", ...pick, requester, title: (this.nav && this.nav.title) || "", keep: true, kind: "errors", count: list.length });
     return list.length;
   }
@@ -1997,7 +2004,7 @@ class Engine {
     }
     const pick = { report: lines.join("\n"), chain, selector: "", url, at: Date.now(), image: image || null };
     this.picks.unshift(pick);
-    this.picks.length = Math.min(this.picks.length, 10);
+    this.trimPicks();
     this.broadcast({ t: "picked", report: pick.report, chain, url: pick.url, at: pick.at, requester, title: (this.nav && this.nav.title) || "", keep: true, kind: "annotation", path: image ? file : "" });
     return image ? file : "";
   }
@@ -2458,6 +2465,10 @@ class Engine {
   // a screenshot; null shows it again.
   async uiCapture(tab, mode) {
     if (!tab) return;
+    // Pictures of a tab wait in line (oneShot): one that is done must not
+    // show the toolbar while another, which hid it too, is still to come.
+    if (mode) tab.uiHides = (tab.uiHides || 0) + 1;
+    else if ((tab.uiHides = Math.max(0, (tab.uiHides || 0) - 1)) > 0) return;
     await withTimeout(tab.page.mainFrame().evaluate(m => (window.__cbUi ? window.__cbUi.capture(m) : true), mode), 1500, "toolbar").catch(() => {});
   }
 
@@ -2529,9 +2540,9 @@ class Engine {
   }
 
   // What the picked element looked like when it was picked: browser_verify's "before".
-  async basePick(pick) {
+  async basePick(pick, wait = 350) {
     try {
-      await sleep(350); // the pick highlight goes first
+      await sleep(wait); // the pick highlight goes first
       const t = await this.inspectTarget({ pick: pick.id });
       const snap = await withTimeout(t.frame.evaluate(s => window.__cb && window.__cb.verifySnap && window.__cb.verifySnap(s, null, false), t.spec), 3000, "snapshot");
       if (!snap || !snap.found) return;
@@ -2561,12 +2572,15 @@ class Engine {
     if (frame !== tab.page.mainFrame()) return null; // inside an iframe of the page: no picture
     const eff = this.effective;
     const clip = { x: x0 + snap.scroll.x, y: y0 + snap.scroll.y, width: x1 - x0, height: y1 - y0, scale: 1 / (eff.dpr || 1) };
-    await this.uiCapture(tab, "all");
-    try {
-      return await this.shoot(tab, clip, true);
-    } finally {
-      await this.uiCapture(tab, null);
-    }
+    // Hiding the toolbar, the picture and showing it again are one turn.
+    return this.oneShot(tab, async () => {
+      await this.uiCapture(tab, "all");
+      try {
+        return await this.shootNow(tab, clip, true);
+      } finally {
+        await this.uiCapture(tab, null);
+      }
+    });
   }
 
   async verifyTool(args, T0) {
@@ -3110,7 +3124,22 @@ class Engine {
   // the page's emulation switched off behind the engine's back. A mobile page
   // then lays out as a desktop one from the first picture on, and the size
   // itself goes the next time the tab is shown in its window.
-  async shoot(tab, clip, beyond) {
+  // One picture of a tab at a time. For a picture of a part of the page Chrome
+  // resizes the page's view to that part and puts it back when the picture is
+  // taken. A second one started meanwhile takes the small view for the real
+  // one and "puts back" that: the window is left showing a scrap of the page
+  // (innerWidth still says the old size, so nothing in the page notices).
+  oneShot(tab, fn) {
+    const run = (tab.shots || Promise.resolve()).then(fn);
+    tab.shots = run.catch(() => {});
+    return run;
+  }
+
+  shoot(tab, clip, beyond) {
+    return this.oneShot(tab, () => this.shootNow(tab, clip, beyond));
+  }
+
+  async shootNow(tab, clip, beyond) {
     let c = { ...clip };
     if (!beyond) {
       // Inside the viewport only, as puppeteer does it.
@@ -3126,14 +3155,16 @@ class Engine {
     return data;
   }
 
-  async capture(tab, clip, uiMode) {
-    await this.uiCapture(tab, uiMode);
-    try {
-      const { data } = await withTimeout(tab.cdp.send("Page.captureScreenshot", { format: "png", ...(clip ? { clip, captureBeyondViewport: false } : {}) }), 8000, "screenshot");
-      return data;
-    } finally {
-      await this.uiCapture(tab, null);
-    }
+  capture(tab, clip, uiMode) {
+    return this.oneShot(tab, async () => {
+      await this.uiCapture(tab, uiMode);
+      try {
+        const { data } = await withTimeout(tab.cdp.send("Page.captureScreenshot", { format: "png", ...(clip ? { clip, captureBeyondViewport: false } : {}) }), 8000, "screenshot");
+        return data;
+      } finally {
+        await this.uiCapture(tab, null);
+      }
+    });
   }
 
   // The toolbar's screenshot button: the page, or every pane of the view.
@@ -3181,10 +3212,125 @@ class Engine {
     await this.uiCapture(tab, "all");
     const found = await frame.evaluate(ms => (window.__cb && window.__cb.describeMarks ? window.__cb.describeMarks(ms) : []), marks).catch(() => []);
     await this.uiCapture(tab, null);
+
     const url = await frame.evaluate(() => location.href).catch(() => tab.page.url());
     const file = await this.reportAnnotation({ marks, found, image, url, vp, label, note: msg.note }, this.bridgeTarget());
     const copied = this.copyImage(file);
     return { text: this.sentText("Marked screenshot") + (copied ? ` The picture is on the clipboard too (${platform.PASTE_KEY}).` : "") };
+  }
+
+  // The last 60 things sent, and of those with a screenshot only the last 10:
+  // one Tweak send makes a pick for each changed element, and those must not
+  // push each other out, nor be pushed out by the next screenshot.
+  trimPicks() {
+    let shots = 0;
+    this.picks = this.picks.filter((p, i) => i < 60 && (!p.image || ++shots <= 10));
+  }
+
+  // Changes the user made by hand with the toolbar's Tweak (text, font size,
+  // weight, colour). By now the page is back to what the code renders; each
+  // changed element becomes a pick, taken in that state, so browser_inspect
+  // and browser_verify work on it, and the card lists what to change.
+  async reportTweak(tab, msg, requester) {
+    const items = (Array.isArray(msg.items) ? msg.items : []).filter(it => it && Array.isArray(it.rows) && it.rows.length).slice(0, 400);
+    if (!items.length) return { ok: false, text: "Nothing changed" };
+    const url = tab.page.url();
+    const title = (this.nav && this.nav.title) || "";
+    const clip = (v, n = 240) => {
+      v = String(v == null ? "" : v).replace(/\s+/g, " ").trim();
+      return v.length > n ? v.slice(0, n - 1) + "…" : v;
+    };
+    // Elements with the very same changes are one entry: one edit to make, often
+    // in one place (the links of a menu, the cards of a row).
+    const groups = new Map();
+    for (const it of items) {
+      const rows = it.rows.slice(0, 40).map(r => {
+        const text = r.prop === "text";
+        // (A place in the page names a container and a neighbour: longer than a value.)
+        const side = (v, name) => `${text ? `“${clip(v)}”` : clip(v, r.prop === "move" ? 200 : 80)}${name ? ` (${clip(name, 120)})` : ""}`;
+        return `${clip(r.prop, 40)}: ${side(r.from, r.was)} → ${side(r.to, r.names)}`;
+      });
+      // A moved element is its own entry: where it sits now is its alone.
+      const key = rows.join("\n") + (it.rows.some(r => r.prop === "move") ? `\n#${groups.size}` : "");
+      if (!groups.has(key)) groups.set(key, { rows, items: [], members: [] });
+      groups.get(key).items.push(it);
+    }
+    const total = [...groups.values()].reduce((a, g) => a + g.rows.length * g.items.length, 0);
+    const lines = [
+      `[Tweaked in the browser — Sidepick. The user made ${total === 1 ? "a change" : `${total} changes`} to the live page by hand. Make the same ${total === 1 ? "change" : "changes"} in the code. The page has been reset and shows what the code renders.]`,
+      `Page: ${title ? title.slice(0, 60) + " — " : ""}${url.split("#")[0]}`,
+    ];
+    if (msg.vp && msg.vp.w) lines.push(`Window: ${Math.round(msg.vp.w)}×${Math.round(msg.vp.h)}`);
+    // An entry names up to twelve of its elements; the rest are counted.
+    let first = [];
+    for (const g of groups.values()) {
+      for (const it of g.items.slice(0, 12)) {
+        const { chain, target } = await resolveChain(it.chain).catch(() => ({ chain: [], target: -1 }));
+        if (!first.length && chain.some(c => c.src)) first = chain;
+        const card = it.card && typeof it.card === "object" ? it.card : {};
+        // A moved element: the code of what it now sits beside.
+        const anchors = [];
+        for (const a of (Array.isArray(it.anchors) ? it.anchors : []).slice(0, 3)) {
+          if (!a || typeof a !== "object") continue;
+          const r = await resolveChain(a.chain).catch(() => ({ chain: [], target: -1 }));
+          const ac = a.card && typeof a.card === "object" ? a.card : {};
+          anchors.push({ label: clip(a.label, 30), what: clip(String(ac.what || "element").replace(/ · \d+×\d+$/, "").replace(/ · \d+ child(ren)?$/, ""), 120), code: codeLine({ card: ac, chain: r.chain, target: r.target }) });
+        }
+        g.members.push({ id: 0, kind: "element", tab, pane: null, ref: it.ref || null, selector: String(it.selector || ""), card, chain, target, url, title, at: Date.now(), anchors });
+      }
+    }
+    // Picks (for browser_inspect and browser_verify): one element of every
+    // entry first, then the others, 24 at most.
+    const made = [];
+    const all = [...groups.values()];
+    for (const p of [...all.map(g => g.members[0]), ...all.flatMap(g => g.members.slice(1))]) {
+      if (!p || !(p.ref || p.selector) || made.length >= 24) continue;
+      p.id = ++this.pickSeq;
+      p.report = pickCard(p);
+      p.seqAt = this.logSeq;
+      made.push(p);
+    }
+    // "p "About us" · 41×22": the size says nothing here.
+    const what = p => clip(String(p.card.what || "element").replace(/ · \d+×\d+$/, ""), 120);
+    let n = 0;
+    for (const g of groups.values()) {
+      n++;
+      if (g.items.length === 1) {
+        const p = g.members[0];
+        lines.push("", `${n}. ${what(p)}${p.id ? ` — pick ${p.id}` : ""}`);
+        if (p.card.where) lines.push(`   In: ${clip(p.card.where, 160)}`);
+        const code = codeLine(p);
+        if (code) lines.push(`   ${code}`);
+      } else {
+        lines.push("", `${n}. ${g.items.length} elements, the same ${g.rows.length === 1 ? "change" : "changes"} to each:`);
+        for (const p of g.members) {
+          const code = codeLine(p);
+          lines.push(`   ${p.id ? `pick ${p.id}: ` : "- "}${what(p)}${code ? ` — ${code}` : p.card.where ? ` — in ${clip(p.card.where, 120)}` : ""}`);
+        }
+        if (g.items.length > g.members.length) lines.push(`   - and ${g.items.length - g.members.length} more like these`);
+      }
+      for (const r of g.rows) lines.push(`   ${r}`);
+      if (g.items.length === 1) for (const a of g.members[0].anchors || []) lines.push(`   ${a.label}: ${a.what}${a.code ? ` — ${a.code}` : ""}`);
+    }
+    const moved = [...groups.values()].some(g => g.rows.some(r => r.startsWith("move: ")));
+    lines.push(
+      "",
+      moved ? "A move is a change of place in the markup: put the element's code where its line says (beside the elements named, in the container named). Not with CSS (order, position, margins)." : "",
+      "Names in brackets are what the project's CSS has for a value: a class (.name) as put on an element, a token (--name) as used in CSS. Use the form the code around the element uses. Being in the CSS doesn't mean the project's own rules allow the value here: if they don't (a weight outside its type scale, say), use the nearest one they allow and tell the user what differs. A value with no name: look for the project's own name for it (a theme value, a variable) before writing it raw.",
+      made.length ? `Details of an element only if needed: browser_inspect({pick: N, aspect: ${INSPECT_ASPECTS.join("|")}}). After the edit, browser_verify({pick: N}) shows what changed about that element, to compare with the values above; for elements with the same changes, checking one of them is enough.` : ""
+    );
+    const report = lines.filter((l, i) => l !== "" || lines[i - 1] !== "").join("\n").trim();
+    for (const p of made) this.picks.unshift(p);
+    // Their "before" for browser_verify, one after the other.
+    (async () => {
+      for (const [i, p] of made.entries()) await this.basePick(p, i ? 0 : 350);
+    })();
+    tab.tweakSaved = null; // sent: nothing to put back after a reload
+    const pick = { kind: "tweak", report, chain: first, selector: "", url, at: Date.now() };
+    this.picks.unshift(pick);
+    this.trimPicks();
+    this.broadcast({ t: "picked", kind: "tweak", report, chain: first, selector: "", url, at: pick.at, requester, title, keep: true, count: total });
+    return { ok: true, text: `${this.sentText(total === 1 ? "1 change" : `${total} changes`)} The page shows what the code renders again.` };
   }
 
   async setScheme(value) {
@@ -3259,6 +3405,16 @@ class Engine {
         return J(await this.windowScreenshot(tab).catch(e => ({ error: `Screenshot failed: ${e.message.split("\n")[0]}` })));
       case "annotate":
         return J(await this.annotateWindow(tab, msg).catch(e => ({ text: `Could not take the screenshot: ${e.message.split("\n")[0]}` })));
+      // Unsent hand edits of this tab's page, kept here so a reload doesn't lose them.
+      case "tweakSave": {
+        const items = Array.isArray(msg.items) ? msg.items.slice(0, 200) : [];
+        tab.tweakSaved = items.length && JSON.stringify(items).length < 400000 ? { url: String(msg.url || ""), items, at: Date.now() } : null;
+        return J({ ok: true });
+      }
+      case "tweakLoad":
+        return J(tab.tweakSaved && Date.now() - tab.tweakSaved.at < 12 * 3600 * 1000 ? tab.tweakSaved : null);
+      case "tweak":
+        return J(await this.reportTweak(tab, msg, this.bridgeTarget()).catch(e => ({ ok: false, text: `Could not send the changes: ${e.message.split("\n")[0]}` })));
       case "hardReload":
         await this.reloadTab(tab, true);
         return J(true);
@@ -3740,7 +3896,7 @@ class Engine {
           pick.seqAt = this.logSeq;
           this.picks.unshift(pick);
           this.basePick(pick);
-          this.picks.length = Math.min(this.picks.length, 20);
+          this.trimPicks();
           this.broadcast({ t: "picked", id: pick.id, report: pick.report, chain, target, selector: msg.selector, url, at: msg.at, requester, title, keep: !!msg.keep });
           this.uiToast(this.sentText(`Pick ${pick.id}`), tab);
         });
@@ -4069,7 +4225,7 @@ class Engine {
               await tab.cdp.send("Emulation.setDeviceMetricsOverride", { width: d.width, height: d.height, deviceScaleFactor: 1, mobile: !!d.mobile, screenWidth: d.width, screenHeight: d.height });
               await tab.cdp.send("Emulation.setTouchEmulationEnabled", { enabled: !!d.mobile }).catch(() => {});
               await sleep(700);
-              const { data } = await withTimeout(tab.cdp.send("Page.captureScreenshot", { format: "png" }), 8000, "screenshot");
+              const { data } = await this.oneShot(tab, () => withTimeout(tab.cdp.send("Page.captureScreenshot", { format: "png" }), 8000, "screenshot"));
               out.push({ type: "text", text: `${d.label} ${d.width}×${d.height} — ${tab.page.url()}` }, { type: "image", data, mimeType: "image/png" });
             }
           } finally {

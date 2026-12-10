@@ -16,10 +16,10 @@ You and your agent see and drive the same tab. Point at anything on the page, an
 [![Works with Codex for VS Code](https://img.shields.io/badge/works%20with-Codex%20for%20VS%20Code-10a37f)](https://marketplace.visualstudio.com/items?itemName=openai.chatgpt)
 [![VS Code](https://img.shields.io/badge/VS%20Code-1.90%2B-007ACC?logo=visualstudiocode&logoColor=white)](https://code.visualstudio.com/)
 [![Cursor](https://img.shields.io/badge/Cursor-supported-000000)](https://cursor.com/)
-[![MCP](https://img.shields.io/badge/MCP-23%20browser%20tools-6b5bf0)](#-what-claude-can-do-mcp-tools)
+[![MCP](https://img.shields.io/badge/MCP-23%20browser%20tools-6b5bf0)](#-what-your-agent-can-do-mcp-tools)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-[Install](#-install) · [Features](#-features) · [Claude Code or Codex](#-claude-code-or-codex) · [Claude's tools](#-what-claude-can-do-mcp-tools) · [How it works](#-how-it-works) · [FAQ](#-faq) · [Full reference](docs/REFERENCE.md)
+[Install](#-install) · [Features](#-features) · [Claude Code or Codex](#-claude-code-or-codex) · [Agent tools](#-what-your-agent-can-do-mcp-tools) · [How it works](#-how-it-works) · [FAQ](#-faq) · [Full reference](docs/REFERENCE.md)
 
 <br>
 
@@ -27,7 +27,7 @@ https://github.com/user-attachments/assets/2bd13403-87bb-4067-b45f-41e20c832765
 
 <br>
 
-<img src="docs/images/hero.jpg" alt="Claude Code chat in the editor on the left, the shared Chrome window on the right with its toolbar and an element picked" width="100%">
+<img src="docs/images/hero.jpg" alt="An agent chat (Claude Code) in the editor on the left, the shared Chrome window on the right with its toolbar and an element picked" width="100%">
 
 </div>
 
@@ -40,11 +40,11 @@ Claude Code and Codex are great at writing frontend code, but they work blind: t
 **Sidepick fixes that.** It opens a real Chrome window next to your editor and connects it to your agent over MCP:
 
 - 🎯 **Pick an element** and a short card lands in your Claude Code or Codex prompt: what it is, where it sits on the page, and the **component and source line** that renders it. About 100 tokens, no screenshot needed.
-- 👀 **Claude sees what you see.** It navigates, clicks, types, scrolls, reads the console and network, and screenshots the *same* tab you're looking at. No separate headless browser you can't watch.
-- ✅ **Claude checks its own work.** After an edit, `browser_verify` waits for hot reload, then reports what changed in the element (size, styles, text), shows before/after images, and lists new console errors.
+- 👀 **Your agent sees what you see.** It navigates, clicks, types, scrolls, reads the console and network, and screenshots the *same* tab you're looking at. No separate headless browser you can't watch.
+- ✅ **Your agent checks its own work.** After an edit, `browser_verify` waits for hot reload, then reports what changed in the element (size, styles, text), shows before/after images, and lists new console errors.
 - 🧰 **A front-end toolbox** for you too: side-by-side mobile/tablet/desktop, measure spacing, fill forms with valid test data, sweep through screen sizes, open the page on your phone, real Chrome DevTools.
 
-Built for the official **[Claude Code for VS Code](https://marketplace.visualstudio.com/items?itemName=anthropic.claude-code)** extension and works with OpenAI's **[Codex](https://marketplace.visualstudio.com/items?itemName=openai.chatgpt)** extension too, in **VS Code** and **Cursor**. Works with any web stack; React gets extra superpowers (component names, props, hooks, source lines).
+Works with the official **[Claude Code for VS Code](https://marketplace.visualstudio.com/items?itemName=anthropic.claude-code)** and **[Codex](https://marketplace.visualstudio.com/items?itemName=openai.chatgpt)** extensions, in **VS Code** and **Cursor**. Works with any web stack; React gets extra superpowers (component names, props, hooks, source lines).
 
 ---
 
@@ -137,7 +137,7 @@ cd sidepick && npm install && ./ship.sh
 
 ## ✨ Features
 
-### 🎯 Pick an element → Claude knows the code
+### 🎯 Pick an element → your agent knows the code
 
 Click the crosshair in the page's toolbar (or <kbd>⌥</kbd><kbd>⇧</kbd><kbd>P</kbd>, or **Sidepick: Pick Element** in the editor) and click anything. A **pick card** is @-mentioned in your Claude Code prompt, or attached to your Codex prompt:
 
@@ -149,13 +149,13 @@ Component: <PlanOption> · Code: src/signup/PlanPicker.tsx:41
 More only if needed: browser_inspect({pick: 3, aspect: styles|rules|layout|animation|events|html|react|source})
 ```
 
-Then just say *"make this stand out more"*. Claude edits the right file without searching for it, and fetches styles, CSS rules, layout, event listeners or React props only when the task needs them.
+Then just say *"make this stand out more"*. Your agent edits the right file without searching for it, and fetches styles, CSS rules, layout, event listeners or React props only when the task needs them.
 
 - <kbd>↑</kbd>/<kbd>↓</kbd> widen to the parent / narrow back, <kbd>Shift</kbd>-click keeps picking, <kbd>Esc</kbd> cancels.
 - Works on disabled buttons, icons inside buttons, shadow DOM and same-origin iframes. The page never receives the click.
 - Source lines come from React's debug info mapped through your dev server's source maps (Vite, webpack, Next.js). No plugin or project setup.
 
-### ✅ Claude verifies its own changes
+### ✅ Your agent verifies its own changes
 
 `browser_verify` closes the loop: it waits for your dev server's hot reload (Vite, webpack, Next.js), lets the page settle, then reports the build error or overlay if there is one, finds the picked element again and diffs its **size, position, text, classes and computed styles**, attaches **before/after** pictures, and lists console errors and failed requests that appeared since the change.
 
@@ -171,11 +171,12 @@ One click shows the page at three sizes, live. Navigation, scrolling and in-app 
 
 | Tool | What it does |
 |---|---|
-| 📏 **Measure** (or hold <kbd>⌥</kbd>) | Hover for size, padding and margin with the px value of every side. Click one element, hover another: distances between them. |
+| 📏 **Measure** (or hold <kbd>⌥</kbd>) | Hover for size, padding and margin with the px value of every side. Click one element, hover another: distances between them. Hold <kbd>Shift</kbd> to run the hovered element's edges across the page as dashed lines and check what lines up with it. |
 | 📝 **Fill this form** | Fills the form with realistic test data that passes validation: names, emails, phone numbers, IBANs with valid check digits, published test card numbers, postal codes, dates, selects, checkboxes. Also **Fill with long text** (overflow testing) and **Clear**. Works with React-controlled inputs. |
 | ↔️ **Sweep sizes** | Animates the page from QHD down through laptops, tablets and phones to 320 px, pausing on each real device size. Finds the breakpoint that breaks. |
 | 📲 **Open on my phone** | QR code of the current page with `localhost` swapped for your LAN address, plus a hint if your dev server only listens on localhost. |
 | ✏️ **Mark up** (<kbd>⌥</kbd><kbd>⇧</kbd><kbd>S</kbd>) | Draw boxes and arrows on the page, add a note, send it to your agent with the elements under each mark. |
+| 🎚️ **Tweak** | Change the page by hand: rewrite text, and pick font size, weight, line height, alignment, wrapping, colours, padding, margin, gap, border and corner radius from the values your project's CSS already has (utility classes, design tokens, font files). Cut long text short with "…" on one line or a few. Hover a value to see it on the page, click to keep it. Drag an element to move it to another place in the page, or step it earlier, later or out of its container. Change one element, the similar ones next to it, or any you click together. Undo, flip between before and after, discard; unsent changes survive a reload. **Send** hands your agent the list of changes, with the class or token name of each value, to make them in the code. Works with any CSS, not only Tailwind. |
 | 🔴 **Errors badge** | Console errors and failed requests, with stacks mapped to your source. Click one to send it to your agent. |
 | 🤖 **Agent menu** (*to Claude Code ▾*) | Which agent's chat gets your picks, marks and errors: Claude Code or Codex. See [Claude Code or Codex](#-claude-code-or-codex). |
 | 🛠 **DevTools** | The real Chrome DevTools for the shared tab. |
@@ -213,9 +214,9 @@ Both get the same 23 `browser_*` tools, and both can use the browser at the same
 
 ---
 
-## 🤖 What Claude can do (MCP tools)
+## 🤖 What your agent can do (MCP tools)
 
-Once registered, every Claude Code session and Codex chat gets these tools, all acting on the tab you're watching. A call with an argument a tool doesn't have is refused with the list of the ones it takes, so Claude corrects itself instead of running the tool without it.
+Once registered, every Claude Code session and Codex chat gets these tools, all acting on the tab you're watching. A call with an argument a tool doesn't have is refused with the list of the ones it takes, so the agent corrects itself instead of running the tool without it.
 
 | Tool | Purpose |
 |---|---|
@@ -227,7 +228,7 @@ Once registered, every Claude Code session and Codex chat gets these tools, all 
 | `browser_evaluate` | Run JavaScript in the page (up to 60 seconds; longer work is started and then waited for with `browser_wait`) |
 | `browser_console` | Console messages and exceptions, stacks mapped to source |
 | `browser_network` | Requests the page made, filterable; full headers, bodies and timing for one (secrets masked) |
-| `browser_picked` | What you picked, marked up or sent from the browser |
+| `browser_picked` | What you picked, marked up, tweaked or sent from the browser |
 | `browser_inspect` | Details of a pick: `styles`, `rules`, `layout`, `animation`, `events`, `html`, `react`, `source` |
 | `browser_react` | React component, props, hooks and context for an element or a component by name |
 | `browser_verify` | Check a code change after hot reload: element diff, before/after, new errors |
@@ -300,23 +301,23 @@ Codex asks before any MCP tool that doesn't say it only reads. Sidepick's look-o
 <details>
 <summary><b>How is this different from Playwright MCP or Cursor's browser?</b></summary>
 
-Playwright-style MCP servers drive a browser you usually don't watch, and you can't point at things. Sidepick is one tab that you and Claude share: you see every action live, you can take over at any moment, and picking an element hands Claude the component and source line directly. It also has front-end tools (verify after hot reload, React inspector, network bodies, side-by-side devices) tuned for the edit → check loop.
+Playwright-style MCP servers drive a browser you usually don't watch, and you can't point at things. Sidepick is one tab that you and your agent share: you see every action live, you can take over at any moment, and picking an element hands the agent the component and source line directly. It also has front-end tools (verify after hot reload, React inspector, network bodies, side-by-side devices) tuned for the edit → check loop.
 </details>
 
 <details>
 <summary><b>Which platforms are supported?</b></summary>
 
-macOS and Windows. Both are tested on every change (unit tests, and a smoke test that starts the engine and Chrome and drives a page over MCP), and Windows 11 was also tested by hand in VS Code: picking into the Claude prompt, the start page's dev servers, the camera tool and the browser tools. Linux should work but is untested. Keeping the Chrome window from taking focus while Claude works is tested on macOS only. Reports and fixes are welcome.
+macOS and Windows. Both are tested on every change (unit tests, and a smoke test that starts the engine and Chrome and drives a page over MCP), and Windows 11 was also tested by hand in VS Code: picking into the agent's prompt, the start page's dev servers, the camera tool and the browser tools. Linux should work but is untested. Keeping the Chrome window from taking focus while an agent works is tested on macOS only. Reports and fixes are welcome.
 </details>
 
 <details>
 <summary><b>Is anything sent anywhere?</b></summary>
 
-No. Everything runs locally: the engine binds to `127.0.0.1` with a token, and pages only go where you (or Claude) navigate. The only download is the one-time Chromium build from Google's Chrome for Testing storage.
+No. Everything runs locally: the engine binds to `127.0.0.1` with a token, and pages only go where you (or your agent) navigate. The only download is the one-time Chromium build from Google's Chrome for Testing storage.
 </details>
 
 <details>
-<summary><b>Claude doesn't see the browser tools.</b></summary>
+<summary><b>My agent doesn't see the browser tools.</b></summary>
 
 Start a *new* Claude Code session after registering. Check with `claude mcp list` that `sidepick` is listed; if not, run **Sidepick: Register MCP Server with Claude Code**. For Codex, start a new Codex chat and check that `~/.codex/config.toml` has a `[mcp_servers.sidepick]` entry (`codex mcp list` shows it too); if not, run **Sidepick: Register MCP Server with Codex**. Engine logs are in `~/.sidepick/engine.log`.
 </details>
@@ -354,7 +355,7 @@ Issues and pull requests are welcome. The code is plain JavaScript with no build
 | Path | What |
 |---|---|
 | `extension.js` | Editor side: commands, picks → the Claude Code or Codex prompt, MCP registration. The agents are listed in `AGENTS` |
-| `daemon/daemon.js` | The engine: Chromium, tabs, Claude sessions, every tool |
+| `daemon/daemon.js` | The engine: Chromium, tabs, agent sessions, every tool |
 | `daemon/inpage.js` · `daemon/ui.js` · `daemon/fill.js` · `daemon/shell.html` | Scripts injected into pages: picking, React inspection, toolbar, form filler; the side-by-side page |
 | `mcp/server.js` | MCP server that forwards the agent's tool calls to the engine |
 

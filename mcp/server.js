@@ -23,6 +23,7 @@ const server = new McpServer(
     instructions: [
       "Sidepick is a browser window shared with the user: a real Chrome window next to their editor that they watch and use themselves.",
       "A '[Picked in the browser — pick N]' card (in the prompt or in an @-mentioned pick file) is the element the user means. It is short on purpose: act on it directly, and call browser_inspect({pick: N, aspect}) only for the details the task needs. 'Code:' is where that element is used: edit there for a change to this one place; a shared component's own file changes every usage.",
+      "A '[Tweaked in the browser]' card lists changes the user made to the live page by hand (text, type, colours, spacing, border, an element moved to another place), each as 'property: before → after' for an element with its own pick number. Make those changes in the code; a name in brackets is the project's class or token for the value, and a 'move' is a change of place in the markup, not CSS. The page already shows the code's output again, so browser_verify({pick: N}) after the edit shows whether it now matches.",
       "If the user refers to something they picked, marked or sent from the browser and there is no card in the prompt, call browser_picked.",
       "After editing code that changes the page, check it with one browser_verify call (pass pick: N when working from a pick).",
       "The browser_* tools never take the user's mouse, keyboard or window focus: they keep working in whatever app they are in. Don't ask them to wait or to look at the browser for a tool to work.",
@@ -278,7 +279,7 @@ server.registerTool(
   "browser_picked",
   {
     description:
-      "What the user last sent from the browser: a pick card for an element they clicked with the picker (what it is, where on the page, the source line when known), an annotated screenshot with the elements under each numbered mark, or page errors with source-mapped stacks. Use when the user refers to something they picked or sent and it isn't already in the prompt.",
+      "What the user last sent from the browser: a pick card for an element they clicked with the picker (what it is, where on the page, the source line when known), an annotated screenshot with the elements under each numbered mark, page errors with source-mapped stacks, or the changes they made to the page by hand with Tweak. Use when the user refers to something they picked or sent and it isn't already in the prompt.",
     inputSchema: { count: z.number().int().optional().describe("How many recent picks (default 1)") },
   },
   args => call("picked", args)
