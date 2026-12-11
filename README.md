@@ -42,7 +42,6 @@ Claude Code and Codex are great at writing frontend code, but they work blind: t
 - 🎯 **Pick an element** and a short card lands in your Claude Code or Codex prompt: what it is and where it sits on the page, plus, in a React dev build, the **component and source line** that renders it. About 100 tokens, no screenshot needed.
 - 👀 **Your agent sees what you see.** It navigates, clicks, types, scrolls, reads the console and network, and screenshots the *same* tab you're looking at. No separate headless browser you can't watch.
 - ✅ **Your agent checks its own work.** After an edit, `browser_verify` waits for hot reload, then reports what changed in the element (size, styles, text), shows before/after images, and lists new console errors.
-- 🧪 **Your agent tests the states you never see.** `browser_mock` makes an API call return an empty list, an error, a network failure or a slow answer, so the agent can check and fix those screens without touching your code.
 - 🧰 **A front-end toolbox** for you too: side-by-side mobile/tablet/desktop, measure spacing, fill forms with valid test data, sweep through screen sizes, open the page on your phone, real Chrome DevTools.
 
 Works with the official **[Claude Code for VS Code](https://marketplace.visualstudio.com/items?itemName=anthropic.claude-code)** and **[Codex](https://marketplace.visualstudio.com/items?itemName=openai.chatgpt)** extensions, in **VS Code** and **Cursor**. Works with any web stack; React gets extra superpowers (component names, props, hooks, source lines).
@@ -160,26 +159,6 @@ Then just say *"make this stand out more"*. Your agent edits the right file with
 
 `browser_verify` closes the loop: it waits for your dev server's hot reload (Vite, webpack, Next.js), lets the page settle, then reports the build error or overlay if there is one, finds the picked element again and diffs its **size, position, text, classes and computed styles**, attaches **before/after** pictures, and lists console errors and failed requests that appeared since the change.
 
-### 🧪 Mock API calls: empty, error, offline and slow states without touching code
-
-The states nobody checks are the ones your API rarely produces: an empty list, a server error, a dropped connection, a slow answer. Getting them on screen usually means editing a fetch call or the backend and remembering to undo it. With `browser_mock`, your agent changes what the page's API calls get back, right in the shared browser, and your code stays as it is.
-
-| State | What your agent sends | What it lets you check |
-|---|---|---|
-| **Empty** | `browser_mock({ url: "/api/cart", body: [] })` | The empty state: copy, illustration, a call to action instead of a blank box |
-| **Server error** | `browser_mock({ url: "/api/cart", status: 500 })` | The error message, a retry button, nothing half-rendered |
-| **Offline** | `browser_mock({ url: "/api/cart", fail: true })` | A network failure, as if the connection dropped |
-| **Slow** | `browser_mock({ url: "/api/cart", delayMs: 3000 })` | Loading skeletons and spinners, buttons that can't be pressed twice |
-| **Once, then real** | `browser_mock({ url: "/api/save", method: "POST", status: 503, times: 1 })` | A retry that should succeed on the second try |
-
-Ask in plain words, for example *"show me the cart when /api/cart returns an empty list, then when it fails, and fix both"*. The agent reads a real response with `browser_network` when it needs an edited copy (one item, a very long name, a missing field), mocks it, reloads, looks at the page, fixes the component and clears the mock.
-
-- **You can see it.** An amber ⇄ badge with the number of mocks sits in the toolbar while any API call is mocked. Click it to see each mock, which agent set it and how many requests it caught, and remove one (×) or all. The agent is told when you remove one.
-- **Nothing to clean up.** Mocks end when the chat that set them ends, and they only exist in Sidepick's browser.
-- **No false alarms.** Mocked requests are marked `[mocked #N]` in the network log, in console errors, in `browser_verify` and in errors you send from the toolbar, so the agent doesn't hunt for a bug in its own 500.
-- **Any API.** Match by URL text or a regex, optionally one method. Mocked answers carry CORS headers, and a cross-origin call (an API on another port, or one that isn't running yet) works too.
-- **Limits.** Only requests the browser makes are mocked (fetch and XHR). Data your server fetches while rendering (SSR, React server components, loaders), WebSockets and server-sent events are not.
-
 ### 📱 Side by side: mobile, tablet, desktop at once
 
 One click shows the page at three sizes, live. Navigation, scrolling and in-app route changes follow the pane you're using; logins are shared. Phone and tablet panes behave like **touch devices** (touch events, `hover: none`, momentum scrolling). Click a pane's label for other devices (iPhone SE, iPad mini, Full HD…) or a custom size.
@@ -263,7 +242,6 @@ Once registered, every Claude Code session and Codex chat gets these tools, all 
 - *"Open localhost:5173, sign up with test data and tell me if anything errors."*
 - *"This button (pick) overflows on mobile. Fix it and verify on all three sizes."*
 - *"Why is this request failing? Check the network tab."*
-- *"Show me what the cart looks like when /api/cart returns an empty list or a 500, and fix both."*
 - *"Compare the spacing of these two cards and make them consistent."*
 
 ---

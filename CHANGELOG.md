@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.37.0
+
+- New tool, **`browser_mock`**: your agent can change what an API call gets back in the shared browser (another status and body, a network failure, or a slower answer) to check empty, error, offline and loading states without editing your code or your backend. A mock matches by URL (text or pattern) and method, can answer once or every time, and also answers the CORS preflight of a call to another origin, so it works with no server running there.
+- Mocks belong to the chat that set them and end with it. They keep working with side by side on or off, in every pane, and after a browser restart.
+- The toolbar shows an amber count while mocks are active. Click it to see each one (what it returns, how many calls it answered, which agent set it), remove one with × or all with **Clear all**. The agent is told in its next tool result when you remove one.
+- The network list marks answered calls `[mocked #N]`, and console errors from a mocked call say so, so neither you nor the agent takes a mocked 500 for a real one.
+
 ## 0.36.7
 
 - New toolbar tool, **Tweak**: change the page by hand and let your agent make the change in the code. Click an element, then rewrite its text (in the panel, or double-click it on the page), and pick a font size, weight and text colour from the ones your project's CSS already has: sizes and weights from its utility classes, tokens and font files, colours from its text colours and colour tokens. Undo and redo, flip between **Before** and **After**, take back single changes from the list, or discard everything.

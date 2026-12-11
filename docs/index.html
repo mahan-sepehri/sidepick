@@ -372,6 +372,39 @@ html.js [data-reveal].in{opacity:1;transform:none}
 .send{display:flex;justify-content:space-between;align-items:center;font:500 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase}
 .send b{background:var(--ink);color:#111;padding:8px 12px;border-radius:6px;font-weight:500;transition:background .2s}
 .send b.on{background:var(--vi)}
+/* 03 implement: the Tweak card goes to the agent, which edits the source file */
+.ip{position:absolute;right:0;top:22px;width:392px;border:1px solid var(--line2);background:#1b1a18;border-radius:12px;padding:14px;opacity:0;box-shadow:0 30px 60px -20px rgba(0,0,0,.8)}
+.ip .who{font:500 10px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin-bottom:10px;display:flex;gap:6px;align-items:center}
+.ip .who b{color:var(--or);font-size:14px}
+.ip .ist{margin-left:auto;text-transform:none;letter-spacing:0;color:var(--tl)}
+.islot{height:96px;margin-bottom:12px}
+.icard{position:absolute;left:0;top:0;width:236px;border:1px solid var(--line2);background:#121211;border-radius:9px;padding:10px 12px;opacity:0;font-size:11.5px;color:var(--dim);z-index:2}
+.icard .lbl{color:var(--vi);display:block;margin-bottom:7px;font-size:10px}
+.icard .el{color:var(--ink);margin-bottom:5px}
+.icard div{display:flex;gap:8px;align-items:center;white-space:nowrap;line-height:1.55}
+.icard u{text-decoration:none;color:var(--mute);width:34px;font:10.5px/1.5 var(--mono)}
+.icard s{text-decoration:none}.icard em{font-style:normal;color:var(--ink)}
+.icard q{display:inline-block;width:9px;height:9px;border-radius:2px;border:1px solid #444;vertical-align:-1px}
+.icard q::before,.icard q::after{content:none}
+.ied{border:1px solid var(--line);border-radius:8px;background:#121211;overflow:hidden}
+.itab{display:flex;align-items:center;gap:8px;height:28px;padding:0 10px;border-bottom:1px solid var(--line);font:11px/1 var(--mono);color:var(--ink);background:#181816}
+.itab .dot{color:var(--ink);font-size:9px;opacity:0}
+.itab .ok{margin-left:auto;display:flex;gap:6px;align-items:center;color:var(--tl);opacity:0;font:500 10px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.itab .ok svg{width:13px;height:13px}
+.icode{position:relative;padding:8px 0;font:11.5px/17px var(--mono);color:#c9c5bb;opacity:0}
+.icode .ln{position:relative;display:flex;height:17px;white-space:pre;overflow:hidden}
+.icode .ln b{width:34px;flex:none;text-align:right;padding-right:12px;color:#55524b;font-weight:400}
+.icode .ln i{width:12px;flex:none;font-style:normal}
+.icode .del{background:rgba(255,122,107,0);transition:none}
+.icode .del.on{background:rgba(255,122,107,.13);color:#ff9b8f}
+.icode .del.on i::before{content:"-";color:#ff7a6b}
+.icode .add{height:0;background:rgba(156,211,78,.13);color:#c4ec8c}
+.icode .add i::before{content:"+";color:var(--gr)}
+.icode .add.done{background:transparent;color:#c9c5bb}
+.icode .add.done i::before{content:none}
+.icode .add.typing span::after{content:"▍";color:var(--tl);animation:blink 1s steps(1) infinite}
+.icode .k{color:#e0a3ff}.icode .s{color:#f0c674}.icode .c{color:#7fc8ff}.icode .n{color:#ffb07a}
+.isel{position:absolute;left:34px;top:0;height:0;width:0;background:rgba(47,211,184,.09);border-left:2px solid var(--tl);pointer-events:none;opacity:0}
 .mtext{display:none}
 @media (max-width:980px){
   .stage-box{left:8px;right:8px;width:auto;top:64px;height:min(50svh,560px);transform:none}
@@ -645,12 +678,12 @@ footer{border-top:1px solid var(--line);padding:60px 0 40px}
 
 <header class="nav" id="nav">
   <div class="wrap">
-    <a class="logo" href="#top"><img src="images/icon-52.png" width="26" height="26" alt="">sidepick<sup>v0.36</sup></a>
+    <a class="logo" href="#top"><img src="images/icon-52.png" width="26" height="26" alt="">sidepick<sup>v0.37</sup></a>
     <nav aria-label="Primary">
       <ul>
         <li><a href="#workflow">Workflow</a></li>
         <li><a href="#toolbar">Features</a></li>
-        <li><a href="#mock">Mocking</a></li>
+        <!-- <li><a href="#mock">Mocking</a></li> -->
         <li><a href="#tweak">Tweak</a></li>
         <li><a href="#install">Install</a></li>
         <li><a href="#faq">FAQ</a></li>
@@ -742,6 +775,39 @@ footer{border-top:1px solid var(--line);padding:60px 0 40px}
           <div class="sw" id="sw"><span class="on" style="background:#16140f"></span><span style="background:#ff6b35"></span><span style="background:#4f8dff"></span><span style="background:#2fd3b8"></span><span style="background:#f7f5f0"></span></div>
           <div class="send"><span style="color:var(--mute)" id="tcount">0 changes</span><b id="send">Send</b></div>
         </div>
+        <div class="ip" id="ip">
+          <div class="who"><b>✳</b> Claude Code <span class="ist" id="ist">reading the Tweak card</span></div>
+          <div class="islot" id="islot"></div>
+          <div class="ied">
+            <div class="itab"><span id="ifile">NewProject.tsx</span><span class="dot" id="idot">●</span><span class="ok" id="iok"><svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Changes implemented</span></div>
+            <div class="icode" id="icode">
+              <div class="isel" id="isel"></div>
+              <div class="ln"><b>68</b><i></i><span><span class="k">export function</span> <span class="c">NewProject</span>() {</span></div>
+              <div class="ln"><b>69</b><i></i><span>  <span class="k">return</span> (</span></div>
+              <div class="ln"><b>70</b><i></i><span>    &lt;<span class="c">Form</span> title=<span class="s">"New project"</span>&gt;</span></div>
+              <div class="ln"><b>71</b><i></i><span>      &lt;<span class="c">TemplatePicker</span> /&gt;</span></div>
+              <div class="ln"><b>72</b><i></i><span>      &lt;<span class="c">Button</span></span></div>
+              <div class="ln"><b>73</b><i></i><span>        style={{</span></div>
+              <div class="ln del"><b>74</b><i></i><span>          fontSize: <span class="n">14</span>,</span></div>
+              <div class="ln add"><b>74</b><i></i><span data-t="          fontSize: 16,"></span></div>
+              <div class="ln del"><b>75</b><i></i><span>          background: <span class="s">'#16140f'</span>,</span></div>
+              <div class="ln add"><b>75</b><i></i><span data-t="          background: 'var(--brand)',"></span></div>
+              <div class="ln"><b>76</b><i></i><span>        }}</span></div>
+              <div class="ln"><b>77</b><i></i><span>      &gt;</span></div>
+              <div class="ln del"><b>78</b><i></i><span>        Create project</span></div>
+              <div class="ln add"><b>78</b><i></i><span data-t="        Start building"></span></div>
+              <div class="ln"><b>79</b><i></i><span>      &lt;/<span class="c">Button</span>&gt;</span></div>
+              <div class="ln"><b>80</b><i></i><span>    &lt;/<span class="c">Form</span>&gt;</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="icard" id="icard">
+          <span class="lbl">Tweaked in Sidepick · pick 4</span>
+          <div class="el">button “Create project”</div>
+          <div><u>text</u><s>Create project</s> → <em>Start building</em></div>
+          <div><u>size</u><s>14px</s> → <em>16px</em></div>
+          <div><u>fill</u><q style="background:#16140f"></q><s>#16140f</s> → <q style="background:#ff6b35"></q><em>#ff6b35</em></div>
+        </div>
         <svg class="cursor" id="cur" viewBox="0 0 24 24"><path d="M4 2.5 20 9.6l-7 2.4-2.6 7.5z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>
         </div>
       </div>
@@ -767,7 +833,14 @@ button “Create project” · <span class="o">NewProject.tsx:72</span>
 text: “Create project” → <span class="k">“Start building”</span>
 font-size: 14px → 16px <span class="k">(.text-base)</span>
 background: #16140f → #ff6b35 <span class="k">(--brand)</span>
-<span class="k">✳ Done in NewProject.tsx:72</span></pre>
+<span class="k">Send → to your agent, as context</span></pre>
+<pre><span class="k">✳ Tweak card · pick 4</span> → <span class="o">NewProject.tsx:72</span>
+<span class="r">-   fontSize: 14,</span>
+<span class="g">+   fontSize: 16,</span>
+<span class="r">-   background: '#16140f',</span>
+<span class="g">+   background: 'var(--brand)',</span>
+<span class="r">-   Create project</span>  <span class="g">+   Start building</span>
+<span class="k">✓ saved · 3 changes in 1 file</span></pre>
 <pre><span class="g">✓ browser_verify({ pick: 3 })</span>
   hot reload reached the page
   card: border 2px, badge renders
@@ -807,17 +880,24 @@ touch on phone and tablet
         <p>Click Tweak <span class="tb"><svg class="ic" aria-hidden="true"><use href="#i-tweak"/></svg></span>, select an element and change its text, size, colour or spacing, choosing from the values <strong>your project's CSS already has</strong>. Then send: your agent gets each change as before → after, with the class or token to use, and writes it in your source.</p>
       </div>
     </article>
+    <article class="step" style="--c:var(--tl)">
+      <div class="txt">
+        <div class="num">03 <i></i> Implement</div>
+        <h2>Written into your code.</h2>
+        <p>Your agent gets every change as before → after, with the component and the <strong>source line that renders it</strong>. It edits that file with your project's own classes and tokens, so what you set by hand is what ships.</p>
+      </div>
+    </article>
     <article class="step" style="--c:var(--gr)">
       <div class="txt">
-        <div class="num">03 <i></i> Verify</div>
+        <div class="num">04 <i></i> Verify</div>
         <h2>Then it checks its own work.</h2>
         <p><code>browser_verify</code> waits for your dev server's hot reload, finds the picked element again and reports what changed in its size, styles and text, with before and after pictures and any new console errors.</p>
       </div>
     </article>
     <article class="step" style="--c:var(--bl)">
       <div class="txt">
-        <div class="num sub">↳ Verify: responsive testing</div>
-        <h3>Phone to desktop, in one sweep.</h3>
+        <div class="num">05 <i></i> Test</div>
+        <h2>Phone to desktop, in one sweep.</h2>
         <p>Sweep sizes <span class="tb"><svg class="ic" aria-hidden="true"><use href="#i-sweep"/></svg></span> runs the page from 1440 down to 320 pixels, pausing on real device sizes, to find the breakpoint that breaks. Side by side <span class="tb"><svg class="ic" aria-hidden="true"><use href="#i-multi"/></svg></span> shows phone, tablet and desktop at once, with touch.</p>
       </div>
     </article>
@@ -882,7 +962,7 @@ touch on phone and tablet
           <li data-f="shot"><b>Screenshots</b> Of the page, an element or every device size. One click copies the page for your prompt.</li>
           <li data-f="multi"><b>Side by side</b> Phone, tablet and desktop at once, live.</li>
           <li data-f="sweep"><b>Sweep sizes</b> 1440 to 320 pixels, pausing on real device sizes.</li>
-          <li><b>Mock API calls</b> Empty lists, server errors, dropped connections and slow answers, without touching your code. <a href="#mock">How it works</a></li>
+          <li><b>Mock API calls</b> Empty lists, server errors, dropped connections and slow answers, without touching your code. <!-- <a href="#mock">How it works</a> --></li>
         </ul>
       </article>
       <article class="grp" data-reveal style="--c:var(--vi);--d:180ms">
@@ -917,6 +997,7 @@ touch on phone and tablet
 </section>
 
 <!-- MOCK -->
+<!-- Request mocking section, hidden for now
 <section class="sec" id="mock" style="border-top:1px solid var(--line)" aria-labelledby="mock-h">
   <div class="wrap">
     <div class="head">
@@ -955,6 +1036,7 @@ touch on phone and tablet
     </div>
   </div>
 </section>
+-->
 
 <!-- TWEAK / BLUEPRINT -->
 <section class="blue sec" id="tweak" aria-labelledby="tweak-h">
@@ -1122,7 +1204,6 @@ shows whether the element now matches.</span></pre>
       <details><summary>Does Sidepick send my browsing data anywhere?</summary><p>Sidepick itself sends nothing to a server of its own: there is no account, telemetry or analytics, and the code is open for you to check. The engine runs on your machine and only listens on 127.0.0.1, with a random token. Its only download is a one-time Chromium build from Google's Chrome for Testing. Chrome itself may contact Google services, as any Chrome does.</p><p>What your agent reads through the <code>browser_*</code> tools, such as page text, screenshots, console output and network responses, becomes part of your Claude Code or Codex conversation, and so goes to Anthropic or OpenAI like the rest of that conversation. A pick card you send is part of your prompt the same way.</p></details>
       <details><summary>What can my agent do in the browser?</summary><p>Anything you could do in that tab: open pages, click, type, upload files, run JavaScript in the page and read the console and network traffic, including request headers and bodies. Sign-ins in the Sidepick profile persist between sessions. That is what makes it useful for development, and also why it is a <strong>development browser</strong>: use it for your own apps and test accounts, not for banking or personal accounts.</p></details>
       <details><summary>Does it work with Vue, Svelte, Angular or plain HTML?</summary><p>Yes. Picking, inspecting, measuring, Tweak, verify and every browser tool work on any web page. React dev builds get more: component names, props, hooks, context and the source line of a picked element. Vue and Svelte dev builds get the component name. Other stacks get the element's description, its place on the page, and its styles and HTML.</p></details>
-      <details><summary>Can my agent test empty, error and loading states?</summary><p>Yes. With <code>browser_mock</code> your agent makes an API call return an empty list, a server error, a network failure or a slow answer, sees how the page handles it and fixes it, without editing your app or backend. An amber badge in the toolbar shows while any call is mocked, and mocks end with the chat that set them. Only requests the browser makes are mocked, not data your server fetches while rendering. <a href="#mock">More</a></p></details>
       <details><summary>Which platforms are supported?</summary><p>macOS and Windows, both tested on every change. Linux should work but is untested.</p></details>
     </div>
   </div>
@@ -1213,18 +1294,21 @@ $$('[data-copy]').forEach(b => b.addEventListener('click', async () => {
 const travel = $('#travel'), tsvg = $('#tsvg'), rings = $('#rings'), story = $('#workflow');
 const P = (r, a) => [r * Math.cos((a - 90) * Math.PI / 180), r * Math.sin((a - 90) * Math.PI / 180)];
 const arc = (r, a0, a1) => { const [x0, y0] = P(r, a0), [x1, y1] = P(r, a1); return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`; };
-// story steps (text colours) and the three capabilities on the ring
-const stepCol = ['#ff6b35', '#ffc53d', '#b38bff', '#9cd34e', '#4f8dff'];
-const RING = ['#ffc53d', '#b38bff', '#9cd34e'];
+// story steps (text colours) and the five capabilities on the ring
+const stepCol = ['#ff6b35', '#ffc53d', '#b38bff', '#2fd3b8', '#9cd34e', '#4f8dff'];
+const RING = ['#ffc53d', '#b38bff', '#2fd3b8', '#9cd34e', '#4f8dff'];
 const STEPS = [
   ['Point', 'Select an element in the live page. Its context goes to your agent.'],
-  ['Tweak', 'Change text, type, colour and spacing by hand. Your agent writes the code.'],
-  ['Verify', 'Your agent checks its change in the same tab, after hot reload.']
+  ['Tweak', 'Change text, type, colour and spacing by hand, with the values your CSS has.'],
+  ['Implement', 'Your agent turns those changes into code, in the source file that renders them.'],
+  ['Verify', 'Your agent checks its change in the same tab, after hot reload.'],
+  ['Test', 'Sweep the page from desktop down to phone sizes, or see all three side by side.']
 ];
-const SEG_OF_STEP = [-1, 0, 1, 2, 2];   // story step -> ring segment
-const STEP_OF_SEG = [1, 2, 3];             // ring segment -> first story step
-const SEG_A = i => i * 120 + 60;
-const segArc = (r, i) => arc(r, i * 120 + 2, i * 120 + 118);
+const SEG_OF_STEP = [-1, 0, 1, 2, 3, 4]; // story step -> ring segment
+const STEP_OF_SEG = [1, 2, 3, 4, 5];       // ring segment -> its story step
+const SEG_DEG = 360 / RING.length;
+const SEG_A = i => i * SEG_DEG + SEG_DEG / 2;
+const segArc = (r, i) => arc(r, i * SEG_DEG + 2, (i + 1) * SEG_DEG - 2);
 function buildRing(root, glow) {
   const a = el('g', {}, root);
   el('circle', { r: 470, fill: 'none', stroke: '#22211e', 'stroke-width': 1 }, a);
@@ -1232,9 +1316,17 @@ function buildRing(root, glow) {
   const b = el('g', {}, root);
   const ps = RING.map((c, i) => el('path', { d: segArc(420, i), fill: 'none', stroke: c, 'stroke-width': 8, opacity: .18 }, b));
   const gs = glow ? RING.map((c, i) => el('path', { d: segArc(420, i), fill: 'none', stroke: c, 'stroke-width': 18, opacity: 0, filter: 'url(#glow)' }, b)) : [];
+  // the story stage: each segment fills along its arc as its step scrolls by
+  const fs = glow ? [] : RING.map((c, i) => {
+    const f = el('path', { d: segArc(420, i), fill: 'none', stroke: c, 'stroke-width': 8, opacity: .95 }, b);
+    f.len = f.getTotalLength();
+    f.style.strokeDasharray = `${f.len} ${f.len}`;
+    f.style.strokeDashoffset = f.len;
+    return f;
+  });
   const c = el('g', {}, root);
   el('circle', { r: 385, fill: 'none', stroke: '#2a2926', 'stroke-width': 6, 'stroke-dasharray': '1.5 8' }, c);
-  return { a, b, c, ps, gs };
+  return { a, b, c, ps, gs, fs };
 }
 const stageRot = s => [s * 30, -s * 60 + 30, s * 50];
 
@@ -1318,7 +1410,7 @@ if (pauseBtn) pauseBtn.addEventListener('click', () => {
   pauseBtn.querySelector('span').textContent = paused ? 'Play animation' : 'Pause animation';
   document.documentElement.classList.toggle('paused', paused);
 });
-setInterval(() => { if (hover < 0 && !RM && !paused && scrollY < story.offsetTop * .3) setActive((active + 1) % 3); }, 2600);
+setInterval(() => { if (hover < 0 && !RM && !paused && scrollY < story.offsetTop * .3) setActive((active + 1) % RING.length); }, 2600);
 let mx = 0, my = 0, tmx = 0, tmy = 0;
 addEventListener('pointermove', e => { tmx = e.clientX / innerWidth - .5; tmy = e.clientY / innerHeight - .5; }, { passive: true });
 const wrapTo = (h, target) => target + ((((h - target) % 360) + 540) % 360 - 180);
@@ -1396,12 +1488,15 @@ stepCol.forEach(c => { const b = document.createElement('b'); b.style.setPropert
 $$('.step').forEach(a => { const d = document.createElement('div'); d.style.cssText = a.getAttribute('style'); d.innerHTML = a.querySelector('.txt').innerHTML.replace(/<h[23]/g, '<div role="presentation" class="h2"').replace(/<\/h[23]>/g, '</div>'); $('#mtext').appendChild(d); });
 const mts = $$('#mtext>div');
 const progI = $$('i', prog), pres = $$('.scope pre'), scN = $('#sc-n'), scL = $('#sc-l'), tk = $('#tk');
-const scLabels = ['Agent · prompt', 'Agent · pick → edit', 'Agent · Tweak card', 'Agent · verify', 'Sidepick · sizes'];
+const scLabels = ['Agent · prompt', 'Agent · pick → edit', 'Agent · Tweak card', 'Agent · implement', 'Agent · verify', 'Sidepick · sizes'];
 const S = id => document.getElementById(id);
 const bw = S('bw'), c1 = S('c1'), c2 = S('c2'), c3 = S('c3'), cta = S('cta'), badge = S('badge'), you = S('you'), ai = S('ai'), chat = S('chat');
 const qs = [S('q1'), S('q2'), S('q3')], ret = S('ret'), tag = S('tag'), cur = S('cur'), vd = S('vd'), vdc = S('vdc'), vdk = S('vdk'), vd2 = S('vd2'), vdc2 = S('vdc2'), vdk2 = S('vdk2');
 const tw = S('tw'), wpx = S('wpx'), send = S('send');
 const tfield = S('tfield'), tcount = S('tcount');
+const ip = S('ip'), ist = S('ist'), islot = S('islot'), icard = S('icard'), icode = S('icode'), isel = S('isel'), idot = S('idot'), iok = S('iok');
+const idel = $$('#icode .del'), iadd = $$('#icode .add');
+const iaddT = iadd.map(a => a.querySelector('span'));
 const chips = $$('#chips span'), sws = $$('#sw span'), tbs = $$('#tbar span');
 const prompt = 'the second card under Template… no, the middle one, not the templates page. make it pop?';
 const pos = e => { // element box in stage coordinates
@@ -1413,7 +1508,7 @@ let lastStep = -1;
 function renderStory() {
   const r = story.getBoundingClientRect();
   const vh = innerHeight;
-  let s = clamp(-r.top / vh + .5, 0, 4.999);
+  let s = clamp(-r.top / vh + .5, 0, 5.999);
   if (r.top > vh || r.bottom < 0) return;
   const st = Math.floor(s);
   // rings
@@ -1421,24 +1516,31 @@ function renderStory() {
   R.a.setAttribute('transform', `rotate(${sr[0]})`);
   R.b.setAttribute('transform', `rotate(${sr[1]})`);
   R.c.setAttribute('transform', `rotate(${sr[2]})`);
-  rsegs.forEach((p, i) => p.setAttribute('opacity', i === SEG_OF_STEP[st] ? .9 : .14));
+  // a segment fills from the moment its step comes into view until the next one
+  // does, then stays lit; scrolling back up empties it again
+  rsegs.forEach((p, i) => {
+    const f = clamp((s - STEP_OF_SEG[i] + .15) / .95), fp = R.fs[i];
+    p.setAttribute('opacity', .14);
+    fp.style.strokeDashoffset = fp.len * (1 - f);
+    fp.style.visibility = f > 0 ? '' : 'hidden';
+  });
   progI.forEach((p, i) => p.style.transform = `scaleX(${clamp(s - i)})`);
   if (st !== lastStep) {
     pres.forEach((p, i) => p.classList.toggle('on', i === st));
     mts.forEach((p, i) => p.classList.toggle('on', i === st));
-    scN.textContent = ['The problem', '01 Point', '02 Tweak', '03 Verify', '03 Verify'][st]; scL.textContent = scLabels[st];
-    tbs.forEach(t => t.classList.toggle('on', t.dataset.k === [null, 'pick', 'tweak', null, 'sweep'][st]));
+    scN.textContent = ['The problem', '01 Point', '02 Tweak', '03 Implement', '04 Verify', '05 Test'][st]; scL.textContent = scLabels[st];
+    tbs.forEach(t => t.classList.toggle('on', t.dataset.k === [null, 'pick', 'tweak', null, null, 'sweep'][st]));
     lastStep = st;
   }
-  tk.style.left = `calc(14px + ${(s / 5) * 100}% - ${(s / 5) * 28}px)`;
+  tk.style.left = `calc(14px + ${(s / 6) * 100}% - ${(s / 6) * 28}px)`;
 
   // window: shifts left for the Tweak panel, narrows for the sweep
   const shift = eio(seg(s, 2.0, 2.2)) * (1 - eio(seg(s, 2.95, 3.12)));
-  const sw = seg(s, 4.08, 4.42) - seg(s, 4.55, 4.85);
+  const sw = seg(s, 5.08, 5.42) - seg(s, 5.55, 5.85);
   const W = lerp(600, 250, eio(sw));
   bw.style.width = W + 'px';
   bw.style.left = lerp(40, 10, shift) + (600 - W) / 2 + 'px';
-  wpx.style.opacity = s > 4 && s < 4.9 ? 1 : 0;
+  wpx.style.opacity = s > 5 && s < 5.9 ? 1 : 0;
   wpx.textContent = Math.round(lerp(1440, 390, eio(sw))) + 'px';
 
   // 01 the problem
@@ -1482,16 +1584,60 @@ function renderStory() {
   cta.style.fontSize = big ? '15px' : '13px';
   cta.style.padding = big ? '12px 20px' : '11px 16px';
   cta.style.background = orange ? '#ff6b35' : '#16140f';
-  // 04 verify: both picks checked after hot reload
-  const vo = seg(s, 3.08, 3.16) * (1 - seg(s, 3.92, 4.04));
+  // 03 implement: the Tweak card is handed to the agent, which finds the source
+  // line and writes the same three changes into it, then saves
+  const ipIn = eio(seg(s, 2.98, 3.14)), ipOut = eio(seg(s, 3.9, 4.04));
+  ip.style.opacity = ipIn * (1 - ipOut);
+  ip.style.transform = `translateX(${(1 - ipIn) * 24 + ipOut * 24}px)`;
+  bw.style.opacity = s > 2.9 && s < 4.1 ? 1 - .45 * ipIn * (1 - ipOut) : '';
+  // scene 1, the handoff: the card leaves the Tweak panel and lands in the agent's chat
+  const hand = eio(seg(s, 3.02, 3.22));
+  const sl = pos(islot), from = { x: 820 - 236 + 14, y: 70 + 150 };
+  icard.style.opacity = seg(s, 2.9, 3.0) * (1 - ipOut);
+  icard.style.left = lerp(from.x, sl.x, hand) + 'px';
+  icard.style.top = lerp(from.y, sl.y, hand) + 'px';
+  icard.style.width = lerp(236, sl.w, hand) + 'px';
+  icard.style.transform = `translateX(${ipOut * 24}px)`;
+  icard.style.borderColor = hand > .98 && s < 3.4 ? 'var(--vi)' : '';
+  // scene 2, finding the source: the file opens and the button's lines are selected
+  icode.style.opacity = seg(s, 3.2, 3.28);
+  const selW = ease(seg(s, 3.27, 3.38));
+  isel.style.opacity = s > 3.27 ? 1 - seg(s, 3.8, 3.88) : 0;
+  isel.style.top = 8 + 4 * 17 + 'px';
+  isel.style.width = selW * 318 + 'px';
+  // scene 3, writing: each old line turns red, then its new line is typed below it
+  let typing = -1;
+  idel.forEach((d, i) => {
+    const t0 = 3.4 + i * .13;
+    d.classList.toggle('on', s > t0);
+    const grow = ease(seg(s, t0 + .02, t0 + .05)), gone = ease(seg(s, 3.84, 3.9));
+    d.style.height = 17 * (1 - gone) + 'px';
+    const a = iadd[i], txt = a.querySelector('span').dataset.t;
+    a.style.height = 17 * grow + 'px';
+    const n = Math.round(txt.length * seg(s, t0 + .04, t0 + .11));
+    iaddT[i].textContent = txt.slice(0, n);
+    if (s > t0 + .04 && s < t0 + .12) typing = i;
+    a.classList.toggle('done', s > 3.86);
+  });
+  iadd.forEach((a, i) => a.classList.toggle('typing', i === typing));
+  const selH = 8 * 17 + [0, 1, 2].reduce((h, i) => h + 17 * ease(seg(s, 3.42 + i * .13, 3.45 + i * .13)), 0)
+    - 3 * 17 * ease(seg(s, 3.84, 3.9));
+  isel.style.height = selH + 'px';
+  // scene 4, saved: the unsaved dot goes, a quiet check comes
+  idot.style.opacity = s > 3.4 && s < 3.82 ? 1 : 0;
+  iok.style.opacity = seg(s, 3.82, 3.88);
+  ist.textContent = s < 3.22 ? 'reading the Tweak card' : s < 3.32 ? 'finding the source…' : s < 3.4 ? 'NewProject.tsx:72' : s < 3.82 ? 'editing NewProject.tsx' : '';
+
+  // 04 verify (one step later since Implement came in): both picks checked after hot reload
+  const vo = seg(s, 4.08, 4.16) * (1 - seg(s, 4.92, 5.04));
   vd.style.opacity = vo; vd.style.left = k.x + k.w - 22 + 'px'; vd.style.top = k.y - 44 + 'px';
-  vdc.style.strokeDashoffset = 176 * (1 - ease(seg(s, 3.12, 3.42)));
-  vdk.style.strokeDashoffset = 32 * (1 - ease(seg(s, 3.4, 3.5)));
+  vdc.style.strokeDashoffset = 176 * (1 - ease(seg(s, 4.12, 4.42)));
+  vdk.style.strokeDashoffset = 32 * (1 - ease(seg(s, 4.4, 4.5)));
   const b2 = pos(cta);
-  vd2.style.opacity = seg(s, 3.32, 3.4) * (1 - seg(s, 3.92, 4.04));
+  vd2.style.opacity = seg(s, 4.32, 4.4) * (1 - seg(s, 4.92, 5.04));
   vd2.style.left = b2.x + b2.w - 10 + 'px'; vd2.style.top = b2.y - 38 + 'px';
-  vdc2.style.strokeDashoffset = 176 * (1 - ease(seg(s, 3.36, 3.66)));
-  vdk2.style.strokeDashoffset = 32 * (1 - ease(seg(s, 3.64, 3.74)));
+  vdc2.style.strokeDashoffset = 176 * (1 - ease(seg(s, 4.36, 4.66)));
+  vdk2.style.strokeDashoffset = 32 * (1 - ease(seg(s, 4.64, 4.74)));
 }
 
 /* a link to #tools opens the reference */
