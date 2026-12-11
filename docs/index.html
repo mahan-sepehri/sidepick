@@ -337,18 +337,6 @@ html.js [data-reveal].in{opacity:1;transform:none}
 .tag{position:absolute;background:var(--am);color:#111;font:500 10px/1 var(--mono);padding:5px 7px;border-radius:4px;white-space:nowrap;opacity:0}
 .cursor{position:absolute;width:26px;height:26px;opacity:0;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
 .vdial{position:absolute;width:64px;height:64px;opacity:0}
-.mline{position:absolute;background:#f24822;opacity:0}
-.mline::before,.mline::after{content:"";position:absolute;background:#f24822}
-.mline.h{height:1.5px}.mline.h::before,.mline.h::after{width:1.5px;height:10px;top:-4px}.mline.h::before{left:0}.mline.h::after{right:0}
-.mlab{position:absolute;background:#f24822;color:#fff;font:600 10px/1 var(--mono);padding:4px 6px;border-radius:4px;opacity:0;transform:translateX(-50%)}
-.gd{position:absolute;opacity:0;pointer-events:none;z-index:2}
-.gd.v{width:0;border-left:1px dashed #0d99ff}
-.gd.h{height:0;border-top:1px dashed #0d99ff}
-.mbox{position:absolute;border:1.5px solid #0d99ff;background:rgba(13,153,255,.06);border-radius:9px;opacity:0;pointer-events:none}
-.mbox.b2{border-width:1px;background:none}
-.kshift{position:absolute;display:flex;align-items:center;gap:6px;background:#1b1a18;border:1px solid var(--line2);color:var(--ink);font:500 10px/1 var(--mono);letter-spacing:.06em;padding:5px 7px;border-radius:6px;opacity:0;white-space:nowrap}
-.kshift b{border:1px solid #55524a;border-bottom-width:2px;border-radius:4px;padding:2px 5px;font-weight:500;color:#fff;background:#2a2926}
-.okchk{position:absolute;font:600 10px/1 var(--mono);background:#0d99ff;color:#fff;padding:4px 6px;border-radius:4px;opacity:0;white-space:nowrap}
 .tw{position:absolute;right:0;top:70px;width:236px;border:1px solid var(--line2);background:#1b1a18;border-radius:12px;padding:14px;opacity:0;transform:translateX(30px);box-shadow:0 30px 60px -20px rgba(0,0,0,.8)}
 .tw .lbl{margin-bottom:10px;display:block}
 .tw .el{font-size:12px;color:var(--ink);margin-bottom:12px}
@@ -644,7 +632,6 @@ footer{border-top:1px solid var(--line);padding:60px 0 40px}
             <div class="cta" id="cta">Create project</div>
             <div class="fields"><i></i><i></i></div>
           </div>
-          <div class="gd v" id="g1"></div><div class="gd v" id="g2"></div><div class="gd h" id="g3"></div><div class="gd h" id="g4"></div>
           <div class="tbar" id="tbar">
             <span data-k="pick"><svg class="ic"><use href="#i-pick"/></svg></span>
             <span data-k="ann"><svg class="ic"><use href="#i-annotate"/></svg></span>
@@ -665,11 +652,7 @@ footer{border-top:1px solid var(--line);padding:60px 0 40px}
         <div class="tag" id="tag">option “Kanban” · 140×72</div>
         <svg class="vdial" id="vd" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="#121211" stroke="#2c2b28" stroke-width="4"/><circle id="vdc" cx="32" cy="32" r="28" fill="none" stroke="#9cd34e" stroke-width="4" stroke-linecap="round" transform="rotate(-90 32 32)" stroke-dasharray="176" stroke-dashoffset="176"/><path id="vdk" d="M22 33l7 7 13-15" fill="none" stroke="#9cd34e" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="32" stroke-dashoffset="32"/></svg>
         <svg class="vdial" id="vd2" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="#121211" stroke="#2c2b28" stroke-width="4"/><circle id="vdc2" cx="32" cy="32" r="28" fill="none" stroke="#9cd34e" stroke-width="4" stroke-linecap="round" transform="rotate(-90 32 32)" stroke-dasharray="176" stroke-dashoffset="176"/><path id="vdk2" d="M22 33l7 7 13-15" fill="none" stroke="#9cd34e" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="32" stroke-dashoffset="32"/></svg>
-        <div class="mbox" id="mbA"></div><div class="mbox b2" id="mbH"></div>
-        <div class="kshift" id="ksh"><b>⇧ Shift</b> alignment guides</div>
-        <div class="okchk" id="ok1">tops line up ✓</div>
-        <div class="mline h" id="m1"></div><div class="mline h" id="m2"></div>
-        <div class="mlab" id="ml1">16px</div><div class="mlab" id="ml2">24px</div>
+
         <div class="tw" id="tw">
           <span class="lbl">Tweak</span>
           <div class="el">button “Create project”</div>
@@ -718,11 +701,7 @@ pausing on real device sizes
 <span class="b">side by side</span> 390 · 768 · 1440
 touch on phone and tablet
 <span class="k">cards wrap at 390px ✓</span></pre>
-<pre><span class="k">measure</span>  “Blank” ↔ “Kanban”    gap <span class="o">16px</span>
-<span class="k">measure</span>  “Kanban” ↔ “Roadmap”  gap <span class="o">24px</span> <span class="r">✗</span>
-<span class="b">⇧ shift</span>    edges of “Kanban” run
-           across the page as guides
-           tops and bottoms line up <span class="g">✓</span></pre>
+
       </div>
       <div class="ticks"><i id="tk"></i></div>
     </div>
@@ -762,13 +741,6 @@ touch on phone and tablet
         <div class="num sub">↳ Verify: responsive testing</div>
         <h3>Phone to desktop, in one sweep.</h3>
         <p>Sweep sizes <span class="tb"><svg class="ic" aria-hidden="true"><use href="#i-sweep"/></svg></span> runs the page from 1440 down to 320 pixels, pausing on real device sizes, to find the breakpoint that breaks. Side by side <span class="tb"><svg class="ic" aria-hidden="true"><use href="#i-multi"/></svg></span> shows phone, tablet and desktop at once, with touch.</p>
-      </div>
-    </article>
-    <article class="step" style="--c:var(--tl)">
-      <div class="txt">
-        <div class="num sub">↳ Verify: spacing</div>
-        <h3>Spacing that tells on itself.</h3>
-        <p>Hold <kbd>⌥</kbd> or click Measure <span class="tb"><svg class="ic" aria-hidden="true"><use href="#i-measure"/></svg></span>, click one element and hover another to see the distance between them: here, 16 pixels on one side and 24 on the other. Add <kbd>Shift</kbd> and the element's edges run across the page as <strong>alignment guides</strong>.</p>
       </div>
     </article>
   </div>
@@ -1115,14 +1087,14 @@ const travel = $('#travel'), tsvg = $('#tsvg'), rings = $('#rings'), story = $('
 const P = (r, a) => [r * Math.cos((a - 90) * Math.PI / 180), r * Math.sin((a - 90) * Math.PI / 180)];
 const arc = (r, a0, a1) => { const [x0, y0] = P(r, a0), [x1, y1] = P(r, a1); return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`; };
 // story steps (text colours) and the three capabilities on the ring
-const stepCol = ['#ff6b35', '#ffc53d', '#b38bff', '#9cd34e', '#4f8dff', '#2fd3b8'];
+const stepCol = ['#ff6b35', '#ffc53d', '#b38bff', '#9cd34e', '#4f8dff'];
 const RING = ['#ffc53d', '#b38bff', '#9cd34e'];
 const STEPS = [
   ['Point', 'Select an element in the live page. Its context goes to your agent.'],
   ['Tweak', 'Change text, type, colour and spacing by hand. Your agent writes the code.'],
   ['Verify', 'Your agent checks its change in the same tab, after hot reload.']
 ];
-const SEG_OF_STEP = [-1, 0, 1, 2, 2, 2];   // story step -> ring segment
+const SEG_OF_STEP = [-1, 0, 1, 2, 2];   // story step -> ring segment
 const STEP_OF_SEG = [1, 2, 3];             // ring segment -> first story step
 const SEG_A = i => i * 120 + 60;
 const segArc = (r, i) => arc(r, i * 120 + 2, i * 120 + 118);
@@ -1297,12 +1269,11 @@ stepCol.forEach(c => { const b = document.createElement('b'); b.style.setPropert
 $$('.step').forEach(a => { const d = document.createElement('div'); d.style.cssText = a.getAttribute('style'); d.innerHTML = a.querySelector('.txt').innerHTML.replace(/<h[23]/g, '<div role="presentation" class="h2"').replace(/<\/h[23]>/g, '</div>'); $('#mtext').appendChild(d); });
 const mts = $$('#mtext>div');
 const progI = $$('i', prog), pres = $$('.scope pre'), scN = $('#sc-n'), scL = $('#sc-l'), tk = $('#tk');
-const scLabels = ['Agent · prompt', 'Agent · pick → edit', 'Agent · Tweak card', 'Agent · verify', 'Sidepick · sizes', 'Sidepick · measure'];
+const scLabels = ['Agent · prompt', 'Agent · pick → edit', 'Agent · Tweak card', 'Agent · verify', 'Sidepick · sizes'];
 const S = id => document.getElementById(id);
 const bw = S('bw'), c1 = S('c1'), c2 = S('c2'), c3 = S('c3'), cta = S('cta'), badge = S('badge'), you = S('you'), ai = S('ai'), chat = S('chat');
 const qs = [S('q1'), S('q2'), S('q3')], ret = S('ret'), tag = S('tag'), cur = S('cur'), vd = S('vd'), vdc = S('vdc'), vdk = S('vdk'), vd2 = S('vd2'), vdc2 = S('vdc2'), vdk2 = S('vdk2');
-const gds = [S('g1'), S('g2'), S('g3'), S('g4')], mbA = S('mbA'), mbH = S('mbH'), ksh = S('ksh'), ok1 = S('ok1');
-const m1 = S('m1'), m2 = S('m2'), ml1 = S('ml1'), ml2 = S('ml2'), tw = S('tw'), wpx = S('wpx'), send = S('send');
+const tw = S('tw'), wpx = S('wpx'), send = S('send');
 const tfield = S('tfield'), tcount = S('tcount');
 const chips = $$('#chips span'), sws = $$('#sw span'), tbs = $$('#tbar span');
 const prompt = 'the second card under Template… no, the middle one, not the templates page. make it pop?';
@@ -1315,7 +1286,7 @@ let lastStep = -1;
 function renderStory() {
   const r = story.getBoundingClientRect();
   const vh = innerHeight;
-  let s = clamp(-r.top / vh + .5, 0, 5.999);
+  let s = clamp(-r.top / vh + .5, 0, 4.999);
   if (r.top > vh || r.bottom < 0) return;
   const st = Math.floor(s);
   // rings
@@ -1328,19 +1299,19 @@ function renderStory() {
   if (st !== lastStep) {
     pres.forEach((p, i) => p.classList.toggle('on', i === st));
     mts.forEach((p, i) => p.classList.toggle('on', i === st));
-    scN.textContent = ['The problem', '01 Point', '02 Tweak', '03 Verify', '03 Verify', '03 Verify'][st]; scL.textContent = scLabels[st];
-    tbs.forEach(t => t.classList.toggle('on', t.dataset.k === [null, 'pick', 'tweak', null, 'sweep', 'measure'][st]));
+    scN.textContent = ['The problem', '01 Point', '02 Tweak', '03 Verify', '03 Verify'][st]; scL.textContent = scLabels[st];
+    tbs.forEach(t => t.classList.toggle('on', t.dataset.k === [null, 'pick', 'tweak', null, 'sweep'][st]));
     lastStep = st;
   }
-  tk.style.left = `calc(14px + ${(s / 6) * 100}% - ${(s / 6) * 28}px)`;
+  tk.style.left = `calc(14px + ${(s / 5) * 100}% - ${(s / 5) * 28}px)`;
 
   // window: shifts left for the Tweak panel, narrows for the sweep
   const shift = eio(seg(s, 2.0, 2.2)) * (1 - eio(seg(s, 2.95, 3.12)));
-  const sw = seg(s, 4.1, 4.55) - seg(s, 4.75, 5.1);
+  const sw = seg(s, 4.08, 4.42) - seg(s, 4.55, 4.85);
   const W = lerp(600, 250, eio(sw));
   bw.style.width = W + 'px';
   bw.style.left = lerp(40, 10, shift) + (600 - W) / 2 + 'px';
-  wpx.style.opacity = s > 4 && s < 5.15 ? 1 : 0;
+  wpx.style.opacity = s > 4 && s < 4.9 ? 1 : 0;
   wpx.textContent = Math.round(lerp(1440, 390, eio(sw))) + 'px';
 
   // 01 the problem
@@ -1394,27 +1365,6 @@ function renderStory() {
   vd2.style.left = b2.x + b2.w - 10 + 'px'; vd2.style.top = b2.y - 38 + 'px';
   vdc2.style.strokeDashoffset = 176 * (1 - ease(seg(s, 3.36, 3.66)));
   vdk2.style.strokeDashoffset = 32 * (1 - ease(seg(s, 3.64, 3.74)));
-  // 06 measure: distances first, then Shift and the alignment guides
-  const mo = seg(s, 5.1, 5.2) * (1 - seg(s, 5.92, 6.04));
-  const a = pos(c1), c = pos(c3);
-  const my1 = a.y + a.h / 2;
-  const d1 = seg(s, 5.15, 5.32), d2 = seg(s, 5.25, 5.42);
-  const dist = mo * (1 - seg(s, 5.55, 5.65) * .65);
-  Object.assign(m1.style, { left: a.x + a.w + 'px', top: my1 + 'px', width: (k.x - a.x - a.w) * d1 + 'px', opacity: dist });
-  Object.assign(m2.style, { left: k.x + k.w + 'px', top: my1 + 'px', width: (c.x - k.x - k.w) * d2 + 'px', opacity: dist });
-  Object.assign(ml1.style, { left: a.x + a.w + (k.x - a.x - a.w) / 2 + 'px', top: my1 - 52 + 'px', opacity: dist * d1 });
-  Object.assign(ml2.style, { left: k.x + k.w + (c.x - k.x - k.w) / 2 + 'px', top: my1 + 26 + 'px', opacity: dist * d2 });
-  Object.assign(mbA.style, { left: a.x + 'px', top: a.y + 'px', width: a.w + 'px', height: a.h + 'px', opacity: mo * (1 - seg(s, 5.55, 5.65)) });
-  Object.assign(mbH.style, { left: k.x + 'px', top: k.y + 'px', width: k.w + 'px', height: k.h + 'px', opacity: mo });
-  const go = seg(s, 5.55, 5.62) * (1 - seg(s, 5.92, 6.04)), gl = ease(seg(s, 5.58, 5.8));
-  const b0 = pos(bw), kx = k.x - b0.x, ky = k.y - b0.y, ext = gl * 700;
-  [[kx, 'v'], [kx + k.w - 1, 'v'], [ky, 'h'], [ky + k.h - 1, 'h']].forEach(([v, d], i) => {
-    const g = gds[i]; g.style.opacity = go;
-    if (d === 'v') Object.assign(g.style, { left: v + 'px', top: ky - ext + 'px', height: k.h + ext * 2 + 'px' });
-    else Object.assign(g.style, { top: v + 'px', left: kx - ext + 'px', width: k.w + ext * 2 + 'px' });
-  });
-  ksh.style.opacity = go; ksh.style.left = k.x + 'px'; ksh.style.top = k.y + k.h + 14 + 'px';
-  ok1.style.opacity = go * seg(s, 5.72, 5.8); ok1.style.left = c.x + 'px'; ok1.style.top = c.y - 24 + 'px';
 }
 
 /* a link to #tools opens the reference */
