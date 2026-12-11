@@ -433,12 +433,44 @@ html.js .in .segbar i{transform:none}
 @media (max-width:980px){.reg{grid-template-columns:1fr}.panel{position:relative;top:0}.tools li{grid-template-columns:14px 1fr}.tools span{grid-column:2}}
 
 /* toolbar section */
-.bigbar{display:flex;justify-content:center;margin:0 0 80px}
+.bigbar{position:relative;z-index:6;display:flex;flex-direction:column;align-items:center;margin:0 0 80px}
+.bighint{margin:0 0 14px;font:500 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
 .bigbar .tbar{position:relative;left:auto;bottom:auto;transform:none;padding:8px;gap:6px;border-radius:14px}
-.bigbar .tbar span{width:52px;height:52px;border-radius:10px;cursor:default}
-.bigbar .tbar span:hover,.bigbar .tbar span.hi{background:var(--or);color:#111}
+.bigbar .tbar button{display:grid;place-items:center;width:52px;height:52px;border-radius:10px;border:0;padding:0;background:none;color:#cfcbc1;cursor:pointer;transition:background .15s,color .15s}
+.bigbar .tbar button:hover,.bigbar .tbar button.hi,.bigbar .tbar button[aria-expanded="true"]{background:var(--or);color:#111}
 .bigbar .tbar .ic{width:24px;height:24px}
 .bigbar .tbar .sep{width:1px;background:#33322e;margin:8px 4px;height:auto}
+.tpop{position:absolute;top:calc(100% + 14px);left:50%;width:586px;max-width:calc(100vw - 24px);z-index:20;border:1px solid var(--line2);border-radius:14px;background:#181816;box-shadow:0 40px 90px -30px rgba(0,0,0,.9),0 0 0 6px rgba(255,255,255,.02);transform-origin:var(--ox,50%) 0;animation:tpin .22s var(--out)}
+.tpop[hidden]{display:none}
+.tpop::before{content:"";position:absolute;top:-7px;left:var(--ax,50%);width:12px;height:12px;background:#181816;border-left:1px solid var(--line2);border-top:1px solid var(--line2);transform:translateX(-50%) rotate(45deg)}
+@keyframes tpin{from{opacity:0;transform:translateY(-6px) scale(.98)}}
+.tp-hd{display:flex;justify-content:space-between;gap:12px;padding:14px 16px 10px}
+.tp-hd b{display:block;font-size:15px;font-weight:600}
+.tp-hd span{display:block;font-size:13px;color:var(--dim);margin-top:3px}
+.tp-x{flex:none;width:28px;height:28px;border:1px solid var(--line2);border-radius:8px;background:none;color:var(--dim);font-size:18px;line-height:1;cursor:pointer}
+.tp-x:hover{color:var(--ink)}
+.tp-scene{position:relative;margin:0 12px 12px;border-radius:10px;overflow:hidden;background:#0e0e0d;border:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){.tpop{animation:none}}
+.tp-scene{aspect-ratio:7/4}
+.tp-scene video{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .25s}
+.tp-scene.ready video{opacity:1}
+.tp-load{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:10px;font:500 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.tp-load::before{content:"";width:22px;height:22px;border-radius:50%;border:2px solid var(--line2);border-top-color:var(--or);animation:tpspin .8s linear infinite}
+.tp-scene.ready .tp-load{display:none}
+@keyframes tpspin{to{transform:rotate(360deg)}}
+/* pick */
+/* mark up */
+/* tweak */
+/* side by side */
+/* measure */
+/* fill */
+/* sweep */
+/* phone */
+/* devtools */
+/* screenshot */
+/* more */
+
+
 .groups{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .grp{background:var(--bg);padding:28px 24px 30px}
 .grp h3{margin:10px 0 18px;font-size:21px;font-weight:600;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
@@ -483,7 +515,7 @@ details.vsd .vs{margin:0 0 34px}
 .grid h3{margin:0 0 8px;font-size:19px;letter-spacing:-.02em;font-weight:600}
 .grid p{margin:0;color:var(--dim);font-size:15px}
 @media (max-width:1100px){.grid{grid-template-columns:repeat(2,1fr)}}
-@media (max-width:620px){.grid{grid-template-columns:1fr}.bigbar .tbar{gap:2px;padding:5px}.bigbar .tbar span{width:27px;height:27px;border-radius:7px}.bigbar .tbar .ic{width:15px;height:15px}.bigbar .tbar .sep{margin:6px 2px}}
+@media (max-width:620px){.grid{grid-template-columns:1fr}.bigbar .tbar{gap:2px;padding:5px}.bigbar .tbar button{width:27px;height:27px;border-radius:7px}.bigbar .tbar .ic{width:15px;height:15px}.bigbar .tbar .sep{margin:6px 2px}}
 
 /* real */
 .shot{border:1px solid var(--line2);border-radius:16px;overflow:hidden;background:var(--bg2);position:relative}
@@ -568,7 +600,7 @@ footer{border-top:1px solid var(--line);padding:60px 0 40px}
 
 <header class="nav" id="nav">
   <div class="wrap">
-    <a class="logo" href="#top" aria-label="Sidepick home"><img src="images/icon.png" width="26" height="26" alt="">sidepick<sup>v0.36</sup></a>
+    <a class="logo" href="#top"><img src="images/icon.png" width="26" height="26" alt="">sidepick<sup>v0.36</sup></a>
     <nav aria-label="Primary">
       <ul>
         <li><a href="#workflow">Workflow</a></li>
@@ -756,20 +788,25 @@ touch on phone and tablet
       </div>
       <p data-reveal>A real Chrome window next to your editor, with a toolbar for the checks you do all day. Your agent works in the tab you watch, through MCP browser tools, and never takes your mouse, keyboard or focus.</p>
     </div>
-    <div class="bigbar" data-reveal aria-hidden="true">
-      <div class="tbar" id="bigbar">
-        <span data-f="pick"><svg class="ic"><use href="#i-pick"/></svg></span>
-        <span data-f="ann"><svg class="ic"><use href="#i-annotate"/></svg></span>
-        <span data-f="tweak"><svg class="ic"><use href="#i-tweak"/></svg></span>
-        <span data-f="multi"><svg class="ic"><use href="#i-multi"/></svg></span>
-        <span data-f="measure"><svg class="ic"><use href="#i-measure"/></svg></span>
-        <span data-f="fill"><svg class="ic"><use href="#i-fill"/></svg></span>
-        <span data-f="sweep"><svg class="ic"><use href="#i-sweep"/></svg></span>
-        <span data-f="phone"><svg class="ic"><use href="#i-phone"/></svg></span>
-        <i class="sep"></i>
-        <span data-f="dev"><svg class="ic"><use href="#i-devtools"/></svg></span>
-        <span data-f="shot"><svg class="ic"><use href="#i-shot"/></svg></span>
-        <span data-f="more"><svg class="ic"><use href="#i-more"/></svg></span>
+    <div class="bigbar" data-reveal>
+      <p class="bighint">Hover or tap a tool to see it in use</p>
+      <div class="tbar" id="bigbar" role="toolbar" aria-label="Sidepick toolbar">
+        <button type="button" data-f="pick" aria-label="Pick" data-t="Pick" data-d="Click an element. A short card with its context lands in your agent&#39;s prompt." aria-expanded="false" aria-controls="tpop"><svg class="ic" aria-hidden="true"><use href="#i-pick"/></svg></button>
+        <button type="button" data-f="ann" aria-label="Mark up" data-t="Mark up" data-d="Draw rectangles and arrows on the page, add a note, send the marked screenshot." aria-expanded="false" aria-controls="tpop"><svg class="ic" aria-hidden="true"><use href="#i-annotate"/></svg></button>
+        <button type="button" data-f="tweak" aria-label="Tweak" data-t="Tweak" data-d="Change text, size, colour and spacing by hand. Your agent makes the changes in the code." aria-expanded="false" aria-controls="tpop"><svg class="ic" aria-hidden="true"><use href="#i-tweak"/></svg></button>
+        <button type="button" data-f="multi" aria-label="Side by side" data-t="Side by side" data-d="Mobile, tablet and desktop at once, in the same tab, live and with touch." aria-expanded="false" aria-controls="tpop"><svg class="ic" aria-hidden="true"><use href="#i-multi"/></svg></button>
+        <button type="button" data-f="measure" aria-label="Measure" data-t="Measure" data-d="Hover for size and padding, click then hover for the distance, hold Shift for alignment guides." aria-expanded="false" aria-controls="tpop"><svg class="ic" aria-hidden="true"><use href="#i-measure"/></svg></button>
+        <button type="button" data-f="fill" aria-label="Fill this form" data-t="Fill this form" data-d="Test data that passes validation, filled into the form in one click." aria-expanded="false" aria-controls="tpop"><svg class="ic" aria-hidden="true"><use href="#i-fill"/></svg></button>
+        <button type="button" data-f="sweep" aria-label="Sweep sizes" data-t="Sweep sizes" data-d="Runs the page through laptop, tablet and phone sizes, down to the first iPhone SE." aria-expanded="false" aria-controls="tpop"><svg class="ic" aria-hidden="true"><use href="#i-sweep"/></svg></button>
+        <button type="button" data-f="phone" aria-label="Open on my phone" data-t="Open on my phone" data-d="A QR code of the page, with localhost swapped for your computer&#39;s network address." aria-expanded="false" aria-controls="tpop"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg></button>
+        <i class="sep" aria-hidden="true"></i>
+        <button type="button" data-f="dev" aria-label="DevTools" data-t="DevTools" data-d="Chrome DevTools for the shared tab: the one your agent is working in." aria-expanded="false" aria-controls="tpop"><svg class="ic" aria-hidden="true"><use href="#i-devtools"/></svg></button>
+        <button type="button" data-f="shot" aria-label="Screenshot" data-t="Screenshot" data-d="Copies the page to the clipboard, ready to paste into your agent&#39;s prompt." aria-expanded="false" aria-controls="tpop"><svg class="ic" aria-hidden="true"><use href="#i-shot"/></svg></button>
+        <button type="button" data-f="more" aria-label="More: agent and settings" data-t="More" data-d="Reload without the cache, device size, light or dark mode, clear site data, restart." aria-expanded="false" aria-controls="tpop"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button>
+      </div>
+      <div class="tpop" id="tpop" role="dialog" aria-labelledby="tp-t" hidden>
+        <div class="tp-hd"><div><b id="tp-t"></b><span id="tp-d"></span></div><button type="button" class="tp-x" aria-label="Close">×</button></div>
+        <div class="tp-scene" id="tp-scene" aria-hidden="true"></div>
       </div>
     </div>
     <div class="groups">
@@ -807,7 +844,7 @@ touch on phone and tablet
           <li data-f="measure"><b>Measure</b> Sizes, padding, margins, distances and alignment guides.</li>
           <li data-f="ann"><b>Mark up</b> Draw on the page, add a note, and send the picture with the elements under each mark.</li>
           <li data-f="fill"><b>Fill this form</b> Test data that passes validation, React-controlled inputs included.</li>
-          <li data-f="more"><b>Claude Code or Codex</b> Choose which chat gets your picks. Several chats can share the browser, each in its own tab.</li>
+          <li><b>Claude Code or Codex</b> Choose which chat gets your picks. Several chats can share the browser, each in its own tab.</li>
         </ul>
       </article>
     </div>
@@ -1373,9 +1410,64 @@ addEventListener('hashchange', openRef); openRef();
 
 /* toolbar ↔ feature lists */
 $$('.groups li[data-f]').forEach(a => {
-  a.addEventListener('mouseenter', () => $$('#bigbar span').forEach(s => s.classList.toggle('hi', s.dataset.f === a.dataset.f)));
-  a.addEventListener('mouseleave', () => $$('#bigbar span').forEach(s => s.classList.remove('hi')));
+  a.addEventListener('mouseenter', () => $$('#bigbar button').forEach(s => s.classList.toggle('hi', s.dataset.f === a.dataset.f)));
+  a.addEventListener('mouseleave', () => $$('#bigbar button').forEach(s => s.classList.remove('hi')));
 });
+
+/* toolbar popovers: a short looping video of each tool. A video downloads only when its popover opens.
+   The videos are recorded from dev/popover-videos/scenes.html by dev/popover-videos/record.mjs. */
+const tpop = $('#tpop'), tpScene = $('#tp-scene'), tpT = $('#tp-t'), tpD = $('#tp-d'), bigbarEl = $('.bigbar');
+const canHover = matchMedia('(hover:hover) and (pointer:fine)').matches;
+let tpBtn = null, tpPinned = false, tpTimer = 0;
+function tpPlace() {
+  if (!tpBtn) return;
+  const host = bigbarEl.getBoundingClientRect(), b = tpBtn.getBoundingClientRect(), w = tpop.offsetWidth;
+  const cx = b.left + b.width / 2 - host.left;
+  const left = clamp(cx - w / 2, 12 - host.left, innerWidth - 12 - w - host.left);
+  tpop.style.left = left + 'px'; tpop.style.transform = 'none';
+  tpop.style.setProperty('--ax', (cx - left) + 'px'); tpop.style.setProperty('--ox', (cx - left) + 'px');
+}
+function tpShow(btn) {
+  const k = btn.dataset.f;
+  if (tpBtn && tpBtn !== btn) tpBtn.setAttribute('aria-expanded', 'false');
+  tpop.hidden = false;
+  if (tpBtn !== btn) {
+    tpT.textContent = btn.dataset.t; tpD.textContent = btn.dataset.d;
+    tpScene.classList.remove('ready');
+    tpScene.innerHTML = '<span class="tp-load">Loading</span>';
+    const v = document.createElement('video');
+    v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto';
+    v.setAttribute('aria-hidden', 'true');
+    if (RM) v.controls = true; else v.autoplay = true;
+    v.addEventListener('canplay', () => { tpScene.classList.add('ready'); if (!RM) v.play().catch(() => {}); }, { once: true });
+    v.src = 'media/tools/' + k + '.mp4';
+    tpScene.appendChild(v);
+    track('demo_play', { tool: k });
+  }
+  tpBtn = btn; btn.setAttribute('aria-expanded', 'true');
+  tpPlace();
+}
+function tpHide() {
+  clearTimeout(tpTimer); if (!tpBtn) return;
+  tpBtn.setAttribute('aria-expanded', 'false'); tpBtn = null; tpPinned = false; tpop.hidden = true;
+  const v = tpScene.querySelector('video'); if (v) { v.pause(); v.removeAttribute('src'); v.load(); }
+  tpScene.innerHTML = ''; tpScene.classList.remove('ready');
+}
+$$('#bigbar button').forEach(btn => {
+  btn.addEventListener('mouseenter', () => { if (!canHover || tpPinned) return; clearTimeout(tpTimer); tpTimer = setTimeout(() => tpShow(btn), tpBtn ? 0 : 140); });
+  btn.addEventListener('mouseleave', () => { if (!canHover || tpPinned) return; clearTimeout(tpTimer); tpTimer = setTimeout(tpHide, 220); });
+  btn.addEventListener('click', () => {
+    clearTimeout(tpTimer);
+    if (tpBtn === btn && tpPinned) { tpHide(); return; }
+    tpShow(btn); tpPinned = true;
+  });
+});
+tpop.addEventListener('mouseenter', () => clearTimeout(tpTimer));
+tpop.addEventListener('mouseleave', () => { if (canHover && !tpPinned) tpTimer = setTimeout(tpHide, 220); });
+$('.tp-x').addEventListener('click', () => { const b = tpBtn; tpHide(); if (b) b.focus(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && tpBtn) { const b = tpBtn; tpHide(); b.focus(); } });
+document.addEventListener('pointerdown', e => { if (tpBtn && !e.target.closest('#tpop,#bigbar')) tpHide(); });
+addEventListener('resize', tpPlace);
 
 /* events: no cookies, no IDs, nothing sent by default. They go to window.dataLayer,
    and to window.sidepickTrack(name, data) if a privacy-friendly counter defines it. */
