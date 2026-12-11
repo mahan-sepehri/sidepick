@@ -532,6 +532,20 @@ details.vsd .vs{margin:0 0 34px}
 .reqgrid li b{display:block;font:500 11px/1.4 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
 .reqgrid li span{color:var(--ink)}
 @media (max-width:900px){.reqgrid{grid-template-columns:1fr 1fr}}
+.mockfacts{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}
+.mockfacts>div{border:1px solid var(--line2);border-radius:14px;background:var(--bg2);padding:26px 26px 28px}
+.mockfacts h3{margin:0 0 14px;font-size:17px;font-weight:600;letter-spacing:-.01em}
+.mockfacts ol,.mockfacts ul{margin:0;padding:0;list-style:none;display:grid;gap:12px}
+.mockfacts li{font-size:14.5px;color:var(--dim);line-height:1.5}
+.mockfacts li b{color:var(--ink);font-weight:500}
+.mockfacts ol{counter-reset:m}
+.mockfacts ol li{counter-increment:m;display:grid;grid-template-columns:28px 1fr}
+.mockfacts ol li::before{content:"0" counter(m);font:500 11px/1.9 var(--mono);letter-spacing:.1em;color:var(--mute)}
+.mockfacts q{color:var(--ink)}
+.grid .call{display:block;margin-top:14px;font:12.5px/1.5 var(--mono);color:var(--am);background:var(--bg3);border:1px solid var(--line);border-radius:7px;padding:8px 10px;overflow-wrap:anywhere}
+.badgedemo{display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 7px 0 5px;border-radius:10px;background:#f5a524;color:#1b1b1d;font:600 11.5px/1 var(--sans,inherit);vertical-align:-3px}
+.badgedemo .ic{width:12px;height:12px;stroke-width:1.7}
+@media (max-width:900px){.mockfacts{grid-template-columns:1fr}}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .grid article{background:var(--bg);padding:28px 26px 32px;position:relative;transition:background .3s}
 .grid article:hover{background:var(--bg2)}
@@ -620,6 +634,10 @@ footer{border-top:1px solid var(--line);padding:60px 0 40px}
   <symbol id="i-devtools" viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M1.5 9.5h13M4.5 11.5h2"/></symbol>
   <symbol id="i-shot" viewBox="0 0 16 16"><path d="M2 5.5A1.5 1.5 0 0 1 3.5 4h1.3l1-1.5h4.4l1 1.5h1.3A1.5 1.5 0 0 1 14 5.5v6A1.5 1.5 0 0 1 12.5 13h-9A1.5 1.5 0 0 1 2 11.5z"/><circle cx="8" cy="8.5" r="2.3"/></symbol>
   <symbol id="i-more" viewBox="0 0 16 16"><path d="M3.5 8h.01M8 8h.01M12.5 8h.01" stroke-width="2.2"/></symbol>
+  <symbol id="i-mock" viewBox="0 0 16 16"><path d="M2.5 5.5h10M10 3l2.5 2.5L10 8M13.5 10.5h-10M6 8l-2.5 2.5L6 13"/></symbol>
+  <symbol id="i-empty" viewBox="0 0 16 16"><path d="M2 9.5 4 4h8l2 5.5v3a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/><path d="M2 9.5h3.5l1 1.5h3l1-1.5H14"/></symbol>
+  <symbol id="i-off" viewBox="0 0 16 16"><path d="M1.5 6a9.5 9.5 0 0 1 13 0M4 8.7a6 6 0 0 1 8 0M6.4 11.3a2.6 2.6 0 0 1 3.2 0M8 13.5h.01M2.5 2.5l11 11"/></symbol>
+  <symbol id="i-slow" viewBox="0 0 16 16"><circle cx="8" cy="8.5" r="5.5"/><path d="M8 5.5v3l2 1.5M6.5 1.5h3"/></symbol>
   <symbol id="i-err" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 4.8v3.6M8 11h.01"/></symbol>
   <symbol id="i-react" viewBox="0 0 16 16"><ellipse cx="8" cy="8" rx="6.5" ry="2.6"/><ellipse cx="8" cy="8" rx="6.5" ry="2.6" transform="rotate(60 8 8)"/><ellipse cx="8" cy="8" rx="6.5" ry="2.6" transform="rotate(120 8 8)"/></symbol>
   <symbol id="i-agent" viewBox="0 0 16 16"><path d="M8 1.8v12.4M2.6 4.9l10.8 6.2M2.6 11.1l10.8-6.2"/></symbol>
@@ -632,6 +650,7 @@ footer{border-top:1px solid var(--line);padding:60px 0 40px}
       <ul>
         <li><a href="#workflow">Workflow</a></li>
         <li><a href="#toolbar">Features</a></li>
+        <li><a href="#mock">Mocking</a></li>
         <li><a href="#tweak">Tweak</a></li>
         <li><a href="#install">Install</a></li>
         <li><a href="#faq">FAQ</a></li>
@@ -863,6 +882,7 @@ touch on phone and tablet
           <li data-f="shot"><b>Screenshots</b> Of the page, an element or every device size. One click copies the page for your prompt.</li>
           <li data-f="multi"><b>Side by side</b> Phone, tablet and desktop at once, live.</li>
           <li data-f="sweep"><b>Sweep sizes</b> 1440 to 320 pixels, pausing on real device sizes.</li>
+          <li><b>Mock API calls</b> Empty lists, server errors, dropped connections and slow answers, without touching your code. <a href="#mock">How it works</a></li>
         </ul>
       </article>
       <article class="grp" data-reveal style="--c:var(--vi);--d:180ms">
@@ -878,7 +898,7 @@ touch on phone and tablet
     </div>
 
     <details class="ref" id="tools">
-      <summary><span class="lbl">For the curious</span> All 23 MCP browser tools your agent gets</summary>
+      <summary><span class="lbl">For the curious</span> All 24 MCP browser tools your agent gets</summary>
       <p class="refp">Registered over MCP, so every Claude Code session and Codex chat gets them, all acting on the tab you're watching. Try asking: <q>open localhost:3000 and tell me what's broken</q></p>
       <ul class="tools" id="toollist">
         <li data-g="nav"><i></i><code>browser_navigate browser_tabs</code><span>Go to a URL, back, forward, reload; list, open, switch and close tabs</span></li>
@@ -886,13 +906,53 @@ touch on phone and tablet
         <li data-g="read"><i></i><code>browser_screenshot</code><span>Screenshot of the page, an element, or all device sizes at once</span></li>
         <li data-g="act"><i></i><code>browser_click browser_type browser_press browser_hover browser_scroll browser_select browser_upload</code><span>Interact like a user</span></li>
         <li data-g="js"><i></i><code>browser_wait browser_evaluate</code><span>Wait for text, a selector or a condition; run JavaScript in the page</span></li>
-        <li data-g="dbg"><i></i><code>browser_console browser_network</code><span>Console messages with source-mapped stacks; requests with headers, bodies and timing</span></li>
+        <li data-g="dbg"><i></i><code>browser_console browser_network browser_mock</code><span>Console messages with source-mapped stacks; requests with headers, bodies and timing; mock an API call's answer to test empty, error and loading states</span></li>
         <li data-g="pick"><i></i><code>browser_picked browser_inspect</code><span>What you picked or marked up; styles, CSS rules, layout, events, HTML and source of a pick</span></li>
         <li data-g="react"><i></i><code>browser_react</code><span>React component, props, hooks and context for an element</span></li>
         <li data-g="ver"><i></i><code>browser_verify</code><span>Check a code change after hot reload: element diff, before and after, new errors</span></li>
         <li data-g="sys"><i></i><code>browser_viewport browser_downloads browser_status browser_restart</code><span>Device sizes and side by side; downloads; engine health and restart</span></li>
       </ul>
     </details>
+  </div>
+</section>
+
+<!-- MOCK -->
+<section class="sec" id="mock" style="border-top:1px solid var(--line)" aria-labelledby="mock-h">
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <span class="lbl">Request mocking · <code>browser_mock</code></span>
+        <h2 id="mock-h" class="split">Every state of the page. No backend changes.</h2>
+      </div>
+      <p data-reveal>Empty lists, server errors, dropped connections and slow answers are the screens nobody checks, because getting your API to produce them means editing code you then have to undo. Your agent changes what an API call gets back, right in the shared browser, looks at the page, fixes it and clears the mock.</p>
+    </div>
+    <div class="grid">
+      <article data-reveal style="--c:var(--bl)"><div class="gi"><svg class="ic"><use href="#i-empty"/></svg></div><h3>Empty</h3><p>The first-run screen: helpful copy and a next step, not a blank box.</p><code class="call">browser_mock({ url: "/api/cart", body: [] })</code></article>
+      <article data-reveal style="--c:var(--or);--d:60ms"><div class="gi"><svg class="ic"><use href="#i-err"/></svg></div><h3>Server error</h3><p>A clear message and a retry button, nothing half-rendered.</p><code class="call">browser_mock({ url: "/api/cart", status: 500 })</code></article>
+      <article data-reveal style="--c:var(--vi);--d:120ms"><div class="gi"><svg class="ic"><use href="#i-off"/></svg></div><h3>Offline</h3><p>The request fails with a network error, as if the connection dropped.</p><code class="call">browser_mock({ url: "/api/cart", fail: true })</code></article>
+      <article data-reveal style="--c:var(--gr);--d:180ms"><div class="gi"><svg class="ic"><use href="#i-slow"/></svg></div><h3>Slow</h3><p>Loading skeletons, spinners, and buttons that can't be pressed twice.</p><code class="call">browser_mock({ url: "/api/cart", delayMs: 3000 })</code></article>
+    </div>
+    <div class="mockfacts">
+      <div data-reveal>
+        <h3>Ask for it in plain words</h3>
+        <ol>
+          <li><span><q>Show me the cart when /api/cart is empty, then when it fails, and fix both.</q></span></li>
+          <li><span>Your agent reads a real response with <code>browser_network</code> when it needs an edited copy: one item, a very long name, a missing field.</span></li>
+          <li><span>It mocks the call, reloads, looks at the page and fixes the component.</span></li>
+          <li><span>It checks the fix with <code>browser_verify</code> and clears the mock. Your code never had to change.</span></li>
+        </ol>
+      </div>
+      <div data-reveal style="--d:100ms">
+        <h3>What to know</h3>
+        <ul>
+          <li><b>You can see it.</b> An amber <span class="badgedemo"><svg class="ic"><use href="#i-mock"/></svg>2</span> badge sits in the toolbar while any call is mocked. Click it to see each mock and how many requests it caught, and remove one or all. Your agent is told.</li>
+          <li><b>Nothing to clean up.</b> Mocks end with the chat that set them and exist only in Sidepick's browser.</li>
+          <li><b>No false alarms.</b> Mocked requests are marked in the network log, console errors and <code>browser_verify</code>, so your agent doesn't chase its own 500.</li>
+          <li><b>Any API.</b> Match by URL text or a regex, optionally one method; <code>times</code> limits a mock to the next few requests. Cross-origin APIs work, even one that isn't running yet.</li>
+          <li><b>Limits.</b> Only requests the browser makes (fetch and XHR). Data fetched on the server while rendering (SSR, server components), WebSockets and server-sent events are not mocked.</li>
+        </ul>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -1062,6 +1122,7 @@ shows whether the element now matches.</span></pre>
       <details><summary>Does Sidepick send my browsing data anywhere?</summary><p>Sidepick itself sends nothing to a server of its own: there is no account, telemetry or analytics, and the code is open for you to check. The engine runs on your machine and only listens on 127.0.0.1, with a random token. Its only download is a one-time Chromium build from Google's Chrome for Testing. Chrome itself may contact Google services, as any Chrome does.</p><p>What your agent reads through the <code>browser_*</code> tools, such as page text, screenshots, console output and network responses, becomes part of your Claude Code or Codex conversation, and so goes to Anthropic or OpenAI like the rest of that conversation. A pick card you send is part of your prompt the same way.</p></details>
       <details><summary>What can my agent do in the browser?</summary><p>Anything you could do in that tab: open pages, click, type, upload files, run JavaScript in the page and read the console and network traffic, including request headers and bodies. Sign-ins in the Sidepick profile persist between sessions. That is what makes it useful for development, and also why it is a <strong>development browser</strong>: use it for your own apps and test accounts, not for banking or personal accounts.</p></details>
       <details><summary>Does it work with Vue, Svelte, Angular or plain HTML?</summary><p>Yes. Picking, inspecting, measuring, Tweak, verify and every browser tool work on any web page. React dev builds get more: component names, props, hooks, context and the source line of a picked element. Vue and Svelte dev builds get the component name. Other stacks get the element's description, its place on the page, and its styles and HTML.</p></details>
+      <details><summary>Can my agent test empty, error and loading states?</summary><p>Yes. With <code>browser_mock</code> your agent makes an API call return an empty list, a server error, a network failure or a slow answer, sees how the page handles it and fixes it, without editing your app or backend. An amber badge in the toolbar shows while any call is mocked, and mocks end with the chat that set them. Only requests the browser makes are mocked, not data your server fetches while rendering. <a href="#mock">More</a></p></details>
       <details><summary>Which platforms are supported?</summary><p>macOS and Windows, both tested on every change. Linux should work but is untested.</p></details>
     </div>
   </div>
