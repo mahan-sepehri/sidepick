@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sidepick: a shared browser for Claude Code and Codex in VS Code and Cursor</title>
-<meta name="description" content="Sidepick is a free, open source VS Code and Cursor extension that opens a live Chrome window next to your editor, shared with Claude Code or Codex. Point at an element and your agent gets its component and source line, then verifies its fix after hot reload.">
+<title>Sidepick — Shared Browser for Claude Code &amp; Codex</title>
+<meta name="description" content="Sidepick is a free, open-source browser for Claude Code and Codex in VS Code and Cursor. Pick UI elements, tweak styles and verify frontend changes.">
 <link rel="canonical" href="https://mahan-sepehri.github.io/sidepick/">
 <meta name="google-site-verification" content="NpnSwEePfnM0SdqjJPVGvB3KQiyE-YOcxpdvwgwCspA" />
 <meta name="robots" content="index, follow, max-image-preview:large">
@@ -17,17 +17,17 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Sidepick">
 <meta property="og:locale" content="en_US">
-<meta property="og:title" content="Sidepick: point at it, don't describe it">
-<meta property="og:description" content="A live Chrome window next to VS Code and Cursor that you and Claude Code or Codex both see and drive. Pick elements into the prompt, tweak the page by hand, verify changes after hot reload.">
+<meta property="og:title" content="Sidepick — Shared Browser for Claude Code &amp; Codex">
+<meta property="og:description" content="A real Chrome window beside VS Code and Cursor that you and your coding agent share. Point at an element, tweak it by hand, and let the agent change and verify your frontend.">
 <meta property="og:url" content="https://mahan-sepehri.github.io/sidepick/">
-<meta property="og:image" content="https://mahan-sepehri.github.io/sidepick/images/hero.jpg">
-<meta property="og:image:width" content="2400">
-<meta property="og:image:height" content="1350">
-<meta property="og:image:alt" content="Claude Code in the editor on the left, the shared Sidepick Chrome window on the right with an element picked">
+<meta property="og:image" content="https://mahan-sepehri.github.io/sidepick/images/social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Sidepick: point at it, don't describe it. A shared browser for Claude Code and Codex in VS Code and Cursor.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Sidepick: point at it, don't describe it">
-<meta name="twitter:description" content="A shared browser for Claude Code and Codex, next to VS Code and Cursor.">
-<meta name="twitter:image" content="https://mahan-sepehri.github.io/sidepick/images/hero.jpg">
+<meta name="twitter:title" content="Sidepick — Shared Browser for Claude Code &amp; Codex">
+<meta name="twitter:description" content="Point at an element, tweak it by hand, and let Claude Code or Codex change and verify your frontend, in a browser you both share.">
+<meta name="twitter:image" content="https://mahan-sepehri.github.io/sidepick/images/social.png">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -44,17 +44,17 @@
       "applicationCategory": "DeveloperApplication",
       "applicationSubCategory": "VS Code extension",
       "operatingSystem": "macOS, Windows",
-      "description": "A shared browser for Claude Code and Codex: a live Chrome window next to VS Code and Cursor that you and your coding agent both see and drive. Pick elements into the prompt with their component and source line, verify changes after hot reload, tweak the page by hand and send the changes to the agent, measure spacing and test every screen size.",
+      "description": "A shared browser for Claude Code and Codex: a real Chrome window next to VS Code and Cursor that you and your coding agent both see and drive. Pick elements into the prompt, tweak the page by hand and send the changes to the agent, verify changes after hot reload, measure spacing and test every screen size. React dev builds add component names, props, hooks and source lines.",
       "featureList": [
-        "Pick an element to send its component and source line to Claude Code or Codex",
+        "Pick an element to send its context to Claude Code or Codex",
         "Tweak: VisBug-style visual editing of text, font size, weight, colours, spacing, border, radius and element order, sent to the coding agent",
         "Verify a code change after hot reload",
         "Side-by-side phone, tablet and desktop views and a screen size sweep",
         "Measure sizes and distances",
         "Mark up the page and send an annotated screenshot",
         "Fill forms with valid test data",
-        "React component, props, hooks and source lines",
-        "23 MCP browser tools"
+        "React component inspection: component names, props, hooks and source lines in React dev builds",
+        "MCP browser tools for navigation, interaction, console, network and screenshots"
       ],
       "url": "https://mahan-sepehri.github.io/sidepick/",
       "image": "https://mahan-sepehri.github.io/sidepick/images/hero.jpg",
@@ -82,13 +82,78 @@
     {
       "@type": "FAQPage",
       "mainEntity": [
-        { "@type": "Question", "name": "How is Sidepick different from Playwright MCP or Cursor's browser?", "acceptedAnswer": { "@type": "Answer", "text": "Playwright-style MCP servers drive a browser you usually don't watch, and you can't point at things. Sidepick is one tab that you and your agent share: you see every action live, you can take over at any moment, and picking an element hands the agent the component and source line directly. It also adds verify after hot reload, a React inspector, network bodies and side-by-side devices." } },
-        { "@type": "Question", "name": "Is Sidepick a VisBug alternative for VS Code and Cursor?", "acceptedAnswer": { "@type": "Answer", "text": "For developers who work with a coding agent, yes. Sidepick's Tweak tool is inspired by VisBug: you edit text, type, colours, spacing and the order of elements on the live page. Tweak offers only the values your project's CSS already has, keeps unsent edits across reloads, and sends the changes to Claude Code or Codex with class names, tokens and source lines, so they end up in your code. Sidepick is a separate project and is not affiliated with VisBug or Google." } },
-        { "@type": "Question", "name": "Does Tweak only work with Tailwind?", "acceptedAnswer": { "@type": "Answer", "text": "No. Tweak reads the values from the page's own CSS, so Tailwind, Bootstrap, plain CSS with custom properties, CSS modules and CSS-in-JS all work. Class names that a build tool generated are never suggested to your agent." } },
-        { "@type": "Question", "name": "Does Sidepick work with the Claude Code CLI in a terminal?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. The MCP tools work in any Claude Code session that has the server registered. Picks go straight into the prompt of the Claude Code VS Code extension; from the CLI, ask Claude to call browser_picked, or copy picks to the clipboard." } },
-        { "@type": "Question", "name": "Does Sidepick work with Codex?", "acceptedAnswer": { "@type": "Answer", "text": "Yes, with OpenAI's Codex extension for VS Code and Cursor. Register with \"Sidepick: Register MCP Server with Codex\" and choose Codex in the toolbar's agent menu. The Codex CLI gets the same tools." } },
-        { "@type": "Question", "name": "Is anything sent anywhere?", "acceptedAnswer": { "@type": "Answer", "text": "No. Everything runs locally: the engine listens on 127.0.0.1 with a token, and pages only go where you or your agent navigate. The only download is a one-time Chromium build from Google's Chrome for Testing storage." } },
-        { "@type": "Question", "name": "Which platforms does Sidepick support?", "acceptedAnswer": { "@type": "Answer", "text": "macOS and Windows, both tested on every change. Linux should work but is untested." } }
+         {
+          "@type": "Question",
+          "name": "How is Sidepick different from Playwright MCP or Cursor's browser?",
+          "acceptedAnswer": {
+           "@type": "Answer",
+           "text": "Playwright-style MCP servers drive a browser you usually don't watch, and you can't point at things. Sidepick is one tab that you and your agent share: you see every action live, you can take over at any moment, and picking an element hands the agent its context, including the React component and source line in a React dev build. It also adds verify after hot reload, a React inspector, network bodies and side-by-side devices."
+          }
+         },
+         {
+          "@type": "Question",
+          "name": "Is Sidepick a VisBug alternative for VS Code and Cursor?",
+          "acceptedAnswer": {
+           "@type": "Answer",
+           "text": "For developers who work with a coding agent, yes. Sidepick's Tweak tool is inspired by VisBug: you edit text, type, colours, spacing and the order of elements on the live page. The difference is what happens next. Tweak offers only the values your project's CSS already has, keeps unsent edits across reloads, and sends the changes to Claude Code or Codex with class names, tokens and source lines, so they end up in your code. Sidepick is a separate project and is not affiliated with VisBug or Google."
+          }
+         },
+         {
+          "@type": "Question",
+          "name": "Does Tweak only work with Tailwind?",
+          "acceptedAnswer": {
+           "@type": "Answer",
+           "text": "No. Tweak reads the values from the page's own CSS, so Tailwind, Bootstrap, plain CSS with custom properties, CSS modules and CSS-in-JS all work. Class names that a build tool generated are never suggested to your agent."
+          }
+         },
+         {
+          "@type": "Question",
+          "name": "Does it work with the Claude Code CLI in a terminal?",
+          "acceptedAnswer": {
+           "@type": "Answer",
+           "text": "Yes. The MCP tools work in any Claude Code session that has the server registered. Picks go straight into the prompt of the Claude Code VS Code extension; from the CLI, ask Claude to call browser_picked, or copy picks to the clipboard."
+          }
+         },
+         {
+          "@type": "Question",
+          "name": "Does it work with Codex?",
+          "acceptedAnswer": {
+           "@type": "Answer",
+           "text": "Yes, with OpenAI's Codex extension for VS Code and Cursor. Register with “Sidepick: Register MCP Server with Codex” and choose Codex in the toolbar's agent menu. The Codex CLI gets the same tools."
+          }
+         },
+         {
+          "@type": "Question",
+          "name": "Does Sidepick send my browsing data anywhere?",
+          "acceptedAnswer": {
+           "@type": "Answer",
+           "text": "Sidepick itself sends nothing to a server of its own: there is no account, telemetry or analytics, and the code is open for you to check. The engine runs on your machine and only listens on 127.0.0.1, with a random token. Its only download is a one-time Chromium build from Google's Chrome for Testing. Chrome itself may contact Google services, as any Chrome does. What your agent reads through the browser_* tools, such as page text, screenshots, console output and network responses, becomes part of your Claude Code or Codex conversation, and so goes to Anthropic or OpenAI like the rest of that conversation. A pick card you send is part of your prompt the same way."
+          }
+         },
+         {
+          "@type": "Question",
+          "name": "What can my agent do in the browser?",
+          "acceptedAnswer": {
+           "@type": "Answer",
+           "text": "Anything you could do in that tab: open pages, click, type, upload files, run JavaScript in the page and read the console and network traffic, including request headers and bodies. Sign-ins in the Sidepick profile persist between sessions. That is what makes it useful for development, and also why it is a development browser: use it for your own apps and test accounts, not for banking or personal accounts."
+          }
+         },
+         {
+          "@type": "Question",
+          "name": "Does it work with Vue, Svelte, Angular or plain HTML?",
+          "acceptedAnswer": {
+           "@type": "Answer",
+           "text": "Yes. Picking, inspecting, measuring, Tweak, verify and every browser tool work on any web page. React dev builds get more: component names, props, hooks, context and the source line of a picked element. Vue and Svelte dev builds get the component name. Other stacks get the element's description, its place on the page, and its styles and HTML."
+          }
+         },
+         {
+          "@type": "Question",
+          "name": "Which platforms are supported?",
+          "acceptedAnswer": {
+           "@type": "Answer",
+           "text": "macOS and Windows, both tested on every change. Linux should work but is untested."
+          }
+         }
       ]
     }
   ]
@@ -98,7 +163,7 @@
 <style>
 :root{
   --bg:#121211; --bg2:#181816; --bg3:#201f1d; --line:#2a2926; --line2:#3a3934;
-  --ink:#f3f0e9; --dim:#a7a397; --mute:#6f6b62;
+  --ink:#f3f0e9; --dim:#a7a397; --mute:#8a857b;
   --or:#ff6b35; --am:#ffc53d; --gr:#9cd34e; --bl:#4f8dff; --tl:#2fd3b8; --vi:#b38bff; --pk:#ff6fae;
   --paper:#c7c2b6; --paper2:#bab4a7; --pink:#1a1916;
   --sans:"Geist",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
@@ -140,6 +205,17 @@ kbd{font-size:.8em;border:1px solid var(--line2);border-bottom-width:2px;border-
 @media (max-width:900px){.nav ul{display:none}.nav .btn{margin-left:auto}}
 
 /* hero */
+.hero h1 .kicker{display:block;font:500 12px/1.5 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--or);margin:0 auto 26px;padding:0 20px}
+.reqs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;list-style:none;margin:24px 0 0;padding:0 20px;position:relative;z-index:2;font:500 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.reqs li::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--or);margin-right:8px;vertical-align:1px}
+.reqs em{font-style:normal;color:var(--mute)}
+.pausemo{position:relative;z-index:3;margin-top:18px;display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px;border:1px solid var(--line2);border-radius:99px;background:none;color:var(--dim);font:500 10.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+.pausemo:hover{color:var(--ink);border-color:var(--mute)}
+.pausemo .ic{width:12px;height:12px}
+html.paused .pausemo{color:var(--or);border-color:var(--or)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:2px solid var(--or);outline-offset:3px;border-radius:4px}
+.blue :focus-visible{outline-color:#191815}
 .hero{position:relative;padding-top:110px;display:flex;flex-direction:column;align-items:center;overflow:hidden}
 .hero::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 50% at 50% 62%,rgba(255,107,53,.09),transparent 70%);pointer-events:none}
 .eyebrow{display:inline-flex;align-items:center;gap:10px;padding:6px 12px 6px 8px;border:1px solid var(--line2);border-radius:99px;font:500 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:0 0 26px}
@@ -148,7 +224,7 @@ kbd{font-size:.8em;border:1px solid var(--line2);border-bottom-width:2px;border-
 .hero h1 .l2{color:var(--mute)}
 .hero .sub{max-width:640px;text-align:center;color:var(--dim);font-size:clamp(16px,1.5vw,19px);margin:26px auto 0;position:relative;z-index:2;padding:0 20px}
 .hero .sub strong{color:var(--ink);font-weight:500}
-.dial{position:relative;width:min(92vh,96vw,1000px);aspect-ratio:1;margin-top:10px;margin-bottom:-60px;z-index:1}
+.dial{position:relative;width:min(92vh,96vw,1000px);aspect-ratio:1;margin-top:10px;margin-bottom:-60px;z-index:1;pointer-events:none}
 .readout{position:absolute;left:50%;top:74%;transform:translateX(-50%);text-align:center;width:min(380px,70%);pointer-events:none}
 .readout .t{font:500 13px/1.2 var(--mono);letter-spacing:.08em;color:var(--ink)}
 .readout .d{font-size:13px;color:var(--dim);margin-top:6px;min-height:2.6em}
@@ -170,6 +246,8 @@ kbd{font-size:.8em;border:1px solid var(--line2);border-bottom-width:2px;border-
 
 .travel{position:fixed;left:0;top:0;width:10px;height:10px;z-index:0;pointer-events:none;will-change:transform}
 .travel svg{display:block;width:100%;height:100%;overflow:visible}
+.travel .hit{pointer-events:none}
+.travel.live .hit{pointer-events:visibleStroke}
 .stage-ui{position:absolute;inset:0;transform-origin:50% 50%}
 @media (max-width:760px){.lbl6{display:none}}
 
@@ -206,11 +284,11 @@ html.js [data-reveal].in{opacity:1;transform:none}
 .progress{position:absolute;left:max(32px,calc((100vw - 1320px)/2 + 32px));bottom:34px;display:flex;gap:6px;z-index:3}
 .progress b{width:34px;height:3px;border-radius:2px;background:var(--line2);position:relative;overflow:hidden}
 .progress b i{position:absolute;inset:0;background:var(--c,var(--ink));transform-origin:left;transform:scaleX(0)}
-.scope{position:absolute;right:max(32px,calc((100vw - 1320px)/2 + 32px));bottom:30px;width:360px;border:1px solid var(--line2);background:rgba(24,24,22,.9);backdrop-filter:blur(10px);border-radius:10px;overflow:hidden;z-index:3}
-.scope .hd{display:flex;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line)}
-.scope pre{margin:0;padding:12px 14px;font-size:11.5px;line-height:1.6;color:var(--dim);white-space:pre-wrap;height:132px;position:absolute;inset:0 0 auto;opacity:0;transform:translateY(8px);transition:opacity .4s,transform .5s var(--out)}
+.scope{position:absolute;right:max(32px,calc((100vw - 1320px)/2 + 32px));bottom:30px;width:380px;border:1px solid var(--line2);background:rgba(24,24,22,.9);backdrop-filter:blur(10px);border-radius:10px;overflow:hidden;z-index:3}
+.scope .hd{display:flex;justify-content:space-between;gap:12px;white-space:nowrap;padding:10px 14px;border-bottom:1px solid var(--line)}
+.scope pre{margin:0;padding:12px 14px;font-size:11.5px;line-height:1.6;color:var(--dim);white-space:pre-wrap;height:142px;position:absolute;inset:0 0 auto;opacity:0;transform:translateY(8px);transition:opacity .4s,transform .5s var(--out)}
 .scope pre.on{opacity:1;transform:none}
-.scope .body{position:relative;height:132px}
+.scope .body{position:relative;height:142px}
 .scope .k{color:var(--ink)}.scope .o{color:var(--or)}.scope .g{color:var(--gr)}.scope .r{color:#ff7a6b}.scope .b{color:var(--bl)}.scope .v{color:var(--vi)}.scope .y{color:var(--am)}
 .ticks{height:34px;border-top:1px solid var(--line);position:relative;background:repeating-linear-gradient(90deg,var(--line2) 0 1px,transparent 1px 8px) 14px 50%/calc(100% - 28px) 10px no-repeat}
 .ticks i{position:absolute;top:8px;bottom:8px;width:2px;background:var(--or);left:14px;border-radius:1px;box-shadow:0 0 10px var(--or)}
@@ -329,6 +407,14 @@ table.sheet{width:100%;border-collapse:collapse;font-size:14.5px}
 .sheet tbody th{font:500 11px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#55524a;width:22%}
 .sheet td:last-child{font-weight:500}
 .sheet td:last-child::before{content:"→ ";color:var(--or)}
+@media (max-width:640px){
+  .sheet thead{display:none}
+  .sheet tr{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid rgba(25,24,21,.25);padding:12px 0}
+  .sheet tbody th{grid-column:1/-1;width:auto;padding:0 0 6px;border:0}
+  .sheet td{border:0;padding:0 10px 0 0;font-size:14px}
+  .sheet td:first-of-type::before{content:"VisBug";display:block;font:500 10px/1.6 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:#4a4740}
+  .sheet td:last-child::before{content:"Sidepick Tweak";display:block;font:500 10px/1.6 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--or)}
+}
 @media (max-width:980px){.bp,.vs{grid-template-columns:1fr}.specs{grid-template-columns:1fr}.specs article{border-right:0!important;padding-left:0!important}}
 
 /* registry */
@@ -362,6 +448,40 @@ html.js .in .segbar i{transform:none}
 .bigbar .tbar span:hover,.bigbar .tbar span.hi{background:var(--or);color:#111}
 .bigbar .tbar .ic{width:24px;height:24px}
 .bigbar .tbar .sep{width:1px;background:#33322e;margin:8px 4px;height:auto}
+.groups{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.grp{background:var(--bg);padding:28px 24px 30px}
+.grp h3{margin:10px 0 18px;font-size:21px;font-weight:600;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
+.grp h3::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--c)}
+.grp ul{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.grp li{font-size:14.5px;color:var(--dim);line-height:1.5}
+.grp li b{display:block;color:var(--ink);font-weight:500;margin-bottom:2px}
+.grp li code{font-size:13px}
+.grp a{color:var(--ink)}
+@media (max-width:1100px){.groups{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){.groups{grid-template-columns:1fr}}
+details.ref{margin-top:28px;border:1px solid var(--line2);border-radius:14px;background:var(--bg2)}
+details.ref>summary,details.vsd>summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:20px 24px;font-size:17px;font-weight:500}
+details.ref>summary::-webkit-details-marker,details.vsd>summary::-webkit-details-marker{display:none}
+details.ref>summary::after,details.vsd>summary::after{content:"+";margin-left:auto;font:400 22px/1 var(--mono);color:var(--mute);transition:transform .3s}
+details[open].ref>summary::after,details[open].vsd>summary::after{transform:rotate(45deg)}
+.refp{margin:0;padding:0 24px 16px;color:var(--dim)}
+details.ref .tools{margin:0 24px 20px}
+.flow{list-style:none;margin:0;padding:0;display:grid;gap:10px;counter-reset:f;align-self:end}
+.flow li{counter-increment:f;display:flex;gap:14px;align-items:baseline;font-size:17px;color:#26241f;border-bottom:1px solid rgba(25,24,21,.2);padding-bottom:10px}
+.flow li::before{content:"0" counter(f);font:500 11px/1 var(--mono);letter-spacing:.1em;color:#4a4740}
+details.vsd{margin-top:80px;border-top:1.5px solid #191815;border-bottom:1px solid rgba(25,24,21,.25)}
+details.vsd>summary{padding:22px 0;color:#191815}
+details.vsd>summary .lbl{color:#4a4740}
+details.vsd .vs{margin:0 0 34px}
+.notice{margin-top:22px;display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start;border:1px solid rgba(255,197,61,.35);background:rgba(255,197,61,.06);border-radius:12px;padding:16px 18px;color:var(--dim);font-size:14.5px}
+.notice b{color:var(--am);font:500 11px/1.6 var(--mono);letter-spacing:.12em;text-transform:uppercase}
+.notice strong{color:var(--ink);font-weight:500}
+.notice a{color:var(--ink)}
+.reqgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 28px;list-style:none;padding:0}
+.reqgrid li{background:var(--bg);padding:16px 18px;font-size:14.5px;color:var(--dim)}
+.reqgrid li b{display:block;font:500 11px/1.4 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
+.reqgrid li span{color:var(--ink)}
+@media (max-width:900px){.reqgrid{grid-template-columns:1fr 1fr}}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .grid article{background:var(--bg);padding:28px 26px 32px;position:relative;transition:background .3s}
 .grid article:hover{background:var(--bg2)}
@@ -461,12 +581,11 @@ footer{border-top:1px solid var(--line);padding:60px 0 40px}
     <nav aria-label="Primary">
       <ul>
         <li><a href="#workflow">Workflow</a></li>
-        <li><a href="#toolbar">Toolbar</a></li>
+        <li><a href="#toolbar">Features</a></li>
         <li><a href="#tweak">Tweak</a></li>
-        <li><a href="#tools">Agent tools</a></li>
         <li><a href="#install">Install</a></li>
         <li><a href="#faq">FAQ</a></li>
-        <li><a href="https://github.com/mahan-sepehri/sidepick">GitHub</a></li>
+        <li><a href="https://github.com/mahan-sepehri/sidepick" data-track="github_click">GitHub</a></li>
       </ul>
     </nav>
     <a class="btn pri" href="#install">Install <span class="ar">→</span></a>
@@ -477,25 +596,27 @@ footer{border-top:1px solid var(--line);padding:60px 0 40px}
 
 <!-- HERO -->
 <section class="hero" id="top" aria-labelledby="h1">
-  <p class="eyebrow"><b>New</b> Tweak: change the page by hand, your agent writes the code</p>
-  <h1 id="h1" class="split">Point at it.<br><span class="l2">Don't describe it.</span></h1>
-  <p class="sub">Sidepick is a <strong>shared browser for Claude Code and Codex</strong>: a real Chrome window next to VS Code or Cursor that you and your agent both see and drive. Pick any element and the agent knows which component and which line of code you mean.</p>
+  <h1 id="h1"><span class="kicker">A shared browser for Claude Code and Codex</span><span class="split">Point at it.<br><span class="l2">Don't describe it.</span></span></h1>
+  <p class="sub">Sidepick is a free extension for <strong>VS Code and Cursor</strong> that puts a real, visible Chrome browser beside your editor. You and your coding agent share the same tab: <strong>point</strong> at an element to give the agent its context, <strong>tweak</strong> it by hand, and let the agent change and <strong>verify</strong> your frontend.</p>
 
   <div class="hero-cta">
     <div class="ctas">
-      <a class="btn pri" href="https://marketplace.visualstudio.com/items?itemName=mahan-sepehri.sidepick">Install for VS Code <span class="ar">→</span></a>
-      <a class="btn" href="https://open-vsx.org/extension/mahan-sepehri/sidepick">Install for Cursor</a>
+      <a class="btn pri" href="https://marketplace.visualstudio.com/items?itemName=mahan-sepehri.sidepick" data-track="install_vscode_click">Install for VS Code <span class="ar">→</span></a>
+      <a class="btn" href="https://open-vsx.org/extension/mahan-sepehri/sidepick" data-track="install_cursor_click">Install for Cursor</a>
+      <a class="btn" href="https://github.com/mahan-sepehri/sidepick" data-track="github_click"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true" style="fill:currentColor;stroke:none"><path d="M8 .2a8 8 0 0 0-2.5 15.6c.4 0 .5-.2.5-.4v-1.4c-2.2.5-2.7-1-2.7-1-.4-.9-.9-1.2-.9-1.2-.7-.5.1-.5.1-.5.8.1 1.2.8 1.2.8.7 1.3 1.9.9 2.4.7 0-.5.3-.9.5-1.1-1.8-.2-3.6-.9-3.6-4 0-.9.3-1.6.8-2.1-.1-.2-.4-1 .1-2.1 0 0 .7-.2 2.2.8a7.6 7.6 0 0 1 4 0c1.5-1 2.2-.8 2.2-.8.4 1.1.2 1.9.1 2.1.5.6.8 1.3.8 2.1 0 3.1-1.9 3.8-3.6 4 .3.3.6.8.6 1.5v2.2c0 .2.1.5.6.4A8 8 0 0 0 8 .2Z"/></svg> GitHub</a>
     </div>
-    <div class="cmd"><code><span>$</span> code --install-extension mahan-sepehri.sidepick</code><button class="copy" data-copy="code --install-extension mahan-sepehri.sidepick">Copy</button></div>
   </div>
-  <p class="works"><span class="lbl">Works with</span> <span>Claude Code</span> <span>Codex</span> <span>VS Code</span> <span>Cursor</span></p>
+  <ul class="reqs" aria-label="Requirements">
+    <li>VS Code or Cursor</li><li>Claude Code <em>or</em> Codex</li><li>Node.js 18+</li><li>macOS · Windows</li><li>Free · MIT</li>
+  </ul>
+  <button class="pausemo" id="pausemo" type="button" aria-pressed="false"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3.5v9M10.5 3.5v9" stroke-width="2"/></svg><span>Pause animation</span></button>
 
   <div class="dial" id="dial" aria-hidden="true"></div>
 </section>
 
 <div class="travel" id="travel" aria-hidden="true">
   <svg viewBox="-500 -500 1000 1000" id="tsvg"></svg>
-  <div class="readout"><div class="t" id="ro-t">01 · THE PROBLEM</div><div class="d" id="ro-d">Describing a button takes a paragraph.</div></div>
+  <div class="readout"><div class="t" id="ro-t">01 · POINT</div><div class="d" id="ro-d">Select an element in the live page. Its context goes to your agent.</div></div>
 </div>
 
 <!-- WORKFLOW -->
@@ -539,6 +660,7 @@ footer{border-top:1px solid var(--line);padding:60px 0 40px}
         <div class="reticle" id="ret"><i></i><i></i><i></i><i></i></div>
         <div class="tag" id="tag">option “Kanban” · 140×72</div>
         <svg class="vdial" id="vd" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="#121211" stroke="#2c2b28" stroke-width="4"/><circle id="vdc" cx="32" cy="32" r="28" fill="none" stroke="#9cd34e" stroke-width="4" stroke-linecap="round" transform="rotate(-90 32 32)" stroke-dasharray="176" stroke-dashoffset="176"/><path id="vdk" d="M22 33l7 7 13-15" fill="none" stroke="#9cd34e" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="32" stroke-dashoffset="32"/></svg>
+        <svg class="vdial" id="vd2" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="#121211" stroke="#2c2b28" stroke-width="4"/><circle id="vdc2" cx="32" cy="32" r="28" fill="none" stroke="#9cd34e" stroke-width="4" stroke-linecap="round" transform="rotate(-90 32 32)" stroke-dasharray="176" stroke-dashoffset="176"/><path id="vdk2" d="M22 33l7 7 13-15" fill="none" stroke="#9cd34e" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="32" stroke-dashoffset="32"/></svg>
         <div class="mbox" id="mbA"></div><div class="mbox b2" id="mbH"></div>
         <div class="kshift" id="ksh"><b>⇧ Shift</b> alignment guides</div>
         <div class="okchk" id="ok1">tops line up ✓</div>
@@ -562,7 +684,7 @@ footer{border-top:1px solid var(--line);padding:60px 0 40px}
     <div class="progress" id="prog"></div>
     <div class="mtext" id="mtext" aria-hidden="true"></div>
     <div class="scope" aria-hidden="true">
-      <div class="hd"><span class="lbl" id="sc-l">Claude Code · prompt</span><span class="lbl" id="sc-n">01/06</span></div>
+      <div class="hd"><span class="lbl" id="sc-l">Agent · prompt</span><span class="lbl"><span id="sc-n">01/06</span> · illustration</span></div>
       <div class="body">
 <pre class="on"><span class="k">you:</span> the second card under Template…
 no, the middle one, not the templates
@@ -570,15 +692,23 @@ page. make it pop?
 
 <span class="r">✳ 3 matching components. Guessing…</span></pre>
 <pre><span class="y">[Picked in the browser — pick 3]</span>
-option “Kanban”, selected
-In: form › Template, 2 of 3
-<span class="k">&lt;TemplateCard&gt;</span> · <span class="o">Templates.tsx:41</span>
-<span class="k">you:</span> make this stand out more</pre>
-<pre><span class="k">Editing Templates.tsx:41</span>
-<span class="r">- border: 1px solid #ddd;</span>
+option “Kanban” · <span class="k">&lt;TemplateCard&gt;</span> · <span class="o">Templates.tsx:41</span>
+<span class="k">you:</span> make this stand out more
+<span class="k">✳ Editing Templates.tsx:41</span>
 <span class="g">+ border: 2px solid var(--brand);</span>
-<span class="g">+ &lt;Badge&gt;Recommended&lt;/Badge&gt;</span>
-<span class="g">✓ browser_verify({ pick: 3 })</span> no new errors</pre>
+<span class="g">+ &lt;Badge&gt;Recommended&lt;/Badge&gt;</span></pre>
+<pre><span class="v">[Tweaked in the browser — Sidepick]</span>
+button “Create project” · <span class="o">NewProject.tsx:72</span>
+text: “Create project” → <span class="k">“Start building”</span>
+font-size: 14px → 16px <span class="k">(.text-base)</span>
+background: #16140f → #ff6b35 <span class="k">(--brand)</span>
+<span class="k">✳ Done in NewProject.tsx:72</span></pre>
+<pre><span class="g">✓ browser_verify({ pick: 3 })</span>
+  hot reload reached the page
+  card: border 2px, badge renders
+<span class="g">✓ browser_verify({ pick: 4 })</span> matches
+  text, size and fill as tweaked
+  console: no new errors</pre>
 <pre><span class="b">sweep</span> 1440 → 1024 → 768 → <span class="k">390</span>
 pausing on real device sizes
 <span class="b">side by side</span> 390 · 768 · 1440
@@ -589,12 +719,6 @@ touch on phone and tablet
 <span class="b">⇧ shift</span>    edges of “Kanban” run
            across the page as guides
            tops and bottoms line up <span class="g">✓</span></pre>
-<pre><span class="v">[Tweaked in the browser — Sidepick]</span>
-button “Create project” · <span class="o">NewProject.tsx:72</span>
-text: “Create project” → <span class="k">“Start building”</span>
-font-size: 14px → 16px <span class="k">(.text-base)</span>
-background: #16140f → #ff6b35 <span class="k">(--brand)</span>
-<span class="g">✓ verify({ pick: 4 }) matches</span></pre>
       </div>
       <div class="ticks"><i id="tk"></i></div>
     </div>
@@ -603,44 +727,44 @@ background: #16140f → #ff6b35 <span class="k">(--brand)</span>
   <div class="steps">
     <article class="step" style="--c:var(--or)">
       <div class="txt">
-        <div class="num">01 <i></i> The problem</div>
+        <div class="num">00 <i></i> The problem</div>
         <h2>Describing a button takes a paragraph.</h2>
         <p>“The second card under Template, the middle one, not the one on the templates page…” Your coding agent can't see the page, so it guesses, searches the codebase, and sometimes edits the wrong file.</p>
       </div>
     </article>
     <article class="step" style="--c:var(--am)">
       <div class="txt">
-        <div class="num">02 <i></i> Point</div>
-        <h2>So point at it instead.</h2>
-        <p>Click Pick <span class="tb"><svg class="ic" aria-hidden="true"><use href="#i-pick"/></svg></span> on the toolbar, then click the element. A short pick card lands in your Claude Code or Codex prompt: what it is, where it sits, and <strong>the component and source line</strong> that renders it. About 100 tokens. No screenshot, no searching.</p>
-      </div>
-    </article>
-    <article class="step" style="--c:var(--gr)">
-      <div class="txt">
-        <div class="num">03 <i></i> Fix and verify</div>
-        <h2>It edits the right line. Then checks its work.</h2>
-        <p><code>browser_verify</code> waits for your dev server's hot reload, finds the element again and reports what changed in its size, styles and text, with before and after pictures and any new console errors.</p>
-      </div>
-    </article>
-    <article class="step" style="--c:var(--bl)">
-      <div class="txt">
-        <div class="num">04 <i></i> Every screen size</div>
-        <h2>Phone to desktop, in one sweep.</h2>
-        <p>Sweep sizes <span class="tb"><svg class="ic" aria-hidden="true"><use href="#i-sweep"/></svg></span> animates the page from 1440 down to 320 pixels, pausing on real device sizes, to find the breakpoint that breaks. Side by side <span class="tb"><svg class="ic" aria-hidden="true"><use href="#i-multi"/></svg></span> shows phone, tablet and desktop at once, live, with touch.</p>
-      </div>
-    </article>
-    <article class="step" style="--c:var(--tl)">
-      <div class="txt">
-        <div class="num">05 <i></i> Measure</div>
-        <h2>Spacing that tells on itself.</h2>
-        <p>Hold <kbd>⌥</kbd> or click Measure <span class="tb"><svg class="ic" aria-hidden="true"><use href="#i-measure"/></svg></span>. Hover for size, padding and margin. Click one element and hover another to see the distance between them: here, 16 pixels on one side and 24 on the other. Add <kbd>Shift</kbd> and the element's edges run across the page as <strong>alignment guides</strong>, so you see what lines up with it.</p>
+        <div class="num">01 <i></i> Point</div>
+        <h2>Point at it instead.</h2>
+        <p>Click Pick <span class="tb"><svg class="ic" aria-hidden="true"><use href="#i-pick"/></svg></span>, then the element. A short pick card lands in your Claude Code or Codex prompt: what the element is and where it sits on the page. In a <strong>React dev build</strong> it also names the component and the source line that renders it. Your agent edits the right file instead of guessing.</p>
       </div>
     </article>
     <article class="step" style="--c:var(--vi)">
       <div class="txt">
-        <div class="num">06 <i></i> Tweak</div>
-        <h2>Or just change it yourself.</h2>
-        <p>Click Tweak <span class="tb"><svg class="ic" aria-hidden="true"><use href="#i-tweak"/></svg></span>, select an element and choose from the sizes, colours and spacing <strong>your project's CSS already has</strong>. Then send: your agent gets every change as before → after, with the class or token to use, and makes it in the code.</p>
+        <div class="num">02 <i></i> Tweak</div>
+        <h2>Or tweak it yourself.</h2>
+        <p>Click Tweak <span class="tb"><svg class="ic" aria-hidden="true"><use href="#i-tweak"/></svg></span>, select an element and change its text, size, colour or spacing, choosing from the values <strong>your project's CSS already has</strong>. Then send: your agent gets each change as before → after, with the class or token to use, and writes it in your source.</p>
+      </div>
+    </article>
+    <article class="step" style="--c:var(--gr)">
+      <div class="txt">
+        <div class="num">03 <i></i> Verify</div>
+        <h2>Then it checks its own work.</h2>
+        <p><code>browser_verify</code> waits for your dev server's hot reload, finds the picked element again and reports what changed in its size, styles and text, with before and after pictures and any new console errors.</p>
+      </div>
+    </article>
+    <article class="step" style="--c:var(--bl)">
+      <div class="txt">
+        <div class="num">03 <i></i> Verify · every size</div>
+        <h2>Phone to desktop, in one sweep.</h2>
+        <p>Sweep sizes <span class="tb"><svg class="ic" aria-hidden="true"><use href="#i-sweep"/></svg></span> runs the page from 1440 down to 320 pixels, pausing on real device sizes, to find the breakpoint that breaks. Side by side <span class="tb"><svg class="ic" aria-hidden="true"><use href="#i-multi"/></svg></span> shows phone, tablet and desktop at once, with touch.</p>
+      </div>
+    </article>
+    <article class="step" style="--c:var(--tl)">
+      <div class="txt">
+        <div class="num">03 <i></i> Verify · spacing</div>
+        <h2>Spacing that tells on itself.</h2>
+        <p>Hold <kbd>⌥</kbd> or click Measure <span class="tb"><svg class="ic" aria-hidden="true"><use href="#i-measure"/></svg></span>, click one element and hover another to see the distance between them: here, 16 pixels on one side and 24 on the other. Add <kbd>Shift</kbd> and the element's edges run across the page as <strong>alignment guides</strong>.</p>
       </div>
     </article>
   </div>
@@ -651,10 +775,10 @@ background: #16140f → #ff6b35 <span class="k">(--brand)</span>
   <div class="wrap">
     <div class="head">
       <div>
-        <span class="lbl">The toolbar</span>
+        <span class="lbl">Features</span>
         <h2 id="tb-h" class="split">Real Chrome. Built for frontend checks.</h2>
       </div>
-      <p data-reveal>It is real Chrome, in its own window next to your editor, with a toolbar for the checks you do all day. You see every action your agent takes, live, and can take over at any moment. Agents never take your mouse, keyboard or focus.</p>
+      <p data-reveal>A real Chrome window next to your editor, with a toolbar for the checks you do all day. Your agent works in the tab you watch, through MCP browser tools, and never takes your mouse, keyboard or focus.</p>
     </div>
     <div class="bigbar" data-reveal aria-hidden="true">
       <div class="tbar" id="bigbar">
@@ -672,16 +796,62 @@ background: #16140f → #ff6b35 <span class="k">(--brand)</span>
         <span data-f="more"><svg class="ic"><use href="#i-more"/></svg></span>
       </div>
     </div>
-    <div class="grid">
-      <article data-reveal data-f="ann" style="--c:var(--or)"><div class="gi"><svg class="ic" aria-hidden="true"><use href="#i-annotate"/></svg></div><h3>Mark up</h3><p>Draw boxes and arrows on the page, add a note and send. Your agent gets the picture plus the elements under each mark and their source lines.</p></article>
-      <article data-reveal data-f="fill" style="--c:var(--am);--d:60ms"><div class="gi"><svg class="ic" aria-hidden="true"><use href="#i-fill"/></svg></div><h3>Fill this form</h3><p>Realistic test data that passes validation: names, emails, phones, IBANs, test cards, dates. Works with React-controlled inputs.</p></article>
-      <article data-reveal data-f="phone" style="--c:var(--gr);--d:120ms"><div class="gi"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg></div><h3>Open on my phone</h3><p>A QR code of the page with localhost swapped for your LAN address.</p></article>
-      <article data-reveal data-f="err" style="--c:#ff7a6b;--d:180ms"><div class="gi"><svg class="ic" aria-hidden="true"><use href="#i-err"/></svg></div><h3>Errors badge</h3><p>Console errors and failed requests with source-mapped stacks. Click one to send it to your agent.</p></article>
-      <article data-reveal data-f="dev" style="--c:var(--bl)"><div class="gi"><svg class="ic" aria-hidden="true"><use href="#i-devtools"/></svg></div><h3>Real DevTools</h3><p>Chrome DevTools for the shared tab, plus tabs, popups, OAuth, downloads, uploads and logins that persist.</p></article>
-      <article data-reveal data-f="shot" style="--c:var(--tl);--d:60ms"><div class="gi"><svg class="ic" aria-hidden="true"><use href="#i-shot"/></svg></div><h3>Screenshot</h3><p>One click copies the page to the clipboard, ready to paste into your agent's prompt. Also saved in <code>~/.sidepick/screenshots</code>.</p></article>
-      <article data-reveal data-f="more" style="--c:var(--vi);--d:120ms"><div class="gi"><svg class="ic" aria-hidden="true"><use href="#i-agent"/></svg></div><h3>Claude Code or Codex</h3><p>Choose which agent's chat gets your picks. Several chats can use the browser at once, each in its own tab.</p></article>
-      <article data-reveal data-f="pick" style="--c:var(--pk);--d:180ms"><div class="gi"><svg class="ic" aria-hidden="true"><use href="#i-react"/></svg></div><h3>React superpowers</h3><p>Pick an element and get component names, props, hooks, context and source lines, from your dev server's source maps. No plugin.</p></article>
+    <div class="groups">
+      <article class="grp" data-reveal style="--c:var(--bl)">
+        <span class="lbl">01</span><h3>Browser control</h3>
+        <ul>
+          <li data-f="dev"><b>Your own Chrome window</b> Tabs, popups, OAuth and logins that persist between sessions.</li>
+          <li><b>Agent in the same tab</b> It navigates, clicks, types, scrolls and selects while you watch, and you can take over at any moment.</li>
+          <li><b>Downloads and uploads</b> Files the page downloads, and file inputs your agent can fill.</li>
+          <li data-f="phone"><b>Open on my phone</b> A QR code of the page with localhost swapped for your LAN address.</li>
+        </ul>
+      </article>
+      <article class="grp" data-reveal style="--c:var(--am);--d:60ms">
+        <span class="lbl">02</span><h3>Inspection</h3>
+        <ul>
+          <li data-f="pick"><b>Pick and inspect</b> Styles, CSS rules, layout, events and HTML of any element, on any web stack.</li>
+          <li data-f="pick"><b>React component inspection</b> Component names, props, hooks, context and source lines from a React dev build. Vue and Svelte dev builds get component names.</li>
+          <li><b>Console and network</b> Errors with source-mapped stacks, requests with headers, bodies and timing. Click the errors badge to send one to your agent.</li>
+          <li data-f="dev"><b>Real DevTools</b> Chrome DevTools for the shared tab.</li>
+        </ul>
+      </article>
+      <article class="grp" data-reveal style="--c:var(--gr);--d:120ms">
+        <span class="lbl">03</span><h3>Testing and verification</h3>
+        <ul>
+          <li><b><code>browser_verify</code></b> Checks a picked element after hot reload: what changed, before and after, new errors.</li>
+          <li data-f="shot"><b>Screenshots</b> Of the page, an element or every device size. One click copies the page for your prompt.</li>
+          <li data-f="multi"><b>Side by side</b> Phone, tablet and desktop at once, live.</li>
+          <li data-f="sweep"><b>Sweep sizes</b> 1440 to 320 pixels, pausing on real device sizes.</li>
+        </ul>
+      </article>
+      <article class="grp" data-reveal style="--c:var(--vi);--d:180ms">
+        <span class="lbl">04</span><h3>Developer utilities</h3>
+        <ul>
+          <li data-f="tweak"><b>Tweak</b> Visual editing for coding agents. <a href="#tweak">How it works</a></li>
+          <li data-f="measure"><b>Measure</b> Sizes, padding, margins, distances and alignment guides.</li>
+          <li data-f="ann"><b>Mark up</b> Draw on the page, add a note, and send the picture with the elements under each mark.</li>
+          <li data-f="fill"><b>Fill this form</b> Test data that passes validation, React-controlled inputs included.</li>
+          <li data-f="more"><b>Claude Code or Codex</b> Choose which chat gets your picks. Several chats can share the browser, each in its own tab.</li>
+        </ul>
+      </article>
     </div>
+
+    <details class="ref" id="tools">
+      <summary><span class="lbl">For the curious</span> All 23 MCP browser tools your agent gets</summary>
+      <p class="refp">Registered over MCP, so every Claude Code session and Codex chat gets them, all acting on the tab you're watching. Try asking: <q>open localhost:3000 and tell me what's broken</q></p>
+      <ul class="tools" id="toollist">
+        <li data-g="nav"><i></i><code>browser_navigate browser_tabs</code><span>Go to a URL, back, forward, reload; list, open, switch and close tabs</span></li>
+        <li data-g="read"><i></i><code>browser_snapshot</code><span>Accessibility tree of the page with refs to act on (cheap, text only)</span></li>
+        <li data-g="read"><i></i><code>browser_screenshot</code><span>Screenshot of the page, an element, or all device sizes at once</span></li>
+        <li data-g="act"><i></i><code>browser_click browser_type browser_press browser_hover browser_scroll browser_select browser_upload</code><span>Interact like a user</span></li>
+        <li data-g="js"><i></i><code>browser_wait browser_evaluate</code><span>Wait for text, a selector or a condition; run JavaScript in the page</span></li>
+        <li data-g="dbg"><i></i><code>browser_console browser_network</code><span>Console messages with source-mapped stacks; requests with headers, bodies and timing</span></li>
+        <li data-g="pick"><i></i><code>browser_picked browser_inspect</code><span>What you picked or marked up; styles, CSS rules, layout, events, HTML and source of a pick</span></li>
+        <li data-g="react"><i></i><code>browser_react</code><span>React component, props, hooks and context for an element</span></li>
+        <li data-g="ver"><i></i><code>browser_verify</code><span>Check a code change after hot reload: element diff, before and after, new errors</span></li>
+        <li data-g="sys"><i></i><code>browser_viewport browser_downloads browser_status browser_restart</code><span>Device sizes and side by side; downloads; engine health and restart</span></li>
+      </ul>
+    </details>
   </div>
 </section>
 
@@ -690,10 +860,10 @@ background: #16140f → #ff6b35 <span class="k">(--brand)</span>
   <div class="wrap">
     <div class="head">
       <div>
-        <span class="lbl">New · Tweak · visual editing for coding agents</span>
-        <h2 id="tweak-h" class="split">Tweak the page by hand. Your agent writes the code.</h2>
+        <span class="lbl">Tweak · visual editing for coding agents, built into Sidepick</span>
+        <h2 id="tweak-h" class="split">Tweak the page visually. Your agent writes the code.</h2>
       </div>
-      <p data-reveal>Visual editing on the live page, inspired by VisBug and rebuilt for coding agents. Change text, type, colours, spacing and the order of elements right in the browser, then send the list of changes to Claude Code or Codex, which makes them in your source.</p>
+      <ol class="flow" data-reveal><li>Select an element</li><li>Change it on the page</li><li>Preview, undo, redo</li><li>Send to your agent</li><li>It writes the code and verifies</li></ol>
     </div>
 
     <div class="bp">
@@ -755,17 +925,15 @@ shows whether the element now matches.</span></pre>
       <article data-reveal style="--d:160ms"><div class="n">T.06</div><h3>Safe to try</h3><p>Hover a value to preview it, click to keep it. Undo, redo, flip Before / After, change several elements at once. Unsent changes survive a reload.</p></article>
     </div>
 
-    <div class="vs">
-      <div>
-        <span class="lbl" style="display:block;margin-bottom:22px">Credit where it's due</span>
-        <h2 class="big split">Inspired by VisBug. Built for coding agents.</h2>
-        <p data-reveal>VisBug is the open source design debugging tool from Google Chrome Labs, created by Adam Argyle. It showed how good it feels to edit a web page directly. Tweak takes that idea and owes it a lot.</p>
-        <p data-reveal>What VisBug leaves to you is the trip back to the code. Tweak is built for that step: it records every hand edit and hands your coding agent a precise list to implement.</p>
-        <p data-reveal>VisBug still does things Tweak doesn't, such as its accessibility inspector, hue shift and shadows. If you design in the browser without a coding agent, use VisBug. If you want your hand edits to end up in your codebase, that is what Tweak is for.</p>
-      </div>
-      <div data-reveal style="--d:120ms">
+    <details class="vsd">
+      <summary><span class="lbl">Credit where it's due</span> Inspired by VisBug: how Tweak compares</summary>
+      <div class="vs">
+        <div>
+          <p>VisBug is the open source design debugging tool from Google Chrome Labs, created by Adam Argyle. It showed how good it feels to edit a web page directly, and Tweak owes it a lot. What VisBug leaves to you is the trip back to the code; Tweak records every hand edit and hands your coding agent a precise list to implement.</p>
+          <p>VisBug still does things Tweak doesn't, such as its accessibility inspector, hue shift and shadows. If you design in the browser without a coding agent, use VisBug. Sidepick is not affiliated with VisBug or Google.</p>
+        </div>
         <table class="sheet">
-          <caption class="lbl" style="text-align:left;padding-bottom:14px">VisBug and Sidepick Tweak, compared</caption>
+          <caption class="sr">VisBug and Sidepick Tweak, compared</caption>
           <thead><tr><th scope="col"></th><th scope="col">VisBug</th><th scope="col">Sidepick Tweak</th></tr></thead>
           <tbody>
             <tr><th scope="row">Made for</th><td>Designers editing a page in the browser</td><td>Developers working with Claude Code or Codex in VS Code and Cursor</td></tr>
@@ -777,7 +945,7 @@ shows whether the element now matches.</span></pre>
           </tbody>
         </table>
       </div>
-    </div>
+    </details>
   </div>
 </section>
 
@@ -786,51 +954,18 @@ shows whether the element now matches.</span></pre>
   <div class="wrap">
     <div class="head">
       <div>
-        <span class="lbl">Not a mock-up</span>
+        <span class="lbl">Real screenshots</span>
         <h2 id="real-h" class="split">The real thing.</h2>
       </div>
-      <p data-reveal>Claude Code on the left, the shared Chrome window on the right, an element picked and its source line already in the prompt.</p>
+      <p data-reveal>Real screenshots. The animation above is an illustration; this is Claude Code on the left and the shared Chrome window on the right, with an element picked in a React app and its source line already in the prompt.</p>
     </div>
     <figure class="shot" data-reveal style="margin:0">
-      <img src="images/hero.jpg" width="2400" height="1350" loading="lazy" decoding="async" alt="Claude Code in VS Code on the left with a Sidepick pick card in the prompt; the shared Chrome window on the right with a plan card picked and the Sidepick toolbar at the bottom">
+      <picture><source srcset="images/hero.webp" type="image/webp"><img src="images/hero.jpg" width="2400" height="1350" loading="lazy" decoding="async" alt="Claude Code in VS Code on the left with a Sidepick pick card in the prompt; the shared Chrome window on the right with a plan card picked and the Sidepick toolbar at the bottom"></picture>
       <figcaption><span>Claude Code + Sidepick, picking a plan card on a signup page</span><span class="lbl">Screenshot</span></figcaption>
     </figure>
     <div class="two">
-      <figure class="shot" data-reveal style="margin:0"><img src="images/side-by-side.jpg" width="3200" height="1520" loading="lazy" decoding="async" alt="Sidepick side by side view: the same page at phone, tablet and desktop sizes"><figcaption><span>Side by side: phone, tablet, desktop</span></figcaption></figure>
+      <figure class="shot" data-reveal style="margin:0"><picture><source srcset="images/side-by-side.webp" type="image/webp"><img src="images/side-by-side.jpg" width="3200" height="1520" loading="lazy" decoding="async" alt="Sidepick side by side view: the same page at phone, tablet and desktop sizes"></picture><figcaption><span>Side by side: phone, tablet, desktop</span></figcaption></figure>
       <figure class="shot" data-reveal style="margin:0;--d:100ms"><img src="images/toolbar.gif" width="1000" height="625" loading="lazy" decoding="async" alt="Sidepick toolbar demo: measuring, filling a form, and a QR code to open the page on a phone"><figcaption><span>Measure, fill a form, open on your phone</span></figcaption></figure>
-    </div>
-  </div>
-</section>
-
-<!-- TOOLS -->
-<section class="sec" id="tools" style="padding-top:40px" aria-labelledby="tools-h">
-  <div class="wrap">
-    <div class="head">
-      <div>
-        <span class="lbl">MCP server</span>
-        <h2 id="tools-h" class="split">23 browser tools for your agent.</h2>
-      </div>
-      <p data-reveal>Registered over MCP, so every Claude Code session and Codex chat gets them, all acting on the tab you're watching. Not a headless browser you can't see.</p>
-    </div>
-    <div class="reg">
-      <aside class="panel" data-reveal id="panel">
-        <div class="top"><span class="lbl">Tools registered</span><b>23</b></div>
-        <div class="segbar" id="segbar"></div>
-        <ul class="legend" id="legend"></ul>
-        <div class="try">Try asking:<q>open localhost:3000 and tell me what's broken</q></div>
-      </aside>
-      <ul class="tools" id="toollist">
-        <li data-g="nav"><i></i><code>browser_navigate browser_tabs</code><span>Go to a URL, back, forward, reload; list, open, switch and close tabs</span></li>
-        <li data-g="read"><i></i><code>browser_snapshot</code><span>Accessibility tree of the page with refs to act on (cheap, text only)</span></li>
-        <li data-g="read"><i></i><code>browser_screenshot</code><span>Screenshot of the page, an element, or all device sizes at once</span></li>
-        <li data-g="act"><i></i><code>browser_click browser_type browser_press browser_hover browser_scroll browser_select browser_upload</code><span>Interact like a user</span></li>
-        <li data-g="js"><i></i><code>browser_wait browser_evaluate</code><span>Wait for text, a selector or a condition; run JavaScript in the page</span></li>
-        <li data-g="dbg"><i></i><code>browser_console browser_network</code><span>Console messages with source-mapped stacks; requests with headers, bodies and timing</span></li>
-        <li data-g="pick"><i></i><code>browser_picked browser_inspect</code><span>What you picked or marked up; styles, CSS rules, layout, events, HTML and source of a pick</span></li>
-        <li data-g="react"><i></i><code>browser_react</code><span>React component, props, hooks and context for an element</span></li>
-        <li data-g="ver"><i></i><code>browser_verify</code><span>Check a code change after hot reload: element diff, before and after, new errors</span></li>
-        <li data-g="sys"><i></i><code>browser_viewport browser_downloads browser_status browser_restart</code><span>Device sizes and side by side; downloads; engine health and restart</span></li>
-      </ul>
     </div>
   </div>
 </section>
@@ -840,18 +975,25 @@ shows whether the element now matches.</span></pre>
   <div class="wrap">
     <div class="head">
       <div>
-        <span class="lbl">Free · MIT · macOS and Windows</span>
+        <span class="lbl">Free · open source · MIT</span>
         <h2 id="inst-h" class="split">Install in a minute.</h2>
       </div>
-      <p data-reveal>You need VS Code 1.90+ or Cursor, the Claude Code or Codex extension, and Node.js 18+. Search <strong>Sidepick</strong> in the Extensions view, or run one line. Store installs update themselves.</p>
+      <p data-reveal>Search <strong>Sidepick</strong> in the Extensions view, or run one line. Store installs update themselves. The first start downloads Chromium once.</p>
     </div>
+    <ul class="reqgrid" aria-label="Requirements">
+      <li><b>Editor</b><span>VS Code 1.90+</span> or <span>Cursor</span></li>
+      <li><b>Agent</b><span>Claude Code</span> or <span>Codex</span>. One is enough.</li>
+      <li><b>Runtime</b><span>Node.js 18+</span></li>
+      <li><b>System</b><span>macOS</span> and <span>Windows</span>. Linux untested.</li>
+      <li><b>Price</b><span>Free</span>, MIT licensed</li>
+    </ul>
     <div class="inst">
       <div class="term" data-reveal>
-        <div class="hd"><h3>VS Code</h3><a href="https://marketplace.visualstudio.com/items?itemName=mahan-sepehri.sidepick">VS Code Marketplace ↗</a></div>
+        <div class="hd"><h3>VS Code</h3><a href="https://marketplace.visualstudio.com/items?itemName=mahan-sepehri.sidepick" data-track="install_vscode_click">VS Code Marketplace ↗</a></div>
         <div class="ln"><pre><span>$ </span>code --install-extension mahan-sepehri.sidepick</pre><button class="copy" data-copy="code --install-extension mahan-sepehri.sidepick">Copy</button></div>
       </div>
       <div class="term" data-reveal style="--d:100ms">
-        <div class="hd"><h3>Cursor, VSCodium, Windsurf</h3><a href="https://open-vsx.org/extension/mahan-sepehri/sidepick">Open VSX ↗</a></div>
+        <div class="hd"><h3>Cursor, VSCodium, Windsurf</h3><a href="https://open-vsx.org/extension/mahan-sepehri/sidepick" data-track="install_cursor_click">Open VSX ↗</a></div>
         <div class="ln"><pre><span>$ </span>cursor --install-extension mahan-sepehri.sidepick</pre><button class="copy" data-copy="cursor --install-extension mahan-sepehri.sidepick">Copy</button></div>
       </div>
     </div>
@@ -860,6 +1002,7 @@ shows whether the element now matches.</span></pre>
       <li data-reveal style="--d:100ms"><strong>Open it.</strong> <kbd>Ctrl</kbd> <kbd>⌘</kbd> <kbd>B</kbd> on macOS, <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>B</kbd> on Windows, or click Browser in the status bar.</li>
       <li data-reveal style="--d:200ms"><strong>Start a new chat.</strong> A new Claude Code session or Codex chat picks up the <code>browser_*</code> tools.</li>
     </ol>
+    <p class="notice"><b>Note</b><span>Sidepick is a <strong>development browser</strong>. Your agent can interact with pages, run JavaScript in them and read their network traffic, and what it reads goes into your agent conversation. Use it for the apps you build and test accounts, not for banking or personal accounts. <a href="#faq">Privacy details</a></span></p>
     <p class="note">Other ways to install (a .vsix file, from source, or letting your agent do it) are in the <a href="https://github.com/mahan-sepehri/sidepick#-install">README</a>.</p>
   </div>
 </section>
@@ -869,12 +1012,14 @@ shows whether the element now matches.</span></pre>
   <div class="wrap faq">
     <h2 id="faq-h" class="big split">Questions.</h2>
     <div>
-      <details open><summary>How is Sidepick different from Playwright MCP or Cursor's browser?</summary><p>Playwright-style MCP servers drive a browser you usually don't watch, and you can't point at things. Sidepick is one tab that you and your agent share: you see every action live, you can take over at any moment, and picking an element hands the agent the component and source line directly. It also adds verify after hot reload, a React inspector, network bodies and side-by-side devices.</p></details>
+      <details open><summary>How is Sidepick different from Playwright MCP or Cursor's browser?</summary><p>Playwright-style MCP servers drive a browser you usually don't watch, and you can't point at things. Sidepick is one tab that you and your agent share: you see every action live, you can take over at any moment, and picking an element hands the agent its context, including the React component and source line in a React dev build. It also adds verify after hot reload, a React inspector, network bodies and side-by-side devices.</p></details>
       <details><summary>Is Sidepick a VisBug alternative for VS Code and Cursor?</summary><p>For developers who work with a coding agent, yes. Sidepick's Tweak tool is inspired by VisBug: you edit text, type, colours, spacing and the order of elements on the live page. The difference is what happens next. Tweak offers only the values your project's CSS already has, keeps unsent edits across reloads, and sends the changes to Claude Code or Codex with class names, tokens and source lines, so they end up in your code. Sidepick is a separate project and is not affiliated with VisBug or Google.</p></details>
       <details><summary>Does Tweak only work with Tailwind?</summary><p>No. Tweak reads the values from the page's own CSS, so Tailwind, Bootstrap, plain CSS with custom properties, CSS modules and CSS-in-JS all work. Class names that a build tool generated are never suggested to your agent.</p></details>
       <details><summary>Does it work with the Claude Code CLI in a terminal?</summary><p>Yes. The MCP tools work in any Claude Code session that has the server registered. Picks go straight into the prompt of the Claude Code VS Code extension; from the CLI, ask Claude to call <code>browser_picked</code>, or copy picks to the clipboard.</p></details>
       <details><summary>Does it work with Codex?</summary><p>Yes, with OpenAI's Codex extension for VS Code and Cursor. Register with “Sidepick: Register MCP Server with Codex” and choose Codex in the toolbar's agent menu. The Codex CLI gets the same tools.</p></details>
-      <details><summary>Is anything sent anywhere?</summary><p>No. Everything runs locally: the engine listens on 127.0.0.1 with a token, and pages only go where you or your agent navigate. The only download is a one-time Chromium build from Google's Chrome for Testing storage.</p></details>
+      <details><summary>Does Sidepick send my browsing data anywhere?</summary><p>Sidepick itself sends nothing to a server of its own: there is no account, telemetry or analytics, and the code is open for you to check. The engine runs on your machine and only listens on 127.0.0.1, with a random token. Its only download is a one-time Chromium build from Google's Chrome for Testing. Chrome itself may contact Google services, as any Chrome does.</p><p>What your agent reads through the <code>browser_*</code> tools, such as page text, screenshots, console output and network responses, becomes part of your Claude Code or Codex conversation, and so goes to Anthropic or OpenAI like the rest of that conversation. A pick card you send is part of your prompt the same way.</p></details>
+      <details><summary>What can my agent do in the browser?</summary><p>Anything you could do in that tab: open pages, click, type, upload files, run JavaScript in the page and read the console and network traffic, including request headers and bodies. Sign-ins in the Sidepick profile persist between sessions. That is what makes it useful for development, and also why it is a <strong>development browser</strong>: use it for your own apps and test accounts, not for banking or personal accounts.</p></details>
+      <details><summary>Does it work with Vue, Svelte, Angular or plain HTML?</summary><p>Yes. Picking, inspecting, measuring, Tweak, verify and every browser tool work on any web page. React dev builds get more: component names, props, hooks, context and the source line of a picked element. Vue and Svelte dev builds get the component name. Other stacks get the element's description, its place on the page, and its styles and HTML.</p></details>
       <details><summary>Which platforms are supported?</summary><p>macOS and Windows, both tested on every change. Linux should work but is untested.</p></details>
     </div>
   </div>
@@ -882,11 +1027,12 @@ shows whether the element now matches.</span></pre>
 
 <section class="final" aria-labelledby="final-h">
   <div class="wrap">
-    <h2 id="final-h" class="split"><span class="f1">Point.</span> <span class="f2">Fix.</span> <span class="f3">Verify.</span></h2>
-    <p data-reveal>One Chrome window, shared by you and your agent. Free and open source, for any web stack, with extras for React.</p>
+    <h2 id="final-h" class="split"><span class="f1">Stop describing your interface.</span> <span class="f3">Start pointing at it.</span></h2>
+    <p data-reveal>Give your coding agent the context it needs to work on the right element, in the browser you both share.</p>
     <div class="ctas" data-reveal>
-      <a class="btn pri" href="https://marketplace.visualstudio.com/items?itemName=mahan-sepehri.sidepick">Install Sidepick <span class="ar">→</span></a>
-      <a class="btn" href="https://github.com/mahan-sepehri/sidepick">Star on GitHub</a>
+      <a class="btn pri" href="https://marketplace.visualstudio.com/items?itemName=mahan-sepehri.sidepick" data-track="install_vscode_click">Install for VS Code <span class="ar">→</span></a>
+      <a class="btn" href="https://open-vsx.org/extension/mahan-sepehri/sidepick" data-track="install_cursor_click">Install for Cursor</a>
+      <a class="btn" href="https://github.com/mahan-sepehri/sidepick" data-track="github_click">GitHub</a>
     </div>
   </div>
 </section>
@@ -898,7 +1044,7 @@ shows whether the element now matches.</span></pre>
     <div class="foot">
       <a class="logo" href="#top"><img src="images/icon.png" width="26" height="26" alt="">sidepick</a>
       <ul>
-        <li><a href="https://github.com/mahan-sepehri/sidepick">GitHub</a></li>
+        <li><a href="https://github.com/mahan-sepehri/sidepick" data-track="github_click">GitHub</a></li>
         <li><a href="https://marketplace.visualstudio.com/items?itemName=mahan-sepehri.sidepick">VS Code Marketplace</a></li>
         <li><a href="https://open-vsx.org/extension/mahan-sepehri/sidepick">Open VSX</a></li>
         <li><a href="https://github.com/mahan-sepehri/sidepick/blob/main/docs/REFERENCE.md">Full reference</a></li>
@@ -922,25 +1068,6 @@ const ease = t => 1 - Math.pow(1 - t, 3);
 const eio = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const lerp = (a, b, t) => a + (b - a) * t;
 const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent && parent.appendChild(e); return e; };
-
-/* tool data: 23 tools in 10 groups */
-const G = {
-  nav:  ['Navigation', '#4f8dff'], read: ['Read the page', '#2fd3b8'], act: ['Interact', '#ffc53d'],
-  js:   ['Wait & script', '#9cd34e'], dbg: ['Console & network', '#ff7a6b'], pick: ['Picks', '#ff6b35'],
-  react:['React', '#ff6fae'], ver: ['Verify', '#c6f05a'], sys: ['Viewport & system', '#b38bff']
-};
-const T = [
-  ['navigate','nav','Go to a URL, back, forward, reload'], ['tabs','nav','List, open, switch and close tabs'],
-  ['snapshot','read','Accessibility tree with refs to act on'], ['screenshot','read','The page, an element, or every device size'],
-  ['click','act','Interact like a user'], ['type','act','Type into fields, like a user'], ['press','act','Press keys and shortcuts'],
-  ['hover','act','Hover to reveal menus and tooltips'], ['scroll','act','Scroll the page or an element'], ['select','act','Pick an option in a select'],
-  ['upload','act','Upload files to an input'], ['wait','js','Wait for text, a selector or a condition'], ['evaluate','js','Run JavaScript in the page'],
-  ['console','dbg','Console messages with source-mapped stacks'], ['network','dbg','Requests with headers, bodies and timing'],
-  ['picked','pick','What you picked or marked up'], ['inspect','pick','Styles, CSS rules, layout and source of a pick'],
-  ['react','react','Component, props, hooks and context'], ['verify','ver','Check a change after hot reload'],
-  ['viewport','sys','Device sizes and side by side'], ['downloads','sys','Files the page downloaded'],
-  ['status','sys','Engine health'], ['restart','sys','Restart the browser engine']
-];
 
 /* split headings into words */
 $$('.split').forEach(h => {
@@ -966,7 +1093,7 @@ $$('.split').forEach(h => {
 /* reveal on scroll */
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -12% 0px' });
 $$('.split,[data-reveal]').forEach(e => io.observe(e));
-requestAnimationFrame(() => $('.hero h1').classList.add('in'));
+requestAnimationFrame(() => $('.hero h1 .split').classList.add('in'));
 
 /* nav */
 const nav = $('#nav');
@@ -983,20 +1110,25 @@ $$('[data-copy]').forEach(b => b.addEventListener('click', async () => {
 const travel = $('#travel'), tsvg = $('#tsvg'), rings = $('#rings'), story = $('#workflow');
 const P = (r, a) => [r * Math.cos((a - 90) * Math.PI / 180), r * Math.sin((a - 90) * Math.PI / 180)];
 const arc = (r, a0, a1) => { const [x0, y0] = P(r, a0), [x1, y1] = P(r, a1); return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`; };
-const stepCol = ['#ff6b35', '#ffc53d', '#9cd34e', '#4f8dff', '#2fd3b8', '#b38bff'];
+// story steps (text colours) and the three capabilities on the ring
+const stepCol = ['#ff6b35', '#ffc53d', '#b38bff', '#9cd34e', '#4f8dff', '#2fd3b8'];
+const RING = ['#ffc53d', '#b38bff', '#9cd34e'];
 const STEPS = [
-  ['The problem', 'Describing a button takes a paragraph.'], ['Point', 'Pick it. Your agent gets the source line.'],
-  ['Fix and verify', 'It edits the right line, then checks its work.'], ['Every screen size', 'Phone to desktop, in one sweep.'],
-  ['Measure', 'Spacing that tells on itself.'], ['Tweak', 'Or just change it yourself.']
+  ['Point', 'Select an element in the live page. Its context goes to your agent.'],
+  ['Tweak', 'Change text, type, colour and spacing by hand. Your agent writes the code.'],
+  ['Verify', 'Your agent checks its change in the same tab, after hot reload.']
 ];
-const SEG_A = i => i * 60 + 30;
+const SEG_OF_STEP = [-1, 0, 1, 2, 2, 2];   // story step -> ring segment
+const STEP_OF_SEG = [1, 2, 3];             // ring segment -> first story step
+const SEG_A = i => i * 120 + 60;
+const segArc = (r, i) => arc(r, i * 120 + 2, i * 120 + 118);
 function buildRing(root, glow) {
   const a = el('g', {}, root);
   el('circle', { r: 470, fill: 'none', stroke: '#22211e', 'stroke-width': 1 }, a);
   for (let i = 0; i < 120; i++) { const [x0, y0] = P(470, i * 3), [x1, y1] = P(i % 10 ? 460 : 448, i * 3); el('line', { x1: x0, y1: y0, x2: x1, y2: y1, stroke: i % 10 ? '#262522' : '#3a3934', 'stroke-width': 1.2 }, a); }
   const b = el('g', {}, root);
-  const ps = stepCol.map((c, i) => el('path', { d: arc(420, i * 60 + 2, i * 60 + 58), fill: 'none', stroke: c, 'stroke-width': 8, opacity: .18 }, b));
-  const gs = glow ? stepCol.map((c, i) => el('path', { d: arc(420, i * 60 + 2, i * 60 + 58), fill: 'none', stroke: c, 'stroke-width': 18, opacity: 0, filter: 'url(#glow)' }, b)) : [];
+  const ps = RING.map((c, i) => el('path', { d: segArc(420, i), fill: 'none', stroke: c, 'stroke-width': 8, opacity: .18 }, b));
+  const gs = glow ? RING.map((c, i) => el('path', { d: segArc(420, i), fill: 'none', stroke: c, 'stroke-width': 18, opacity: 0, filter: 'url(#glow)' }, b)) : [];
   const c = el('g', {}, root);
   el('circle', { r: 385, fill: 'none', stroke: '#2a2926', 'stroke-width': 6, 'stroke-dasharray': '1.5 8' }, c);
   return { a, b, c, ps, gs };
@@ -1009,13 +1141,13 @@ el('feGaussianBlur', { stdDeviation: 7, result: 'b' }, gl);
 const mg = el('feMerge', {}, gl); el('feMergeNode', { in: 'b' }, mg); el('feMergeNode', { in: 'SourceGraphic' }, mg);
 const TR = buildRing(tsvg, true);
 let active = 0, hover = -1;
-stepCol.forEach((c, i) => {
-  const hit = el('path', { d: arc(420, i * 60 + 2, i * 60 + 58), fill: 'none', stroke: 'transparent', 'stroke-width': 70, style: 'cursor:pointer;pointer-events:stroke' }, TR.b);
+RING.forEach((c, i) => {
+  const hit = el('path', { d: segArc(420, i), fill: 'none', stroke: 'transparent', 'stroke-width': 70, class: 'hit', style: 'cursor:pointer' }, TR.b);
   hit.addEventListener('mouseenter', () => { hover = i; setActive(i); });
   hit.addEventListener('mouseleave', () => { hover = -1; });
-  hit.addEventListener('click', () => scrollTo({ top: story.offsetTop + i * innerHeight, behavior: RM ? 'auto' : 'smooth' }));
+  hit.addEventListener('click', () => scrollTo({ top: story.offsetTop + (STEP_OF_SEG[i] - .3) * innerHeight, behavior: RM ? 'auto' : 'smooth' }));
 });
-TR.ps.forEach((p, i) => { const len = p.getTotalLength(); if (!RM) { p.style.strokeDasharray = len; p.style.strokeDashoffset = len; p.style.transition = `stroke-dashoffset 1.2s var(--out) ${300 + i * 110}ms`; } });
+TR.ps.forEach((p, i) => { const len = p.getTotalLength(); if (!RM) { p.style.strokeDasharray = len; p.style.strokeDashoffset = len; p.style.transition = `stroke-dashoffset 1.3s var(--out) ${300 + i * 180}ms`; } });
 
 // the inner parts: they ride along, then fade out on the way
 const inner = el('g', {}, tsvg), L = {};
@@ -1041,7 +1173,7 @@ L.ripple = el('circle', { r: 10, fill: 'none', stroke: '#f3f0e9', 'stroke-width'
 
 // a label coming out of every coloured segment
 const labels = el('g', { opacity: 0 }, tsvg);
-const LB = stepCol.map((c, i) => {
+const LB = RING.map((c, i) => {
   const g = el('g', { class: 'lbl6' }, labels);
   const path = el('path', { fill: 'none', stroke: '#6f6b62', 'stroke-width': 1.5 }, g);
   const dot = el('circle', { r: 5, fill: c }, g);
@@ -1059,8 +1191,8 @@ function placeLabels(rot) {
     [[l.num, y2 - 12], [l.txt, y2 + 13]].forEach(([e, y]) => { e.setAttribute('x', tx); e.setAttribute('y', y); e.setAttribute('text-anchor', right ? 'start' : 'end'); });
     const on = i === active;
     l.g.classList.toggle('on', on);
-    l.g.setAttribute('opacity', on ? 1 : .45);
-    l.path.setAttribute('stroke', on ? stepCol[i] : '#4a4842');
+    l.g.setAttribute('opacity', on ? 1 : .62);
+    l.path.setAttribute('stroke', on ? RING[i] : '#4a4842');
   });
 }
 
@@ -1069,21 +1201,29 @@ function setActive(i) {
   active = i;
   roT.textContent = `0${i + 1} · ${STEPS[i][0].toUpperCase()}`;
   roD.textContent = STEPS[i][1];
-  roT.style.color = stepCol[i];
+  roT.style.color = RING[i];
 }
 setActive(0);
 requestAnimationFrame(() => requestAnimationFrame(() => {
   TR.ps.forEach(p => p.style.strokeDashoffset = 0);
   gparts.forEach(g => g.style.strokeDashoffset = 0);
 }));
-const T0 = performance.now();
-setInterval(() => { if (hover < 0 && !RM && scrollY < story.offsetTop * .3) setActive((active + 1) % 6); }, 2400);
+let paused = false, clock = 0, lastNow = performance.now();
+const pauseBtn = $('#pausemo');
+if (pauseBtn) pauseBtn.addEventListener('click', () => {
+  paused = !paused; pauseBtn.setAttribute('aria-pressed', paused);
+  pauseBtn.querySelector('span').textContent = paused ? 'Play animation' : 'Pause animation';
+  document.documentElement.classList.toggle('paused', paused);
+});
+setInterval(() => { if (hover < 0 && !RM && !paused && scrollY < story.offsetTop * .3) setActive((active + 1) % 3); }, 2600);
 let mx = 0, my = 0, tmx = 0, tmy = 0;
 addEventListener('pointermove', e => { tmx = e.clientX / innerWidth - .5; tmy = e.clientY / innerHeight - .5; }, { passive: true });
 const wrapTo = (h, target) => target + ((((h - target) % 360) + 540) % 360 - 180);
 
 function heroFrame(now) {
-  const t = (now - T0) / 1000;
+  if (!paused) clock += Math.min(.1, (now - lastNow) / 1000);
+  lastNow = now;
+  const t = clock;
   mx += (tmx - mx) * .06; my += (tmy - my) * .06;
   const sp = RM ? 0 : 1;
   L.mid.setAttribute('transform', `rotate(${-t * 5 * sp - mx * 8})`);
@@ -1116,6 +1256,7 @@ function showUI(f) {
 function travelFrame(t) {
   const Y = scrollY, Y1 = story.offsetTop;
   const p = clamp(Y / Math.max(1, Y1)), k = eio(p);
+  travel.classList.toggle('live', p < .3); // the ring is clickable only while it sits in the hero
   if (Y >= Y1 - .5) { travel.style.visibility = 'hidden'; rings.style.opacity = ''; showUI(1); return; }
   travel.style.visibility = ''; rings.style.opacity = 0;
   const a = dialEl.getBoundingClientRect();
@@ -1128,7 +1269,7 @@ function travelFrame(t) {
   [TR.a, TR.b, TR.c].forEach((g, i) => g.setAttribute('transform', `rotate(${lerp(wrapTo(h[i], tgt[i]), tgt[i], k)})`));
   TR.ps.forEach((s, i) => {
     s.setAttribute('stroke-width', lerp(18, 8, k));
-    s.setAttribute('opacity', lerp(i === active ? 1 : .42, i === 0 ? .9 : .14, k) * lerp(1, .9, k));
+    s.setAttribute('opacity', lerp(i === active ? 1 : .42, .14, k) * lerp(1, .9, k));
     TR.gs[i].setAttribute('opacity', i === active ? .75 * (1 - clamp(k * 2.5)) : 0);
   });
   placeLabels(lerp(h[1], tgt[1], k));
@@ -1152,10 +1293,10 @@ stepCol.forEach(c => { const b = document.createElement('b'); b.style.setPropert
 $$('.step').forEach(a => { const d = document.createElement('div'); d.style.cssText = a.getAttribute('style'); d.innerHTML = a.querySelector('.txt').innerHTML.replace(/<h2/g, '<div role="presentation" class="h2"').replace(/<\/h2>/g, '</div>'); $('#mtext').appendChild(d); });
 const mts = $$('#mtext>div');
 const progI = $$('i', prog), pres = $$('.scope pre'), scN = $('#sc-n'), scL = $('#sc-l'), tk = $('#tk');
-const scLabels = ['Claude Code · prompt', 'Claude Code · prompt', 'Claude Code · edit', 'Sidepick · viewport', 'Sidepick · measure', 'Claude Code · prompt'];
+const scLabels = ['Agent · prompt', 'Agent · pick → edit', 'Agent · Tweak card', 'Agent · verify', 'Sidepick · sizes', 'Sidepick · measure'];
 const S = id => document.getElementById(id);
 const bw = S('bw'), c1 = S('c1'), c2 = S('c2'), c3 = S('c3'), cta = S('cta'), badge = S('badge'), you = S('you'), ai = S('ai'), chat = S('chat');
-const qs = [S('q1'), S('q2'), S('q3')], ret = S('ret'), tag = S('tag'), cur = S('cur'), vd = S('vd'), vdc = S('vdc'), vdk = S('vdk');
+const qs = [S('q1'), S('q2'), S('q3')], ret = S('ret'), tag = S('tag'), cur = S('cur'), vd = S('vd'), vdc = S('vdc'), vdk = S('vdk'), vd2 = S('vd2'), vdc2 = S('vdc2'), vdk2 = S('vdk2');
 const gds = [S('g1'), S('g2'), S('g3'), S('g4')], mbA = S('mbA'), mbH = S('mbH'), ksh = S('ksh'), ok1 = S('ok1');
 const m1 = S('m1'), m2 = S('m2'), ml1 = S('ml1'), ml2 = S('ml2'), tw = S('tw'), wpx = S('wpx'), send = S('send');
 const tfield = S('tfield'), tcount = S('tcount');
@@ -1178,27 +1319,27 @@ function renderStory() {
   R.a.setAttribute('transform', `rotate(${sr[0]})`);
   R.b.setAttribute('transform', `rotate(${sr[1]})`);
   R.c.setAttribute('transform', `rotate(${sr[2]})`);
-  rsegs.forEach((p, i) => p.setAttribute('opacity', i === st ? .9 : .14));
+  rsegs.forEach((p, i) => p.setAttribute('opacity', i === SEG_OF_STEP[st] ? .9 : .14));
   progI.forEach((p, i) => p.style.transform = `scaleX(${clamp(s - i)})`);
   if (st !== lastStep) {
     pres.forEach((p, i) => p.classList.toggle('on', i === st));
     mts.forEach((p, i) => p.classList.toggle('on', i === st));
     scN.textContent = `0${st + 1}/06`; scL.textContent = scLabels[st];
-    tbs.forEach(t => t.classList.toggle('on', t.dataset.k === [null, 'pick', 'pick', 'sweep', 'measure', 'tweak'][st]));
+    tbs.forEach(t => t.classList.toggle('on', t.dataset.k === [null, 'pick', 'tweak', null, 'sweep', 'measure'][st]));
     lastStep = st;
   }
   tk.style.left = `calc(14px + ${(s / 6) * 100}% - ${(s / 6) * 28}px)`;
 
-  // window width (sweep) and shift (tweak)
-  const sw = seg(s, 3.1, 3.55) - seg(s, 3.75, 4.1);
+  // window: shifts left for the Tweak panel, narrows for the sweep
+  const shift = eio(seg(s, 2.0, 2.2)) * (1 - eio(seg(s, 2.95, 3.12)));
+  const sw = seg(s, 4.1, 4.55) - seg(s, 4.75, 5.1);
   const W = lerp(600, 250, eio(sw));
-  const shift = eio(seg(s, 5.0, 5.25));
   bw.style.width = W + 'px';
   bw.style.left = lerp(40, 10, shift) + (600 - W) / 2 + 'px';
-  wpx.style.opacity = s > 3 && s < 4.15 ? 1 : 0;
+  wpx.style.opacity = s > 4 && s < 5.15 ? 1 : 0;
   wpx.textContent = Math.round(lerp(1440, 390, eio(sw))) + 'px';
 
-  // 01 problem
+  // 01 the problem
   const chatO = 1 - seg(s, 1.0, 1.25);
   chat.style.opacity = chatO; chat.style.transform = `translateY(${(1 - chatO) * -20}px)`;
   you.textContent = prompt.slice(0, Math.round(prompt.length * seg(s, 0.45, 0.82)));
@@ -1209,42 +1350,59 @@ function renderStory() {
     q.style.opacity = o; q.style.left = b.x + b.w / 2 - 13 + 'px';
     q.style.top = b.y - 14 + Math.sin(performance.now() / 300 + i) * 3 - (1 - o) * 10 + 'px';
   });
-  // 02 point
+  // 02 point: pick the card, the card goes to the agent, the agent edits it, the page updates
   const k = pos(c2);
-  const ci = eio(seg(s, 1.0, 1.45));
-  const curO = seg(s, 0.95, 1.05) * (1 - seg(s, 2.6, 2.8));
-  cur.style.opacity = curO;
-  const press = s > 1.48 && s < 1.56 ? .85 : 1;
+  const ci = eio(seg(s, 1.0, 1.35));
+  cur.style.opacity = seg(s, 0.95, 1.05) * (1 - seg(s, 1.85, 1.95));
   cur.style.left = lerp(760, k.x + k.w * .55, ci) + 'px'; cur.style.top = lerp(500, k.y + k.h * .5, ci) + 'px';
-  cur.style.transform = `scale(${press})`;
-  const ro = ease(seg(s, 1.5, 1.75)), retO = seg(s, 1.5, 1.6) * (1 - seg(s, 2.9, 3.05));
+  cur.style.transform = `scale(${s > 1.36 && s < 1.42 ? .85 : 1})`;
+  const ro = ease(seg(s, 1.38, 1.55)), retO = seg(s, 1.38, 1.45) * (1 - seg(s, 1.88, 1.98));
   const pad = lerp(30, 5, ro);
   ret.style.opacity = retO;
   Object.assign(ret.style, { left: k.x - pad + 'px', top: k.y - pad + 'px', width: k.w + pad * 2 + 'px', height: k.h + pad * 2 + 'px' });
-  tag.style.opacity = seg(s, 1.65, 1.8) * (1 - seg(s, 2.9, 3.05));
+  tag.style.opacity = seg(s, 1.48, 1.58) * (1 - seg(s, 1.88, 1.98));
   tag.style.left = k.x - 5 + 'px'; tag.style.top = k.y + k.h + 10 + 'px';
-  // 03 verify
-  const fixed = s > 2.3 && s < 5.0 || s >= 5.0;
-  c2.classList.toggle('sel', s > 2.3);
-  badge.style.transform = `scale(${ease(seg(s, 2.3, 2.45)) * (s > 2.3 ? 1 : 0)})`;
-  const vo = seg(s, 2.35, 2.45) * (1 - seg(s, 3.0, 3.15));
+  c2.classList.toggle('sel', s > 1.74);
+  badge.style.transform = `scale(${s > 1.74 ? ease(seg(s, 1.74, 1.86)) : 0})`;
+  // 03 tweak
+  tw.style.opacity = shift; tw.style.transform = `translateX(${(1 - shift) * 30}px)`;
+  const OLD = 'Create project', NEW = 'Start building';
+  const del = seg(s, 2.26, 2.32), typ = seg(s, 2.32, 2.42);
+  const label = typ > 0 ? NEW.slice(0, Math.round(NEW.length * typ)) : OLD.slice(0, Math.round(OLD.length * (1 - del)));
+  tfield.textContent = label; tfield.classList.toggle('on', s > 2.24 && s < 2.45);
+  cta.textContent = label || ' ';
+  const big = s > 2.5, orange = s > 2.66;
+  const nch = (s > 2.42 ? 1 : 0) + (big ? 1 : 0) + (orange ? 1 : 0);
+  tcount.textContent = nch + (nch === 1 ? ' change' : ' changes');
+  chips.forEach((ch, i) => ch.classList.toggle('on', i === (big ? 2 : 1)));
+  sws.forEach((w, i) => w.classList.toggle('on', i === (orange ? 1 : 0)));
+  send.classList.toggle('on', s > 2.82);
+  cta.style.fontSize = big ? '15px' : '13px';
+  cta.style.padding = big ? '12px 20px' : '11px 16px';
+  cta.style.background = orange ? '#ff6b35' : '#16140f';
+  // 04 verify: both picks checked after hot reload
+  const vo = seg(s, 3.08, 3.16) * (1 - seg(s, 3.92, 4.04));
   vd.style.opacity = vo; vd.style.left = k.x + k.w - 22 + 'px'; vd.style.top = k.y - 44 + 'px';
-  vdc.style.strokeDashoffset = 176 * (1 - ease(seg(s, 2.4, 2.75)));
-  vdk.style.strokeDashoffset = 32 * (1 - ease(seg(s, 2.72, 2.85)));
-  // 05 measure: distances first, then Shift and the alignment guides
-  const mo = seg(s, 4.1, 4.2) * (1 - seg(s, 4.92, 5.04));
+  vdc.style.strokeDashoffset = 176 * (1 - ease(seg(s, 3.12, 3.42)));
+  vdk.style.strokeDashoffset = 32 * (1 - ease(seg(s, 3.4, 3.5)));
+  const b2 = pos(cta);
+  vd2.style.opacity = seg(s, 3.32, 3.4) * (1 - seg(s, 3.92, 4.04));
+  vd2.style.left = b2.x + b2.w - 10 + 'px'; vd2.style.top = b2.y - 38 + 'px';
+  vdc2.style.strokeDashoffset = 176 * (1 - ease(seg(s, 3.36, 3.66)));
+  vdk2.style.strokeDashoffset = 32 * (1 - ease(seg(s, 3.64, 3.74)));
+  // 06 measure: distances first, then Shift and the alignment guides
+  const mo = seg(s, 5.1, 5.2) * (1 - seg(s, 5.92, 6.04));
   const a = pos(c1), c = pos(c3);
   const my1 = a.y + a.h / 2;
-  const d1 = seg(s, 4.15, 4.32), d2 = seg(s, 4.25, 4.42);
-  const dist = mo * (1 - seg(s, 4.55, 4.65) * .65);
+  const d1 = seg(s, 5.15, 5.32), d2 = seg(s, 5.25, 5.42);
+  const dist = mo * (1 - seg(s, 5.55, 5.65) * .65);
   Object.assign(m1.style, { left: a.x + a.w + 'px', top: my1 + 'px', width: (k.x - a.x - a.w) * d1 + 'px', opacity: dist });
   Object.assign(m2.style, { left: k.x + k.w + 'px', top: my1 + 'px', width: (c.x - k.x - k.w) * d2 + 'px', opacity: dist });
   Object.assign(ml1.style, { left: a.x + a.w + (k.x - a.x - a.w) / 2 + 'px', top: my1 - 52 + 'px', opacity: dist * d1 });
   Object.assign(ml2.style, { left: k.x + k.w + (c.x - k.x - k.w) / 2 + 'px', top: my1 + 26 + 'px', opacity: dist * d2 });
-  // boxes: Blank is the clicked (anchor) element, Kanban the hovered one
-  Object.assign(mbA.style, { left: a.x + 'px', top: a.y + 'px', width: a.w + 'px', height: a.h + 'px', opacity: mo * (1 - seg(s, 4.55, 4.65)) });
+  Object.assign(mbA.style, { left: a.x + 'px', top: a.y + 'px', width: a.w + 'px', height: a.h + 'px', opacity: mo * (1 - seg(s, 5.55, 5.65)) });
   Object.assign(mbH.style, { left: k.x + 'px', top: k.y + 'px', width: k.w + 'px', height: k.h + 'px', opacity: mo });
-  const go = seg(s, 4.55, 4.62) * (1 - seg(s, 4.92, 5.04)), gl = ease(seg(s, 4.58, 4.8));
+  const go = seg(s, 5.55, 5.62) * (1 - seg(s, 5.92, 6.04)), gl = ease(seg(s, 5.58, 5.8));
   const b0 = pos(bw), kx = k.x - b0.x, ky = k.y - b0.y, ext = gl * 700;
   [[kx, 'v'], [kx + k.w - 1, 'v'], [ky, 'h'], [ky + k.h - 1, 'h']].forEach(([v, d], i) => {
     const g = gds[i]; g.style.opacity = go;
@@ -1252,40 +1410,31 @@ function renderStory() {
     else Object.assign(g.style, { top: v + 'px', left: kx - ext + 'px', width: k.w + ext * 2 + 'px' });
   });
   ksh.style.opacity = go; ksh.style.left = k.x + 'px'; ksh.style.top = k.y + k.h + 14 + 'px';
-  ok1.style.opacity = go * seg(s, 4.72, 4.8); ok1.style.left = c.x + 'px'; ok1.style.top = c.y - 24 + 'px';
-  // 06 tweak
-  tw.style.opacity = shift; tw.style.transform = `translateX(${(1 - shift) * 30}px)`;
-  // text: delete the old label, type the new one
-  const OLD = 'Create project', NEW = 'Start building';
-  const del = seg(s, 5.26, 5.32), typ = seg(s, 5.32, 5.42);
-  const label = typ > 0 ? NEW.slice(0, Math.round(NEW.length * typ)) : OLD.slice(0, Math.round(OLD.length * (1 - del)));
-  tfield.textContent = label; tfield.classList.toggle('on', s > 5.24 && s < 5.45);
-  cta.textContent = label || '\u00a0';
-  const big = s > 5.5, orange = s > 5.68;
-  const nch = (s > 5.42 ? 1 : 0) + (big ? 1 : 0) + (orange ? 1 : 0);
-  tcount.textContent = nch + (nch === 1 ? ' change' : ' changes');
-  chips.forEach((ch, i) => ch.classList.toggle('on', i === (big ? 2 : 1)));
-  sws.forEach((w, i) => w.classList.toggle('on', i === (orange ? 1 : 0)));
-  send.classList.toggle('on', s > 5.85);
-  cta.style.fontSize = big ? '15px' : '13px';
-  cta.style.padding = big ? '12px 20px' : '11px 16px';
-  cta.style.background = orange ? '#ff6b35' : '#16140f';
+  ok1.style.opacity = go * seg(s, 5.72, 5.8); ok1.style.left = c.x + 'px'; ok1.style.top = c.y - 24 + 'px';
 }
 
-/* registry panel */
-const groups = Object.keys(G);
-const counts = groups.map(g => T.filter(t => t[1] === g).length);
-$('#segbar').innerHTML = groups.map((g, i) => `<i data-g="${g}" style="flex:${counts[i]};background:${G[g][1]};transition-delay:${i * 70}ms"></i>`).join('');
-$('#legend').innerHTML = groups.map((g, i) => `<li data-g="${g}"><i style="background:${G[g][1]}"></i>${G[g][0]}<em>${counts[i]}</em></li>`).join('');
-$$('#toollist li').forEach(li => li.querySelector('i').style.background = G[li.dataset.g][1]);
-const hi = g => $$('[data-g]').forEach(e => { e.classList.toggle('hi', e.dataset.g === g); if (e.parentElement.id === 'segbar') e.style.opacity = !g || e.dataset.g === g ? 1 : .25; });
-$$('#legend li, #toollist li').forEach(e => { e.addEventListener('mouseenter', () => hi(e.dataset.g)); e.addEventListener('mouseleave', () => hi(null)); });
+/* a link to #tools opens the reference */
+const openRef = () => { if (location.hash === '#tools') $('#tools').open = true; };
+addEventListener('hashchange', openRef); openRef();
 
-/* toolbar ↔ cards */
-$$('.grid article').forEach(a => {
+/* toolbar ↔ feature lists */
+$$('.groups li[data-f]').forEach(a => {
   a.addEventListener('mouseenter', () => $$('#bigbar span').forEach(s => s.classList.toggle('hi', s.dataset.f === a.dataset.f)));
   a.addEventListener('mouseleave', () => $$('#bigbar span').forEach(s => s.classList.remove('hi')));
 });
+
+/* events: no cookies, no IDs, nothing sent by default. They go to window.dataLayer,
+   and to window.sidepickTrack(name, data) if a privacy-friendly counter defines it. */
+const track = (name, data) => {
+  (window.dataLayer = window.dataLayer || []).push({ event: name, ...data });
+  if (typeof window.sidepickTrack === 'function') window.sidepickTrack(name, data);
+};
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-track]'); if (a) track(a.dataset.track, { where: a.closest('section,nav,footer')?.id || 'page' });
+  const c = e.target.closest('[data-copy]'); if (c) track('install_command_copy', { command: c.dataset.copy.split(' ')[0] });
+});
+let demoSent = false;
+addEventListener('scroll', () => { if (!demoSent && scrollY > story.offsetTop + innerHeight) { demoSent = true; track('demo_interaction', { kind: 'scrolled_story' }); } }, { passive: true });
 
 /* loop: one frame drives the hero, the travelling ring and the story */
 function tick(now) {

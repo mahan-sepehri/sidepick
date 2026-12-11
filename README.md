@@ -5,7 +5,7 @@
 # Sidepick
 
 **A shared browser for Claude Code and Codex, next to VS Code and Cursor.**
-You and your agent see and drive the same tab. Point at anything on the page, and the agent knows exactly which element and which line of code you mean.
+You and your agent see and drive the same tab. Point at anything on the page, and the agent knows exactly which element you mean, and in a React dev build which component and line of code.
 
 [![VS Code Marketplace](https://vsmarketplacebadges.dev/version-short/mahan-sepehri.sidepick.svg?label=VS%20Code%20Marketplace&color=007ACC)](https://marketplace.visualstudio.com/items?itemName=mahan-sepehri.sidepick)
 [![Open VSX](https://img.shields.io/open-vsx/v/mahan-sepehri/sidepick?label=Open%20VSX&color=a60ee5)](https://open-vsx.org/extension/mahan-sepehri/sidepick)
@@ -39,7 +39,7 @@ Claude Code and Codex are great at writing frontend code, but they work blind: t
 
 **Sidepick fixes that.** It opens a real Chrome window next to your editor and connects it to your agent over MCP:
 
-- 🎯 **Pick an element** and a short card lands in your Claude Code or Codex prompt: what it is, where it sits on the page, and the **component and source line** that renders it. About 100 tokens, no screenshot needed.
+- 🎯 **Pick an element** and a short card lands in your Claude Code or Codex prompt: what it is and where it sits on the page, plus, in a React dev build, the **component and source line** that renders it. About 100 tokens, no screenshot needed.
 - 👀 **Your agent sees what you see.** It navigates, clicks, types, scrolls, reads the console and network, and screenshots the *same* tab you're looking at. No separate headless browser you can't watch.
 - ✅ **Your agent checks its own work.** After an edit, `browser_verify` waits for hot reload, then reports what changed in the element (size, styles, text), shows before/after images, and lists new console errors.
 - 🧰 **A front-end toolbox** for you too: side-by-side mobile/tablet/desktop, measure spacing, fill forms with valid test data, sweep through screen sizes, open the page on your phone, real Chrome DevTools.
@@ -301,7 +301,7 @@ Codex asks before any MCP tool that doesn't say it only reads. Sidepick's look-o
 <details>
 <summary><b>How is this different from Playwright MCP or Cursor's browser?</b></summary>
 
-Playwright-style MCP servers drive a browser you usually don't watch, and you can't point at things. Sidepick is one tab that you and your agent share: you see every action live, you can take over at any moment, and picking an element hands the agent the component and source line directly. It also has front-end tools (verify after hot reload, React inspector, network bodies, side-by-side devices) tuned for the edit → check loop.
+Playwright-style MCP servers drive a browser you usually don't watch, and you can't point at things. Sidepick is one tab that you and your agent share: you see every action live, you can take over at any moment, and picking an element hands the agent its context directly, including the component and source line in a React dev build. It also has front-end tools (verify after hot reload, React inspector, network bodies, side-by-side devices) tuned for the edit → check loop.
 </details>
 
 <details>
@@ -311,9 +311,13 @@ macOS and Windows. Both are tested on every change (unit tests, and a smoke test
 </details>
 
 <details>
-<summary><b>Is anything sent anywhere?</b></summary>
+<summary><b>Does Sidepick send my browsing data anywhere?</b></summary>
 
-No. Everything runs locally: the engine binds to `127.0.0.1` with a token, and pages only go where you (or your agent) navigate. The only download is the one-time Chromium build from Google's Chrome for Testing storage.
+Sidepick itself sends nothing to a server of its own: no account, telemetry or analytics. The engine binds to `127.0.0.1` with a token, and its only download is the one-time Chromium build from Google's Chrome for Testing storage. Chrome itself may contact Google services, as any Chrome does.
+
+What your agent reads through the `browser_*` tools (page text, screenshots, console output, network responses) becomes part of your Claude Code or Codex conversation, and so goes to Anthropic or OpenAI like the rest of that conversation.
+
+The agent can do anything you could in that tab, including running JavaScript and reading network headers and bodies, and sign-ins in the Sidepick profile persist. Sidepick is a development browser: use it for your own apps and test accounts, not for banking or personal accounts.
 </details>
 
 <details>
