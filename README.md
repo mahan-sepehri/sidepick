@@ -335,12 +335,6 @@ Yes, so you get updates: uninstall Sidepick, reload the window, then install it 
 </details>
 
 <details>
-<summary><b>I had "Claude Browser" installed. What changes?</b></summary>
-
-Sidepick is the same extension under a new name (since 0.35). Uninstall **Claude Browser**, install Sidepick and reload the window; if the old one is still there, Sidepick offers to remove it. On its first start it moves `~/.claude-browser` to `~/.sidepick`, so your logins, history and the downloaded Chromium stay. Then click **Register** when it asks: the MCP server is now called `sidepick` (the tools are still `browser_*`). Settings are now `sidepick.*` instead of `claudeBrowser.*`; set them again if you had changed any.
-</details>
-
-<details>
 <summary><b>Is it safe to browse anything in it?</b></summary>
 
 Treat it as a development browser, not a hardened one: your agent can run JavaScript in the page and read its network traffic. Use it for your apps and docs, not your bank.
