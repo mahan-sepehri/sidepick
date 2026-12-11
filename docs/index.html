@@ -23,11 +23,12 @@
 <meta property="og:image" content="https://mahan-sepehri.github.io/sidepick/images/social.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Sidepick: point at it, don't describe it. A shared browser for Claude Code and Codex in VS Code and Cursor.">
+<meta property="og:image:alt" content="Sidepick: point at it, don't describe it. Claude Code in the editor with a pick card in the prompt, beside the shared Chrome window with a plan card picked.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Sidepick — Shared Browser for Claude Code &amp; Codex">
 <meta name="twitter:description" content="Point at an element, tweak it by hand, and let Claude Code or Codex change and verify your frontend, in a browser you both share.">
 <meta name="twitter:image" content="https://mahan-sepehri.github.io/sidepick/images/social.png">
+<meta name="twitter:image:alt" content="Claude Code in the editor with a Sidepick pick card in the prompt, beside the shared Chrome window with a plan card picked.">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -205,7 +206,7 @@ kbd{font-size:.8em;border:1px solid var(--line2);border-bottom-width:2px;border-
 @media (max-width:900px){.nav ul{display:none}.nav .btn{margin-left:auto}}
 
 /* hero */
-.hero h1 .kicker{display:block;font:500 12px/1.5 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--or);margin:0 auto 26px;padding:0 20px}
+.hero .kicker{position:relative;z-index:2;text-align:center;display:block;font:500 12px/1.5 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--or);margin:0 auto 26px;padding:0 20px}
 .reqs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;list-style:none;margin:24px 0 0;padding:0 20px;position:relative;z-index:2;font:500 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
 .reqs li::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--or);margin-right:8px;vertical-align:1px}
 .reqs em{font-style:normal;color:var(--mute)}
@@ -273,7 +274,9 @@ html.js [data-reveal].in{opacity:1;transform:none}
 .step .txt{width:min(440px,38vw);margin-left:max(32px,calc((100vw - 1320px)/2 + 32px));pointer-events:auto}
 .step .num{display:flex;gap:12px;align-items:center;font:500 11px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin-bottom:22px}
 .step .num i{width:22px;height:1px;background:currentColor}
-.step h2{margin:0;font-weight:600;font-size:clamp(38px,4.6vw,72px);line-height:.92;letter-spacing:-.05em;color:var(--c)}
+.step .num.sub{padding-left:34px;letter-spacing:.1em;text-transform:none;font-size:12px}
+.mtext .num.sub{padding-left:0}
+.step h2,.step h3{margin:0;font-weight:600;font-size:clamp(38px,4.6vw,72px);line-height:.92;letter-spacing:-.05em;color:var(--c)}
 .step p{color:var(--dim);margin:24px 0 0;font-size:17px}
 .step p strong{color:var(--ink);font-weight:500}
 .tb{display:inline-flex;align-items:center;justify-content:center;width:1.5em;height:1.5em;border-radius:.35em;background:var(--bg3);border:1px solid var(--line2);color:var(--ink);vertical-align:-.36em;font-size:.95em}
@@ -596,7 +599,8 @@ footer{border-top:1px solid var(--line);padding:60px 0 40px}
 
 <!-- HERO -->
 <section class="hero" id="top" aria-labelledby="h1">
-  <h1 id="h1"><span class="kicker">A shared browser for Claude Code and Codex</span><span class="split">Point at it.<br><span class="l2">Don't describe it.</span></span></h1>
+  <p class="kicker">A shared browser for Claude Code and Codex</p>
+  <h1 id="h1" class="split">Point at it.<br><span class="l2">Don't describe it.</span></h1>
   <p class="sub">Sidepick is a free extension for <strong>VS Code and Cursor</strong> that puts a real, visible Chrome browser beside your editor. You and your coding agent share the same tab: <strong>point</strong> at an element to give the agent its context, <strong>tweak</strong> it by hand, and let the agent change and <strong>verify</strong> your frontend.</p>
 
   <div class="hero-cta">
@@ -684,7 +688,7 @@ footer{border-top:1px solid var(--line);padding:60px 0 40px}
     <div class="progress" id="prog"></div>
     <div class="mtext" id="mtext" aria-hidden="true"></div>
     <div class="scope" aria-hidden="true">
-      <div class="hd"><span class="lbl" id="sc-l">Agent · prompt</span><span class="lbl"><span id="sc-n">01/06</span> · illustration</span></div>
+      <div class="hd"><span class="lbl" id="sc-l">Agent · prompt</span><span class="lbl"><span id="sc-n">The problem</span> · illustration</span></div>
       <div class="body">
 <pre class="on"><span class="k">you:</span> the second card under Template…
 no, the middle one, not the templates
@@ -727,7 +731,7 @@ touch on phone and tablet
   <div class="steps">
     <article class="step" style="--c:var(--or)">
       <div class="txt">
-        <div class="num">00 <i></i> The problem</div>
+        <div class="num">The problem</div>
         <h2>Describing a button takes a paragraph.</h2>
         <p>“The second card under Template, the middle one, not the one on the templates page…” Your coding agent can't see the page, so it guesses, searches the codebase, and sometimes edits the wrong file.</p>
       </div>
@@ -755,15 +759,15 @@ touch on phone and tablet
     </article>
     <article class="step" style="--c:var(--bl)">
       <div class="txt">
-        <div class="num">03 <i></i> Verify · every size</div>
-        <h2>Phone to desktop, in one sweep.</h2>
+        <div class="num sub">↳ Verify: responsive testing</div>
+        <h3>Phone to desktop, in one sweep.</h3>
         <p>Sweep sizes <span class="tb"><svg class="ic" aria-hidden="true"><use href="#i-sweep"/></svg></span> runs the page from 1440 down to 320 pixels, pausing on real device sizes, to find the breakpoint that breaks. Side by side <span class="tb"><svg class="ic" aria-hidden="true"><use href="#i-multi"/></svg></span> shows phone, tablet and desktop at once, with touch.</p>
       </div>
     </article>
     <article class="step" style="--c:var(--tl)">
       <div class="txt">
-        <div class="num">03 <i></i> Verify · spacing</div>
-        <h2>Spacing that tells on itself.</h2>
+        <div class="num sub">↳ Verify: spacing</div>
+        <h3>Spacing that tells on itself.</h3>
         <p>Hold <kbd>⌥</kbd> or click Measure <span class="tb"><svg class="ic" aria-hidden="true"><use href="#i-measure"/></svg></span>, click one element and hover another to see the distance between them: here, 16 pixels on one side and 24 on the other. Add <kbd>Shift</kbd> and the element's edges run across the page as <strong>alignment guides</strong>.</p>
       </div>
     </article>
@@ -1093,7 +1097,7 @@ $$('.split').forEach(h => {
 /* reveal on scroll */
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -12% 0px' });
 $$('.split,[data-reveal]').forEach(e => io.observe(e));
-requestAnimationFrame(() => $('.hero h1 .split').classList.add('in'));
+requestAnimationFrame(() => $('.hero h1').classList.add('in'));
 
 /* nav */
 const nav = $('#nav');
@@ -1290,7 +1294,7 @@ const fit = () => { const b = box.getBoundingClientRect(); stage.style.setProper
 
 const prog = $('#prog');
 stepCol.forEach(c => { const b = document.createElement('b'); b.style.setProperty('--c', c); b.appendChild(document.createElement('i')); prog.appendChild(b); });
-$$('.step').forEach(a => { const d = document.createElement('div'); d.style.cssText = a.getAttribute('style'); d.innerHTML = a.querySelector('.txt').innerHTML.replace(/<h2/g, '<div role="presentation" class="h2"').replace(/<\/h2>/g, '</div>'); $('#mtext').appendChild(d); });
+$$('.step').forEach(a => { const d = document.createElement('div'); d.style.cssText = a.getAttribute('style'); d.innerHTML = a.querySelector('.txt').innerHTML.replace(/<h[23]/g, '<div role="presentation" class="h2"').replace(/<\/h[23]>/g, '</div>'); $('#mtext').appendChild(d); });
 const mts = $$('#mtext>div');
 const progI = $$('i', prog), pres = $$('.scope pre'), scN = $('#sc-n'), scL = $('#sc-l'), tk = $('#tk');
 const scLabels = ['Agent · prompt', 'Agent · pick → edit', 'Agent · Tweak card', 'Agent · verify', 'Sidepick · sizes', 'Sidepick · measure'];
@@ -1324,7 +1328,7 @@ function renderStory() {
   if (st !== lastStep) {
     pres.forEach((p, i) => p.classList.toggle('on', i === st));
     mts.forEach((p, i) => p.classList.toggle('on', i === st));
-    scN.textContent = `0${st + 1}/06`; scL.textContent = scLabels[st];
+    scN.textContent = ['The problem', '01 Point', '02 Tweak', '03 Verify', '03 Verify', '03 Verify'][st]; scL.textContent = scLabels[st];
     tbs.forEach(t => t.classList.toggle('on', t.dataset.k === [null, 'pick', 'tweak', null, 'sweep', 'measure'][st]));
     lastStep = st;
   }
