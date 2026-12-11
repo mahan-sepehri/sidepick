@@ -42,6 +42,7 @@
     pause: '<svg viewBox="0 0 16 16" class="fill"><rect x="4" y="3.2" width="2.8" height="9.6" rx=".6"/><rect x="9.2" y="3.2" width="2.8" height="9.6" rx=".6"/></svg>',
     replay: '<svg viewBox="0 0 16 16"><path d="M3 8a5 5 0 1 0 1.5-3.6M3 2.5v2.4h2.4"/></svg>',
     close: '<svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg>',
+    mock: '<svg viewBox="0 0 16 16"><path d="M2.5 5.5h10M10 3l2.5 2.5L10 8M13.5 10.5h-10M6 8l-2.5 2.5L6 13"/></svg>',
     more: '<svg viewBox="0 0 16 16"><path d="M3.5 8h.01M8 8h.01M12.5 8h.01" stroke-width="2.2"/></svg>',
     dot: '<svg viewBox="0 0 16 16"><path d="M2.5 2.5h4M2.5 2.5v4M13.5 2.5h-4M13.5 2.5v4M2.5 13.5h3M2.5 13.5v-3M8 7l6 2.2-2.6 1.1L10.3 13 8 7Z"/></svg>',
   };
@@ -94,6 +95,19 @@
     .arow .ad { color: #a1a1a8; font-size: 11px; margin-top: 2px; line-height: 1.35; }
     .arow:disabled { opacity: .5; cursor: default; }
     .errs:hover { background: #f06064; }
+    .mocks { height: 22px; padding: 0 7px 0 5px; margin: 0 2px; border-radius: 11px; background: #f5a524; color: #1b1b1d; font-weight: 600; font-size: 11.5px; display: none; align-items: center; gap: 3px; }
+    .mocks.show { display: inline-flex; }
+    .mocks:hover { background: #ffb940; }
+    .mocks svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    .pop.mockpop { width: 380px; }
+    .mrow { display: flex; align-items: flex-start; gap: 6px; padding: 6px 6px 6px 10px; border-radius: 6px; }
+    .mrow:hover { background: #2d2d30; }
+    .mrow .mtxt { flex: 1; min-width: 0; }
+    .mrow .emsg { color: #f5b971; font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; word-break: break-word; }
+    .mrow .ewhere { color: #8a8a90; font-size: 11px; margin-top: 2px; }
+    .mrow .mx { flex: none; width: 22px; height: 22px; border-radius: 5px; color: #a1a1a8; display: inline-flex; align-items: center; justify-content: center; }
+    .mrow .mx:hover { background: #3f3f44; color: #fff; }
+    .mrow .mx svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
     .collapsed { position: fixed; width: 30px; height: 30px; border-radius: 15px; background: #d97757; color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 16px rgba(0,0,0,.35); pointer-events: auto; opacity: .75; }
     .collapsed:hover { opacity: 1; }
     .collapsed svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
@@ -343,6 +357,11 @@
       e.stopPropagation();
       toggleErrors();
     };
+    btns.mocks = el("button", "mocks");
+    btns.mocks.onclick = e => {
+      e.stopPropagation();
+      toggleMocks();
+    };
     btns.measure = button("measure", "Measure (or hold ⌥): hover for size, padding and margin; click an element, then hover another for the distance between them. Hold Shift to run the element's edges across the page and check what lines up with it. Esc clears.", () => {
       if (tweak.on && !setTweak(false)) return;
       setMeasure(!measure.on);
@@ -364,7 +383,7 @@
       toggleAgents();
     };
     btns.more = button("more", "More: reload, device size, appearance, clear site data, restart…", b => toggleMenu(b));
-    bar.append(btns.pick, btns.annotate, ...(docked() ? [] : [btns.tweak]), btns.multi, ...(docked() ? [] : [btns.measure, btns.fill, btns.sweep]), btns.phone, el("span", "sep"), btns.agent, btns.errors, btns.devtools, btns.shot, btns.more);
+    bar.append(btns.pick, btns.annotate, ...(docked() ? [] : [btns.tweak]), btns.multi, ...(docked() ? [] : [btns.measure, btns.fill, btns.sweep]), btns.phone, el("span", "sep"), btns.agent, btns.mocks, btns.errors, btns.devtools, btns.shot, btns.more);
     dot = el("button", "collapsed", ICONS.dot);
     dot.title = "Show the Sidepick toolbar";
     dot.onclick = e => {
@@ -410,6 +429,7 @@
     btns.devtools.classList.toggle("on", !!state.devtools);
     renderSweep();
     btns.measure.classList.toggle("on", measure.on);
+    renderMocks();
     const n = state.errors || 0;
     btns.errors.classList.toggle("show", n > 0);
     btns.errors.textContent = n > 99 ? "99+" : String(n);
@@ -1031,6 +1051,73 @@
     if (m.items.length > 1) kids.push(row("act", `Send all ${m.items.length} to ${agentName()}`, "", () => sendErrors(null)));
     kids.push(row("act", "Open DevTools", "", () => send({ a: "devtools", open: true })));
     openPop(btns.errors, kids, "errors");
+  }
+
+  // ---------- mocked API calls (browser_mock) ----------
+  // The agent set these: the page gets these answers instead of the server's.
+  function renderMocks() {
+    const list = state.mocks || [];
+    btns.mocks.classList.toggle("show", list.length > 0);
+    btns.mocks.innerHTML = ICONS.mock;
+    btns.mocks.append(document.createTextNode(String(list.length)));
+    btns.mocks.title = `${list.length} API call${list.length === 1 ? " is" : "s are"} mocked: this page gets made-up answers instead of the server's. Click to see or remove ${list.length === 1 ? "it" : "them"}.`;
+    if (popFor === "mocks") {
+      if (list.length) fillMocks(list);
+      else closePop();
+    }
+  }
+
+  function mockKids(list) {
+    const kids = [mhead("Mocked API calls: the page gets these answers instead of the server's")];
+    for (const m of list) {
+      const r = el("div", "mrow");
+      const t = el("div", "mtxt");
+      const a = el("div", "emsg");
+      a.textContent = m.label;
+      const w = el("div", "ewhere");
+      w.textContent = `set by ${m.who} · caught ${m.hits} request${m.hits === 1 ? "" : "s"}`;
+      t.append(a, w);
+      const x = el("button", "mx", ICONS.close);
+      x.title = "Remove this mock: these requests get the real answer again";
+      x.onclick = e => {
+        e.stopPropagation();
+        send({ a: "unmock", id: m.id });
+      };
+      r.append(t, x);
+      kids.push(r);
+    }
+    kids.push(msep());
+    const all = el("button", "erow act");
+    const l = el("div", "emsg");
+    l.textContent = list.length > 1 ? `Clear all ${list.length} mocks` : "Clear the mock";
+    all.append(l);
+    all.onclick = e => {
+      e.stopPropagation();
+      closePop();
+      send({ a: "unmock" });
+    };
+    kids.push(all);
+    return kids;
+  }
+
+  // Refreshes the open popover in place (hit counts change while it is open).
+  function fillMocks(list) {
+    if (!pop) return;
+    const key = JSON.stringify(list);
+    if (pop.dataset.key === key) return;
+    pop.dataset.key = key;
+    pop.replaceChildren(...mockKids(list));
+    placePop(btns.mocks);
+  }
+
+  function toggleMocks() {
+    if (popFor === "mocks") return closePop();
+    const list = state.mocks || [];
+    if (!list.length) return;
+    openPop(btns.mocks, mockKids(list), "mocks");
+    pop.classList.add("mockpop");
+    pop.dataset.key = JSON.stringify(list);
+    placePop(btns.mocks);
   }
 
   async function sendErrors(ids) {

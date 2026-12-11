@@ -26,6 +26,7 @@ const server = new McpServer(
       "A '[Tweaked in the browser]' card lists changes the user made to the live page by hand (text, type, colours, spacing, border, an element moved to another place), each as 'property: before → after' for an element with its own pick number. Make those changes in the code; a name in brackets is the project's class or token for the value, and a 'move' is a change of place in the markup, not CSS. The page already shows the code's output again, so browser_verify({pick: N}) after the edit shows whether it now matches.",
       "If the user refers to something they picked, marked or sent from the browser and there is no card in the prompt, call browser_picked.",
       "After editing code that changes the page, check it with one browser_verify call (pass pick: N when working from a pick).",
+      "To see how the page handles an empty list, a server error, a network failure or a slow answer, mock the API call with browser_mock instead of editing app or backend code; clear your mocks when you are done.",
       "The browser_* tools never take the user's mouse, keyboard or window focus: they keep working in whatever app they are in. Don't ask them to wait or to look at the browser for a tool to work.",
       "Several agent sessions (Claude Code, Codex) can use the browser at once. While another session is working in the shared tab, this session is given a tab of its own (a tool result says so): a background tab of the same window that runs as if it were in view, where every browser_* tool works as usual. Keep to your own tabs then: never switch to, navigate or close a tab that browser_tabs marks as in use by another agent session; for another page call browser_tabs with action new.",
     ].join("\n"),
@@ -273,6 +274,33 @@ server.registerTool(
     },
   },
   args => call("network", args)
+);
+
+server.registerTool(
+  "browser_mock",
+  {
+    description:
+      "Change what the page's API calls (fetch/XHR) get back, without touching any code: a different status and body, a network failure, or a delay. Use it to see and fix empty, error and loading states. " +
+      "add: a mock for requests whose URL contains `url` (or matches it as a regex), optionally only one method; it applies to requests from now on, so reload or repeat the action afterwards. Newest mock wins when several match. " +
+      "For an empty or edited answer, read a real response first with browser_network({ id }) and pass a changed copy as body. " +
+      "list: the mocks and how many requests each caught. remove: one mock by id. clear: all of this session's mocks. " +
+      "Mocks only reach requests the browser makes: data fetched on the server (SSR, Next.js server components, loaders) is not affected. " +
+      "The user sees a mocks badge in the browser toolbar and can remove mocks there; mocks end with this chat. Mocked requests are marked [mocked #N] in browser_network and errors.",
+    inputSchema: {
+      action: z.enum(["add", "list", "remove", "clear"]).optional().describe("Default: add when url is given, else list"),
+      url: z.string().optional().describe("add: text the request URL contains, or a regex, e.g. '/api/cart'"),
+      method: z.string().optional().describe("add: only this HTTP method (GET, POST…); default any"),
+      status: z.number().int().optional().describe("add: HTTP status of the mocked answer (default 200 when body is given)"),
+      body: z.union([z.string(), z.record(z.any()), z.array(z.any())]).optional().describe("add: response body; JSON (object, array or string) gets a JSON content type"),
+      headers: z.record(z.string()).optional().describe("add: extra response headers"),
+      fail: z.boolean().optional().describe("add: fail the request with a network error (like being offline) instead of answering"),
+      delayMs: z.number().int().optional().describe("add: wait this long (max 30000) before answering; alone, the real answer arrives late"),
+      times: z.number().int().optional().describe("add: only the next N matching requests, then the mock removes itself (e.g. fail once, then succeed)"),
+      id: z.number().int().optional().describe("remove: the mock number"),
+      all: z.boolean().optional().describe("clear: also remove mocks other sessions set on this tab"),
+    },
+  },
+  args => call("mock", args)
 );
 
 server.registerTool(

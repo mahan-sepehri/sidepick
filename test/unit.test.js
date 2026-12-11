@@ -338,3 +338,76 @@ test("Windows browsers are looked for per user too, Chrome before Edge", onWindo
   // Every Windows machine has Edge at least.
   assert(systemBrowsers().length > 0, "no browser found");
 });
+
+// ---------- request mocking (browser_mock) ----------
+
+const mock = require("../daemon/mock.js");
+
+test("a mock needs a url and something to do", () => {
+  assert.throws(() => mock.makeMock({ status: 500 }, 1), /Pass url/);
+  assert.throws(() => mock.makeMock({ url: "/api" }, 1), /Say what the request should get/);
+  assert.throws(() => mock.makeMock({ url: "/api", fail: true, status: 500 }, 1), /don't combine/);
+  assert.throws(() => mock.makeMock({ url: "/api", status: 42 }, 1), /status/);
+  assert.throws(() => mock.makeMock({ url: "/api", delayMs: 31000 }, 1), /at most/);
+  assert.throws(() => mock.makeMock({ url: "/api", status: 500, times: 0 }, 1), /times/);
+  assert.ok(mock.makeMock({ url: "/api", delayMs: 3000 }, 1));
+});
+
+test("mocks match by URL text or regex, method, newest first", () => {
+  const a = mock.makeMock({ url: "/api/cart", status: 500 }, 1);
+  const b = mock.makeMock({ url: "/api/cart", method: "post", body: "{}" }, 2);
+  const c = mock.makeMock({ url: "items\\?page=\\d+$", body: "[]" }, 3);
+  const list = [a, b, c];
+  const req = (method, url) => ({ method, url, headers: {} });
+  assert.strictEqual(mock.findMock(list, req("GET", "http://x/api/cart"), "Fetch").mock, a);
+  assert.strictEqual(mock.findMock(list, req("POST", "http://x/API/Cart"), "Fetch").mock, b);
+  assert.strictEqual(mock.findMock(list, req("GET", "http://x/items?page=2"), "XHR").mock, c);
+  assert.strictEqual(mock.findMock(list, req("GET", "http://x/other"), "Fetch"), null);
+});
+
+test("a mock with times stops matching when used up", () => {
+  const m = mock.makeMock({ url: "/a", status: 500, times: 1 }, 1);
+  const r = { method: "GET", url: "/a", headers: {} };
+  assert.ok(mock.findMock([m], r, "Fetch"));
+  m.left = 0;
+  assert.strictEqual(mock.findMock([m], r, "Fetch"), null);
+});
+
+test("preflights match by the method they ask for, and only mocks that answer", () => {
+  const post = mock.makeMock({ url: "/api", method: "POST", status: 500 }, 1);
+  const slow = mock.makeMock({ url: "/slow", delayMs: 2000 }, 2);
+  const pre = (url, m) => ({ method: "OPTIONS", url, headers: { Origin: "http://localhost:5173", "Access-Control-Request-Method": m } });
+  const hit = mock.findMock([post], pre("http://localhost:4000/api", "POST"), "Preflight");
+  assert.ok(hit && hit.preflight);
+  assert.strictEqual(mock.findMock([post], pre("http://localhost:4000/api", "GET"), "Preflight"), null);
+  assert.strictEqual(mock.findMock([slow], pre("http://localhost:4000/slow", "GET"), "Preflight"), null);
+  const res = mock.preflightResponse(pre("http://localhost:4000/api", "POST"));
+  assert.strictEqual(res.responseCode, 204);
+  const h = Object.fromEntries(res.responseHeaders.map(x => [x.name, x.value]));
+  assert.strictEqual(h["Access-Control-Allow-Origin"], "http://localhost:5173");
+  assert.strictEqual(h["Access-Control-Allow-Methods"], "POST");
+});
+
+test("mocked answers get a content type, CORS headers and a marker", () => {
+  const req = { method: "GET", url: "http://localhost:4000/api", headers: { origin: "http://localhost:5173" } };
+  const h = p => Object.fromEntries(p.responseHeaders.map(x => [x.name, x.value]));
+  const json = mock.fulfillParams(mock.makeMock({ url: "/api", body: { items: [] } }, 7), req);
+  assert.strictEqual(json.responseCode, 200);
+  assert.strictEqual(Buffer.from(json.body, "base64").toString(), '{"items":[]}');
+  assert.match(h(json)["Content-Type"], /application\/json/);
+  assert.strictEqual(h(json)["Access-Control-Allow-Origin"], "http://localhost:5173");
+  assert.strictEqual(h(json)["X-Sidepick-Mock"], "7");
+  const text = mock.fulfillParams(mock.makeMock({ url: "/api", status: 503, body: "down" }, 8), { ...req, headers: {} });
+  assert.strictEqual(text.responseCode, 503);
+  assert.match(h(text)["Content-Type"], /text\/plain/);
+  assert.strictEqual(h(text)["Access-Control-Allow-Origin"], undefined);
+  const own = mock.fulfillParams(mock.makeMock({ url: "/api", body: "<p>", headers: { "content-type": "text/html" } }, 9), req);
+  assert.strictEqual(own.responseHeaders.filter(x => /content-type/i.test(x.name)).length, 1);
+});
+
+test("mock descriptions read as one line", () => {
+  assert.strictEqual(mock.describe(mock.makeMock({ url: "/api/cart", method: "get", status: 500 }, 1)), "GET /api/cart → 500");
+  assert.strictEqual(mock.describe(mock.makeMock({ url: "/api/cart", body: "[]" }, 1)), "ANY /api/cart → 200 []");
+  assert.strictEqual(mock.describe(mock.makeMock({ url: "/x", fail: true }, 1)), "ANY /x → fails (network error)");
+  assert.strictEqual(mock.describe(mock.makeMock({ url: "/x", delayMs: 3000 }, 1)), "ANY /x → real answer, after 3s");
+});

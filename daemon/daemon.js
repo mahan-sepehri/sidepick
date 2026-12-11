@@ -10,6 +10,7 @@ const { resolveMarkers, resolveLocation } = require("./sourcemap");
 const fs = require("fs");
 const os = require("os");
 const { qrSvg } = require("./qr.js");
+const mockLib = require("./mock.js");
 const path = require("path");
 const crypto = require("crypto");
 const { execFileSync, execFile, spawn } = require("child_process");
@@ -614,6 +615,9 @@ class Engine {
     this.restore = null; // { urls, active } to reopen after a (re)launch
     this.errorSeq = 0;
     this.net = []; // network log entries, oldest first
+    this.mocks = []; // browser_mock: { id, owner, own, agent, …makeMock }, oldest first
+    this.mockSeq = 0;
+    this.mockNotes = new Map(); // session id -> notes for its next tool result ("the user removed mock #2")
     this.netSeq = 0;
     this.devEvents = []; // dev server updates seen on the page's HMR socket: { kind, files, error, at, seq, tab }
     this.lastAct = { at: Date.now() - 60000, seq: 0 }; // end of the last tool call that acted on the page
@@ -1156,7 +1160,9 @@ class Engine {
     cdp.on("Page.fileChooserOpened", ev => this.onFileChooser(tab, ev));
     // Side-by-side view: the tab's own document is replaced by the
     // side-by-side page (only while it is on; see setMultiWindow).
-    cdp.on("Fetch.requestPaused", ev => this.onDocRequest(tab, ev));
+    cdp.on("Fetch.requestPaused", ev => (ev.resourceType === "Document" ? this.onDocRequest(tab, ev) : this.onApiRequest(tab, ev)));
+    // Mocks of the user's tabs reach a tab opened later (or after a restart) too.
+    if (this.mocksFor(tab).length) await this.updateFetch(tab);
     try {
       tab.mainFrameId = (await cdp.send("Page.getFrameTree")).frameTree.frame.id;
     } catch {}
@@ -1228,10 +1234,13 @@ class Engine {
     page.on("requestfailed", req => {
       const reason = req.failure() && req.failure().errorText;
       if (reason === "net::ERR_ABORTED") return;
-      this.pushLog("network", `FAILED ${req.method()} ${req.url()} — ${reason}`, "", tab);
+      const m = tab.mockedIds && tab.mockedIds.get(req.id);
+      this.pushLog("network", `FAILED ${req.method()} ${req.url()} — ${reason}${m ? ` (mocked by browser_mock #${m})` : ""}`, "", tab);
     });
     page.on("response", res => {
-      if (res.status() >= 400) this.pushLog("network", `${res.status()} ${res.request().method()} ${res.url()}`, "", tab);
+      if (res.status() < 400) return;
+      const m = res.headers()["x-sidepick-mock"];
+      this.pushLog("network", `${res.status()} ${res.request().method()} ${res.url()}${m ? ` (mocked by browser_mock #${m})` : ""}`, "", tab);
     });
     page.on("dialog", async d => {
       const type = d.type();
@@ -1629,6 +1638,7 @@ class Engine {
     const s = this.sessions.get(tab.owner);
     tab.owner = null;
     tab.ownVp = null;
+    this.updateFetch(tab).catch(() => {});
     if (!s) return;
     if (s.tab === tab) s.tab = null;
     this.holdShared(s);
@@ -1778,9 +1788,12 @@ class Engine {
     const s = this.sessions.get(id);
     if (!s) return;
     this.sessions.delete(id);
+    this.mockNotes.delete(id);
     if (this.sharedBy && this.sharedBy.id === id) this.sharedBy = null;
+    if (this.mocks.some(m => m.owner === id)) await this.removeMocks(m => m.owner === id, `chat ${s.n} ended`);
     for (const t of this.tabs.filter(x => x.owner === id)) {
       t.owner = null;
+      await this.updateFetch(t);
       await this.setFocusEmu(t, false);
       if (this.tabs.length > 1 && !(await this.pageVisible(t))) await t.page.close().catch(() => {});
     }
@@ -1936,7 +1949,7 @@ class Engine {
         return { id: e.id, kind: e.kind, text: e.text.slice(0, 300), where: mapped[0] ? mapped[0].src.replace(/^.*\/(?=[^/]+\/[^/]+$)/, "") : "", count: e.count };
       })
     );
-    const requests = tab ? this.failedRequests(tab).map(r => ({ seq: r.seq, status: r.error ? "ERR" : r.status, method: r.method, url: r.url.replace(/^https?:\/\/[^/]+/, "") })) : [];
+    const requests = tab ? this.failedRequests(tab).map(r => ({ seq: r.seq, status: r.error ? "ERR" : r.status, method: r.method, url: r.url.replace(/^https?:\/\/[^/]+/, "") + (r.mock ? ` (mocked #${r.mock})` : "") })) : [];
     return { t: "errorList", items: items.reverse(), requests };
   }
 
@@ -1965,7 +1978,7 @@ class Engine {
     }
     const reqs = this.failedRequests(tab);
     if (reqs.length) {
-      lines.push("", "Failed requests on this page (full payload and response: browser_network({ id })):", ...reqs.map(r => `  #${r.seq}  ${r.error ? "ERR" : r.status} ${r.method} ${r.url}${r.error ? ` — ${r.error}` : ""}`));
+      lines.push("", "Failed requests on this page (full payload and response: browser_network({ id })):", ...reqs.map(r => `  #${r.seq}  ${r.error ? "ERR" : r.status} ${r.method} ${r.url}${r.error ? ` — ${r.error}` : ""}${r.mock ? ` (mocked by browser_mock #${r.mock})` : ""}`));
     }
     const pick = { report: lines.join("\n"), chain, selector: "", url: tab.page.url(), at: Date.now() };
     this.picks.unshift(pick);
@@ -2059,6 +2072,7 @@ class Engine {
         ms: null,
         size: null,
         done: false,
+        mock: (tab.mockedIds && tab.mockedIds.get(ev.requestId)) || 0,
       };
       live.set(ev.requestId, e);
       pending.set(ev.requestId, e.at);
@@ -2172,6 +2186,7 @@ class Engine {
       const cut = (t, label) => (t.length > max ? `${t.slice(0, max)}\n… (${label} is ${t.length} chars; pass maxChars to see more)` : t);
       const out = [
         `#${e.seq} ${e.method} ${e.url}`,
+        ...(e.mock ? [`Mocked: answered by browser_mock #${e.mock}${this.mocks.some(m => m.id === e.mock) ? ` (${mockLib.describe(this.mocks.find(m => m.id === e.mock))})` : " (since removed)"}, not by the server`] : []),
         `Status: ${e.error ? `FAILED — ${e.error}` : e.status ? `${e.status} ${e.statusText || ""}`.trim() : "pending"}${e.fromCache ? " (from cache)" : ""}${e.redirectedTo ? `  → redirected to ${e.redirectedTo}` : ""}`,
         `Type: ${e.type}${e.mime ? `  ${e.mime}` : ""}  Time: ${e.ms == null ? "pending" : e.ms + "ms"}${e.ttfb != null ? ` (first byte ${e.ttfb}ms)` : ""}  Size: ${kb(e.size) || "?"}${e.remote ? `  Server: ${e.remote}` : ""}`,
       ];
@@ -2220,13 +2235,156 @@ class Engine {
     const lines = rows.map(e => {
       const st = e.error ? "ERR" : e.status || "…";
       const url = origin && e.url.startsWith(origin) ? e.url.slice(origin.length) || "/" : e.url;
-      return `#${e.seq}  ${String(st).padEnd(3)} ${e.method.padEnd(6)} ${e.type.padEnd(8)} ${(e.ms == null ? "…" : e.ms + "ms").padStart(7)} ${kb(e.size).padStart(8)}  ${url.length > 160 ? url.slice(0, 160) + "…" : url}${e.error ? `  — ${e.error}` : ""}`;
+      return `#${e.seq}  ${String(st).padEnd(3)} ${e.method.padEnd(6)} ${e.type.padEnd(8)} ${(e.ms == null ? "…" : e.ms + "ms").padStart(7)} ${kb(e.size).padStart(8)}  ${url.length > 160 ? url.slice(0, 160) + "…" : url}${e.error ? `  — ${e.error}` : ""}${e.mock ? `  [mocked #${e.mock}]` : ""}`;
     });
     return text(
       `${total > rows.length ? `Showing the last ${rows.length} of ${total} matching requests` : `${rows.length} request${rows.length === 1 ? "" : "s"}`}${args.allTabs ? " (all tabs)" : ` (tab ${tabIdx})`}${types && !args.types ? ", API calls and documents only (all:true for everything)" : ""}. Details with headers and bodies: browser_network({ id: N }).\n` +
         lines.join("\n") +
         `\n(latest seq ${this.netSeq})`
     );
+  }
+
+  // ---------- request mocking (browser_mock) ----------
+  // A mock made by a session working in the shared tab applies to the user's
+  // tabs (every tab no session has to itself); one made in a session's own tab
+  // applies to that session's tabs. Mocks go away when their session ends.
+  mocksFor(tab) {
+    if (!tab) return [];
+    return this.mocks.filter(m => (m.own ? tab.owner === m.owner : !tab.owner));
+  }
+
+  // One set of request rules per tab (Chrome keeps one per protocol session):
+  // the side-by-side page's own load, and API calls while the tab has mocks.
+  async updateFetch(tab) {
+    if (!tab || !tab.cdp || !this.tabs.includes(tab)) return;
+    const patterns = [];
+    if (this.shellTab() === tab) patterns.push({ urlPattern: "*", resourceType: "Document", requestStage: "Request" });
+    // A CORS preflight (OPTIONS) pauses under its request's type too, so a mock can answer it.
+    if (this.mocksFor(tab).length) for (const resourceType of ["Fetch", "XHR"]) patterns.push({ urlPattern: "*", resourceType, requestStage: "Request" });
+    const key = JSON.stringify(patterns);
+    if (tab.fetchKey === key) return;
+    tab.fetchKey = key;
+    if (patterns.length) await tab.cdp.send("Fetch.enable", { patterns }).catch(e => log("Fetch.enable", e.message));
+    else await tab.cdp.send("Fetch.disable").catch(() => {});
+  }
+
+  async updateFetchAll() {
+    await Promise.all(this.tabs.map(t => this.updateFetch(t)));
+  }
+
+  // A paused fetch/XHR (or its CORS preflight): a mock answers it, delays it, or lets it through.
+  async onApiRequest(tab, ev) {
+    const send = (method, params) => tab.cdp.send(method, { requestId: ev.requestId, ...params }).catch(e => log("mock", method, e.message));
+    const hit = mockLib.findMock(this.mocksFor(tab), ev.request, ev.resourceType);
+    if (!hit) return send("Fetch.continueRequest");
+    const m = hit.mock;
+    if (hit.preflight) return send("Fetch.fulfillRequest", mockLib.preflightResponse(ev.request));
+    m.hits++;
+    if (m.left != null) m.left--;
+    if (ev.networkId) {
+      if (!tab.mockedIds) tab.mockedIds = new Map();
+      tab.mockedIds.set(ev.networkId, m.id);
+      if (tab.mockedIds.size > 500) tab.mockedIds.delete(tab.mockedIds.keys().next().value);
+      const e = tab.netLive && tab.netLive.get(ev.networkId);
+      if (e) e.mock = m.id;
+    }
+    this.pushUiSoon();
+    if (m.delayMs) await sleep(m.delayMs);
+    if (this.tabs.includes(tab)) {
+      if (m.fail) await send("Fetch.failRequest", { errorReason: mockLib.FAIL_REASON });
+      else if (mockLib.answers(m)) await send("Fetch.fulfillRequest", mockLib.fulfillParams(m, ev.request));
+      else await send("Fetch.continueRequest");
+    }
+    // Only after the answer: with no mocks left, interception is turned off,
+    // and Chrome lets a request still paused then go to the server.
+    if (m.left === 0) this.removeMocks(x => x === m, "used up").catch(() => {});
+  }
+
+  // Removes the mocks that match `which`. by: "user" tells their sessions in
+  // their next tool result; anything else is only logged.
+  async removeMocks(which, by) {
+    const gone = this.mocks.filter(which);
+    if (!gone.length) return gone;
+    this.mocks = this.mocks.filter(m => !gone.includes(m));
+    if (by === "user") {
+      for (const m of gone) {
+        if (!m.owner) continue;
+        const notes = this.mockNotes.get(m.owner) || [];
+        notes.push(`#${m.id} (${mockLib.describe(m)})`);
+        this.mockNotes.set(m.owner, notes);
+      }
+    }
+    log(`mocks removed (${by}):`, gone.map(m => `#${m.id}`).join(" "));
+    await this.updateFetchAll();
+    this.pushUiAll();
+    return gone;
+  }
+
+  // For the next tool result of the running session: the mocks the user removed.
+  takeMockNote(s) {
+    const notes = s && this.mockNotes.get(s.id);
+    if (!notes || !notes.length) return "";
+    this.mockNotes.delete(s.id);
+    return `[The user removed ${notes.length === 1 ? "your mock" : "your mocks"} ${notes.join(", ")} from the browser toolbar: those requests get the real answers again. Don't add ${notes.length === 1 ? "it" : "them"} back unless the user asks.]`;
+  }
+
+  // The mocks the toolbar shows in a tab.
+  mockState(tab) {
+    return this.mocksFor(tab).map(m => {
+      const s = m.owner && this.sessions.get(m.owner);
+      return { id: m.id, label: mockLib.describe(m), hits: m.hits, who: m.agent || (s && s.agent) || "An agent" };
+    });
+  }
+
+  pushUiAll() {
+    for (const t of this.tabs) this.pushUi(t);
+  }
+
+  async mockTool(args) {
+    const text = t => [{ type: "text", text: t }];
+    const s = this.ctxSession();
+    const tab = this.cur;
+    const action = args.action || (args.url ? "add" : "list");
+    const where = tab && tab.owner ? "this session's own tab" : "the user's tabs (the shared tab and any other tab no agent session has to itself)";
+    const mine = () => this.mocksFor(tab);
+    const list = () => {
+      const rows = mine();
+      if (!rows.length) return "No mocks: every request gets the real answer.";
+      return `Mocks on ${where} (newest wins when several match):\n` + rows.map(m => `  #${m.id}  ${mockLib.describe(m)}  — caught ${m.hits} request${m.hits === 1 ? "" : "s"}${m.left != null ? `, ${m.left} more to go` : ""}${m.owner && s && m.owner !== s.id ? " (set by another session)" : ""}`).join("\n");
+    };
+    switch (action) {
+      case "list":
+        return text(list());
+      case "add": {
+        const m = mockLib.makeMock(args, ++this.mockSeq);
+        m.owner = s ? s.id : "";
+        m.own = !!(tab && tab.owner);
+        m.agent = (toolCtx.getStore() || {}).agent || "";
+        this.mocks.push(m);
+        await this.updateFetchAll();
+        this.pushUiAll();
+        log(`mock #${m.id} added:`, mockLib.describe(m));
+        return text(
+          `Mock #${m.id}: ${mockLib.describe(m)}${m.times ? ` (the next ${m.times} matching request${m.times === 1 ? "" : "s"})` : ""}, on ${where}. ` +
+            `It applies to requests from now on: reload the page (browser_navigate action reload) or repeat the action if the data was already loaded. ` +
+            `The user sees a mocks badge in the toolbar. Remove it with browser_mock({ action: "remove", id: ${m.id} }) or action "clear" when you are done; mocks also end with this chat.\n` +
+            "Mocked requests are marked [mocked #N] in browser_network and in errors, so a mocked failure is not a bug to chase."
+        );
+      }
+      case "remove": {
+        if (args.id == null) throw new Error('Pass id: the mock number from browser_mock({ action: "list" })');
+        const gone = await this.removeMocks(m => m.id === Number(args.id) && mine().includes(m), "agent");
+        if (!gone.length) return text(`No mock #${args.id} here.\n${list()}`);
+        return text(`Removed mock #${args.id}.\n${list()}`);
+      }
+      case "clear": {
+        const gone = await this.removeMocks(m => mine().includes(m) && (!s || !m.owner || m.owner === s.id || args.all), "agent");
+        const left = mine();
+        return text(`Removed ${gone.length} mock${gone.length === 1 ? "" : "s"}.${left.length ? ` ${left.length} set by another session stay${left.length === 1 ? "s" : ""} (pass all: true to remove those too).` : " Every request gets the real answer again."}`);
+      }
+      default:
+        throw new Error('action is add, list, remove or clear');
+    }
   }
 
   // ---------- side-by-side view ----------
@@ -2337,7 +2495,7 @@ class Engine {
       if (cur) {
         // Back to the page the pane in use is showing.
         const url = await withTimeout(cur.page.mainFrame().evaluate(() => (window.__cbShell ? window.__cbShell.leaderUrl() : location.href)), 3000, "pane url").catch(() => cur.page.url());
-        await cur.cdp.send("Fetch.disable").catch(() => {});
+        await this.updateFetch(cur);
         this.override = prev || null;
         cur.viewportKey = null;
         if (cur === this.active) await this.applyViewport();
@@ -2366,7 +2524,7 @@ class Engine {
       tab.viewportKey = null;
       await this.applyViewport();
     }
-    await tab.cdp.send("Fetch.enable", { patterns: [{ urlPattern: "*", resourceType: "Document", requestStage: "Request" }] });
+    await this.updateFetch(tab);
     await tab.page.evaluate(u => location.replace(u), url).catch(() => {});
     this.pushUi();
   }
@@ -2437,6 +2595,7 @@ class Engine {
       bridge: this.bridgeConnected(),
       // The coding agents of the editor window that gets picks, and the one picks go to.
       agent: this.agentState(),
+      mocks: this.mockState(tab),
       sweep: tab && tab.sweep ? { on: true, paused: !!tab.sweep.paused, done: !!tab.sweep.done, label: tab.sweep.label || "" } : { on: false },
       // Claude works in a background tab: the title of that tab, for the notice in this one.
       away: tab ? this.awayFor(tab) : "",
@@ -3394,6 +3553,12 @@ class Engine {
         return J({ on: this.touchPanes });
       case "errors":
         return J(await this.errorSummary(tab));
+      case "unmock": {
+        // The toolbar's mocks popover: × on one mock (id), or Clear all.
+        const here = this.mocksFor(tab);
+        await this.removeMocks(m => here.includes(m) && (msg.id == null || m.id === Number(msg.id)), "user");
+        return J({ mocks: this.mockState(tab) });
+      }
       case "sendErrors": {
         const n = await this.sendErrors(Array.isArray(msg.ids) ? msg.ids : null, this.bridgeTarget());
         return J({ text: n ? this.sentText(n === 1 ? "Error" : `${n} errors`) : "" });
@@ -4099,6 +4264,8 @@ class Engine {
           this.sizeReleased = null;
           note = (note ? note + "\n" : "") + `[The user resized the browser window, so the fixed size you set (${rel.size}) was released: the page fits the window again. Set it again with browser_viewport only if you still need that size.]`;
         }
+        const mockNote = this.takeMockNote(s);
+        if (mockNote) note = (note ? note + "\n" : "") + mockNote;
         this.recentTools.push(`${name}${s ? "#" + s.n : ""}@${new Date().toISOString().slice(11, 19)}`);
         if (this.recentTools.length > 12) this.recentTools.shift();
         let sized = null;
@@ -4474,6 +4641,9 @@ class Engine {
 
       case "network":
         return this.networkTool(args);
+
+      case "mock":
+        return this.mockTool(args);
 
       case "react": {
         const res = await fr.evaluate(spec => (window.__cb && window.__cb.react ? window.__cb.react(spec) : { error: "page helper not loaded yet" }), {

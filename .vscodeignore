@@ -11,3 +11,4 @@ HANDOFF.md
 dev/**
 test/**
 .gitignore
+.claude/**
