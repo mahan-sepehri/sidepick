@@ -36,128 +36,144 @@
 
 <script type="application/ld+json">
 {
-  "@context": "https://schema.org",
-  "@graph": [
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "SoftwareApplication",
+   "@id": "https://mahan-sepehri.github.io/sidepick/#app",
+   "name": "Sidepick",
+   "applicationCategory": "DeveloperApplication",
+   "applicationSubCategory": "VS Code extension",
+   "operatingSystem": "macOS, Windows",
+   "description": "A shared browser for Claude Code and Codex: a real Chrome window next to VS Code and Cursor that you and your coding agent both see and drive. Pick elements into the prompt, tweak the page by hand and send the changes to the agent, verify changes after hot reload, measure spacing and test every screen size. React dev builds add component names, props, hooks and source lines.",
+   "featureList": [
+    "Pick an element to send its context to Claude Code or Codex",
+    "Tweak: VisBug-style visual editing of text, font size, weight, colours, spacing, border, radius and element order, sent to the coding agent",
+    "Verify a code change after hot reload",
+    "Side-by-side phone, tablet and desktop views and a screen size sweep",
+    "Measure sizes and distances",
+    "Mark up the page and send an annotated screenshot",
+    "Fill forms with valid test data",
+    "React component inspection: component names, props, hooks and source lines in React dev builds",
+    "MCP browser tools for navigation, interaction, console, network and screenshots"
+   ],
+   "url": "https://mahan-sepehri.github.io/sidepick/",
+   "image": "https://mahan-sepehri.github.io/sidepick/images/hero.jpg",
+   "screenshot": "https://mahan-sepehri.github.io/sidepick/images/hero.jpg",
+   "downloadUrl": "https://marketplace.visualstudio.com/items?itemName=mahan-sepehri.sidepick",
+   "installUrl": "https://marketplace.visualstudio.com/items?itemName=mahan-sepehri.sidepick",
+   "softwareVersion": "0.36.7",
+   "license": "https://opensource.org/licenses/MIT",
+   "isAccessibleForFree": true,
+   "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+   },
+   "author": {
+    "@type": "Person",
+    "name": "mahan-sepehri",
+    "url": "https://github.com/mahan-sepehri"
+   },
+   "sameAs": [
+    "https://github.com/mahan-sepehri/sidepick",
+    "https://marketplace.visualstudio.com/items?itemName=mahan-sepehri.sidepick",
+    "https://open-vsx.org/extension/mahan-sepehri/sidepick"
+   ]
+  },
+  {
+   "@type": "WebSite",
+   "@id": "https://mahan-sepehri.github.io/sidepick/#site",
+   "name": "Sidepick",
+   "url": "https://mahan-sepehri.github.io/sidepick/",
+   "inLanguage": "en"
+  },
+  {
+   "@type": "FAQPage",
+   "mainEntity": [
     {
-      "@type": "SoftwareApplication",
-      "@id": "https://mahan-sepehri.github.io/sidepick/#app",
-      "name": "Sidepick",
-      "applicationCategory": "DeveloperApplication",
-      "applicationSubCategory": "VS Code extension",
-      "operatingSystem": "macOS, Windows",
-      "description": "A shared browser for Claude Code and Codex: a real Chrome window next to VS Code and Cursor that you and your coding agent both see and drive. Pick elements into the prompt, tweak the page by hand and send the changes to the agent, verify changes after hot reload, measure spacing and test every screen size. React dev builds add component names, props, hooks and source lines.",
-      "featureList": [
-        "Pick an element to send its context to Claude Code or Codex",
-        "Tweak: VisBug-style visual editing of text, font size, weight, colours, spacing, border, radius and element order, sent to the coding agent",
-        "Verify a code change after hot reload",
-        "Side-by-side phone, tablet and desktop views and a screen size sweep",
-        "Measure sizes and distances",
-        "Mark up the page and send an annotated screenshot",
-        "Fill forms with valid test data",
-        "React component inspection: component names, props, hooks and source lines in React dev builds",
-        "MCP browser tools for navigation, interaction, console, network and screenshots"
-      ],
-      "url": "https://mahan-sepehri.github.io/sidepick/",
-      "image": "https://mahan-sepehri.github.io/sidepick/images/hero.jpg",
-      "screenshot": "https://mahan-sepehri.github.io/sidepick/images/hero.jpg",
-      "downloadUrl": "https://marketplace.visualstudio.com/items?itemName=mahan-sepehri.sidepick",
-      "installUrl": "https://marketplace.visualstudio.com/items?itemName=mahan-sepehri.sidepick",
-      "softwareVersion": "0.36.7",
-      "license": "https://opensource.org/licenses/MIT",
-      "isAccessibleForFree": true,
-      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-      "author": { "@type": "Person", "name": "mahan-sepehri", "url": "https://github.com/mahan-sepehri" },
-      "sameAs": [
-        "https://github.com/mahan-sepehri/sidepick",
-        "https://marketplace.visualstudio.com/items?itemName=mahan-sepehri.sidepick",
-        "https://open-vsx.org/extension/mahan-sepehri/sidepick"
-      ]
+     "@type": "Question",
+     "name": "How is Sidepick different from Playwright MCP or Cursor's browser?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Playwright-style MCP servers drive a browser you usually don't watch, and you can't point at things. Sidepick is one tab that you and your agent share: you see every action live, you can take over at any moment, and picking an element hands the agent its context, including the React component and source line in a React dev build. It also adds verify after hot reload, a React inspector, network bodies and side-by-side devices."
+     }
     },
     {
-      "@type": "WebSite",
-      "@id": "https://mahan-sepehri.github.io/sidepick/#site",
-      "name": "Sidepick",
-      "url": "https://mahan-sepehri.github.io/sidepick/",
-      "inLanguage": "en"
+     "@type": "Question",
+     "name": "Is Sidepick a Chrome extension? Do I need to install one?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. Sidepick is an extension for VS Code and Cursor, and nothing is added to your own Chrome. It opens a separate Chrome window with its own profile, so your everyday browser, its extensions, history and logins are left alone. On first start it downloads its own Chromium (“Chrome for Testing”, about 200 MB, once) into ~/.sidepick/chromium. Until that finishes it borrows an installed Chrome, Edge or Brave, so you don't need Google Chrome installed."
+     }
     },
     {
-      "@type": "FAQPage",
-      "mainEntity": [
-         {
-          "@type": "Question",
-          "name": "How is Sidepick different from Playwright MCP or Cursor's browser?",
-          "acceptedAnswer": {
-           "@type": "Answer",
-           "text": "Playwright-style MCP servers drive a browser you usually don't watch, and you can't point at things. Sidepick is one tab that you and your agent share: you see every action live, you can take over at any moment, and picking an element hands the agent its context, including the React component and source line in a React dev build. It also adds verify after hot reload, a React inspector, network bodies and side-by-side devices."
-          }
-         },
-         {
-          "@type": "Question",
-          "name": "Is Sidepick a VisBug alternative for VS Code and Cursor?",
-          "acceptedAnswer": {
-           "@type": "Answer",
-           "text": "For developers who work with a coding agent, yes. Sidepick's Tweak tool is inspired by VisBug: you edit text, type, colours, spacing and the order of elements on the live page. The difference is what happens next. Tweak offers only the values your project's CSS already has, keeps unsent edits across reloads, and sends the changes to Claude Code or Codex with class names, tokens and source lines, so they end up in your code. Sidepick is a separate project and is not affiliated with VisBug or Google."
-          }
-         },
-         {
-          "@type": "Question",
-          "name": "Does Tweak only work with Tailwind?",
-          "acceptedAnswer": {
-           "@type": "Answer",
-           "text": "No. Tweak reads the values from the page's own CSS, so Tailwind, Bootstrap, plain CSS with custom properties, CSS modules and CSS-in-JS all work. Class names that a build tool generated are never suggested to your agent."
-          }
-         },
-         {
-          "@type": "Question",
-          "name": "Does it work with the Claude Code CLI in a terminal?",
-          "acceptedAnswer": {
-           "@type": "Answer",
-           "text": "Yes. The MCP tools work in any Claude Code session that has the server registered. Picks go straight into the prompt of the Claude Code VS Code extension; from the CLI, ask Claude to call browser_picked, or copy picks to the clipboard."
-          }
-         },
-         {
-          "@type": "Question",
-          "name": "Does it work with Codex?",
-          "acceptedAnswer": {
-           "@type": "Answer",
-           "text": "Yes, with OpenAI's Codex extension for VS Code and Cursor. Register with “Sidepick: Register MCP Server with Codex” and choose Codex in the toolbar's agent menu. The Codex CLI gets the same tools."
-          }
-         },
-         {
-          "@type": "Question",
-          "name": "Does Sidepick send my browsing data anywhere?",
-          "acceptedAnswer": {
-           "@type": "Answer",
-           "text": "Sidepick itself sends nothing to a server of its own: there is no account, telemetry or analytics, and the code is open for you to check. The engine runs on your machine and only listens on 127.0.0.1, with a random token. Its only download is a one-time Chromium build from Google's Chrome for Testing. Chrome itself may contact Google services, as any Chrome does. What your agent reads through the browser_* tools, such as page text, screenshots, console output and network responses, becomes part of your Claude Code or Codex conversation, and so goes to Anthropic or OpenAI like the rest of that conversation. A pick card you send is part of your prompt the same way."
-          }
-         },
-         {
-          "@type": "Question",
-          "name": "What can my agent do in the browser?",
-          "acceptedAnswer": {
-           "@type": "Answer",
-           "text": "Anything you could do in that tab: open pages, click, type, upload files, run JavaScript in the page and read the console and network traffic, including request headers and bodies. Sign-ins in the Sidepick profile persist between sessions. That is what makes it useful for development, and also why it is a development browser: use it for your own apps and test accounts, not for banking or personal accounts."
-          }
-         },
-         {
-          "@type": "Question",
-          "name": "Does it work with Vue, Svelte, Angular or plain HTML?",
-          "acceptedAnswer": {
-           "@type": "Answer",
-           "text": "Yes. Picking, inspecting, measuring, Tweak, verify and every browser tool work on any web page. React dev builds get more: component names, props, hooks, context and the source line of a picked element. Vue and Svelte dev builds get the component name. Other stacks get the element's description, its place on the page, and its styles and HTML."
-          }
-         },
-         {
-          "@type": "Question",
-          "name": "Which platforms are supported?",
-          "acceptedAnswer": {
-           "@type": "Answer",
-           "text": "macOS and Windows, both tested on every change. Linux should work but is untested."
-          }
-         }
-      ]
+     "@type": "Question",
+     "name": "Is Sidepick a VisBug alternative for VS Code and Cursor?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "For developers who work with a coding agent, yes. Sidepick's Tweak tool is inspired by VisBug: you edit text, type, colours, spacing and the order of elements on the live page. The difference is what happens next. Tweak offers only the values your project's CSS already has, keeps unsent edits across reloads, and sends the changes to Claude Code or Codex with class names, tokens and source lines, so they end up in your code. Sidepick is a separate project and is not affiliated with VisBug or Google."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does Tweak only work with Tailwind?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. Tweak reads the values from the page's own CSS, so Tailwind, Bootstrap, plain CSS with custom properties, CSS modules and CSS-in-JS all work. Class names that a build tool generated are never suggested to your agent."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does it work with the Claude Code CLI in a terminal?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes. The MCP tools work in any Claude Code session that has the server registered. Picks go straight into the prompt of the Claude Code VS Code extension; from the CLI, ask Claude to call browser_picked, or copy picks to the clipboard."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does it work with Codex?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes, with OpenAI's Codex extension for VS Code and Cursor. Register with “Sidepick: Register MCP Server with Codex” and choose Codex in the toolbar's agent menu. The Codex CLI gets the same tools."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does Sidepick send my browsing data anywhere?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Sidepick itself sends nothing to a server of its own: there is no account, telemetry or analytics, and the code is open for you to check. The engine runs on your machine and only listens on 127.0.0.1, with a random token. Its only download is a one-time Chromium build from Google's Chrome for Testing. Chrome itself may contact Google services, as any Chrome does.What your agent reads through the browser_* tools, such as page text, screenshots, console output and network responses, becomes part of your Claude Code or Codex conversation, and so goes to Anthropic or OpenAI like the rest of that conversation. A pick card you send is part of your prompt the same way."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "What can my agent do in the browser?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Anything you could do in that tab: open pages, click, type, upload files, run JavaScript in the page and read the console and network traffic, including request headers and bodies. Sign-ins in the Sidepick profile persist between sessions. That is what makes it useful for development, and also why it is a development browser: use it for your own apps and test accounts, not for banking or personal accounts."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does it work with Vue, Svelte, Angular or plain HTML?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes. Picking, inspecting, measuring, Tweak, verify and every browser tool work on any web page. React dev builds get more: component names, props, hooks, context and the source line of a picked element. Vue and Svelte dev builds get the component name. Other stacks get the element's description, its place on the page, and its styles and HTML."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Which platforms are supported?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "macOS and Windows, both tested on every change. Linux should work but is untested."
+     }
     }
-  ]
+   ]
+  }
+ ]
 }
 </script>
 
@@ -434,11 +450,18 @@ html.js .in .segbar i{transform:none}
 
 /* toolbar section */
 .bigbar{position:relative;z-index:6;display:flex;flex-direction:column;align-items:center;margin:0 0 80px}
-.bighint{margin:0 0 14px;font:500 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.bighint{margin:0 0 14px;font:500 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:#fff}
 .bigbar .tbar{position:relative;left:auto;bottom:auto;transform:none;padding:8px;gap:6px;border-radius:14px}
 .bigbar .tbar button{display:grid;place-items:center;width:52px;height:52px;border-radius:10px;border:0;padding:0;background:none;color:#cfcbc1;cursor:pointer;transition:background .15s,color .15s}
 .bigbar .tbar button:hover,.bigbar .tbar button.hi,.bigbar .tbar button[aria-expanded="true"]{background:var(--or);color:#111}
 .bigbar .tbar .ic{width:24px;height:24px}
+.tbglow{position:absolute;left:-3px;top:-3px;width:calc(100% + 6px);height:calc(100% + 6px);overflow:visible;pointer-events:none}
+.tbglow rect{fill:none;stroke:url(#tbg);stroke-linecap:round;stroke-dasharray:22 28;animation:tbrun 6s linear infinite}
+.tbglow .ln{stroke-width:2}
+.tbglow .gl{stroke-width:5;opacity:.85}
+@keyframes tbrun{to{stroke-dashoffset:-100}}
+html.paused .tbglow rect{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.tbglow rect{animation:none}}
 .bigbar .tbar .sep{width:1px;background:#33322e;margin:8px 4px;height:auto}
 .tpop{position:absolute;top:calc(100% + 14px);left:50%;width:586px;max-width:calc(100vw - 24px);z-index:20;border:1px solid var(--line2);border-radius:14px;background:#181816;box-shadow:0 40px 90px -30px rgba(0,0,0,.9),0 0 0 6px rgba(255,255,255,.02);transform-origin:var(--ox,50%) 0;animation:tpin .22s var(--out)}
 .tpop[hidden]{display:none}
@@ -791,6 +814,7 @@ touch on phone and tablet
     <div class="bigbar" data-reveal>
       <p class="bighint">Hover or tap a tool to see it in use</p>
       <div class="tbar" id="bigbar" role="toolbar" aria-label="Sidepick toolbar">
+        <svg class="tbglow" aria-hidden="true"><defs><linearGradient id="tbg" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#9cd34e"/><stop offset=".5" stop-color="#ffc53d"/><stop offset="1" stop-color="#b38bff"/></linearGradient><filter id="tbblur" x="-10%" y="-60%" width="120%" height="220%"><feGaussianBlur stdDeviation="4"/></filter></defs><rect class="gl" x="0" y="0" width="100%" height="100%" rx="17" pathLength="100" filter="url(#tbblur)"/><rect class="ln" x="0" y="0" width="100%" height="100%" rx="17" pathLength="100"/></svg>
         <button type="button" data-f="pick" aria-label="Pick" data-t="Pick" data-d="Click an element. A short card with its context lands in your agent&#39;s prompt." aria-expanded="false" aria-controls="tpop"><svg class="ic" aria-hidden="true"><use href="#i-pick"/></svg></button>
         <button type="button" data-f="ann" aria-label="Mark up" data-t="Mark up" data-d="Draw rectangles and arrows on the page, add a note, send the marked screenshot." aria-expanded="false" aria-controls="tpop"><svg class="ic" aria-hidden="true"><use href="#i-annotate"/></svg></button>
         <button type="button" data-f="tweak" aria-label="Tweak" data-t="Tweak" data-d="Change text, size, colour and spacing by hand. Your agent makes the changes in the code." aria-expanded="false" aria-controls="tpop"><svg class="ic" aria-hidden="true"><use href="#i-tweak"/></svg></button>
@@ -1026,6 +1050,7 @@ shows whether the element now matches.</span></pre>
     <h2 id="faq-h" class="big split">Questions.</h2>
     <div>
       <details open><summary>How is Sidepick different from Playwright MCP or Cursor's browser?</summary><p>Playwright-style MCP servers drive a browser you usually don't watch, and you can't point at things. Sidepick is one tab that you and your agent share: you see every action live, you can take over at any moment, and picking an element hands the agent its context, including the React component and source line in a React dev build. It also adds verify after hot reload, a React inspector, network bodies and side-by-side devices.</p></details>
+      <details><summary>Is Sidepick a Chrome extension? Do I need to install one?</summary><p>No. Sidepick is an extension for VS Code and Cursor, and nothing is added to your own Chrome. It opens a separate Chrome window with its own profile, so your everyday browser, its extensions, history and logins are left alone. On first start it downloads its own Chromium (“Chrome for Testing”, about 200 MB, once) into <code>~/.sidepick/chromium</code>. Until that finishes it borrows an installed Chrome, Edge or Brave, so you don't need Google Chrome installed.</p></details>
       <details><summary>Is Sidepick a VisBug alternative for VS Code and Cursor?</summary><p>For developers who work with a coding agent, yes. Sidepick's Tweak tool is inspired by VisBug: you edit text, type, colours, spacing and the order of elements on the live page. The difference is what happens next. Tweak offers only the values your project's CSS already has, keeps unsent edits across reloads, and sends the changes to Claude Code or Codex with class names, tokens and source lines, so they end up in your code. Sidepick is a separate project and is not affiliated with VisBug or Google.</p></details>
       <details><summary>Does Tweak only work with Tailwind?</summary><p>No. Tweak reads the values from the page's own CSS, so Tailwind, Bootstrap, plain CSS with custom properties, CSS modules and CSS-in-JS all work. Class names that a build tool generated are never suggested to your agent.</p></details>
       <details><summary>Does it work with the Claude Code CLI in a terminal?</summary><p>Yes. The MCP tools work in any Claude Code session that has the server registered. Picks go straight into the prompt of the Claude Code VS Code extension; from the CLI, ask Claude to call <code>browser_picked</code>, or copy picks to the clipboard.</p></details>
