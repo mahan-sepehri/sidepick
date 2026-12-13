@@ -23,11 +23,7 @@ You and your agent see and drive the same tab. Point at anything on the page, an
 
 <br>
 
-https://github.com/user-attachments/assets/2bd13403-87bb-4067-b45f-41e20c832765
-
-<br>
-
-<img src="docs/images/hero.jpg" alt="An agent chat (Claude Code) in the editor on the left, the shared Chrome window on the right with its toolbar and an element picked" width="100%">
+<img src="docs/images/open-pick-change.gif" alt="Click Browser in the VS Code status bar and Sidepick opens beside the editor on a start page listing the local dev servers. Open the shop, pick its Add to cart button, and the pick lands in the Claude Code chat. Ask to make the button orange and full width; Claude edits the CSS and the page reloads with orange buttons." width="100%">
 
 </div>
 
@@ -102,7 +98,7 @@ Install the Sidepick extension for me:
 ### After installing
 
 1. **Connect it to your agent:** after a reload, Sidepick asks *"Register its browser tools with Claude Code?"* → click **Register**. With the Codex extension installed it also offers to register with Codex. (Or run **Sidepick: Register MCP Server with Claude Code** / **…with Codex** from the Command Palette.)
-2. **Open it:** <kbd>Ctrl</kbd>+<kbd>⌘</kbd>+<kbd>B</kbd> on macOS, <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>B</kbd> on Windows/Linux, or click **🌐 Browser** in the status bar.
+2. **Open it:** <kbd>Ctrl</kbd>+<kbd>⌘</kbd>+<kbd>B</kbd> on macOS, <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>B</kbd> on Windows/Linux, click **🌐 Browser** at the right end of the status bar, or run **Sidepick: Open** from the Command Palette. Your agent can also open it on its own: its first `browser_*` tool call starts the browser.
 3. **Start a new Claude Code session or Codex chat** so it picks up the `browser_*` tools. Try: *"open localhost:3000 and tell me what's broken"*.
 
 > On first start the engine downloads its own Chromium ("Chrome for Testing", about 200 MB, once) into `~/.sidepick/chromium`. Until then it uses an installed Chrome, Edge or Brave if there is one.

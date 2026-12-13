@@ -614,6 +614,9 @@ ol.how li+li{padding-left:28px;border-left:1px solid var(--line)}
 ol.how li::before{content:"0" counter(s);display:block;font:500 46px/1 var(--mono);letter-spacing:-.05em;color:var(--ink);margin-bottom:16px}
 ol.how strong{color:var(--ink);font-weight:500}
 .note{margin-top:40px;color:var(--mute);font-size:14.5px}
+.openvid{margin:40px 0 0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#111110}
+.openvid video{display:block;width:100%;height:auto}
+.openvid figcaption{padding:12px 16px;font-size:13px;color:var(--dim);border-top:1px solid var(--line)}
 @media (max-width:900px){.inst,ol.how{grid-template-columns:1fr}ol.how li+li{border-left:0;padding-left:0}}
 
 /* faq */
@@ -1148,7 +1151,7 @@ shows whether the element now matches.</span></pre>
     </div>
     <figure class="shot" data-reveal style="margin:0">
       <picture><source srcset="images/hero.webp" type="image/webp"><img src="images/hero.jpg" width="2400" height="1350" loading="lazy" decoding="async" alt="Claude Code in VS Code on the left with a Sidepick pick card in the prompt; the shared Chrome window on the right with a plan card picked and the Sidepick toolbar at the bottom"></picture>
-      <figcaption><span>Claude Code + Sidepick, picking a plan card on a signup page</span><span class="lbl">Screenshot</span></figcaption>
+      <figcaption>Click <strong>Browser</strong> in the status bar and Sidepick opens beside the editor, listing the dev servers running on your machine. Pick an element, ask for a change, and watch the page update.</figcaption>
     </figure>
     <div class="two">
       <figure class="shot" data-reveal style="margin:0"><picture><source srcset="images/side-by-side.webp" type="image/webp"><img src="images/side-by-side.jpg" width="3200" height="1520" loading="lazy" decoding="async" alt="Sidepick side by side view: the same page at phone, tablet and desktop sizes"></picture><figcaption><span>Side by side: phone, tablet, desktop</span></figcaption></figure>
@@ -1186,9 +1189,13 @@ shows whether the element now matches.</span></pre>
     </div>
     <ol class="how">
       <li data-reveal><strong>Connect it to your agent.</strong> After a reload, Sidepick asks to register its browser tools with Claude Code (and Codex, if installed). Click Register.</li>
-      <li data-reveal style="--d:100ms"><strong>Open it.</strong> <kbd>Ctrl</kbd> <kbd>⌘</kbd> <kbd>B</kbd> on macOS, <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>B</kbd> on Windows, or click Browser in the status bar.</li>
+      <li data-reveal style="--d:100ms"><strong>Open it.</strong> <kbd>Ctrl</kbd> <kbd>⌘</kbd> <kbd>B</kbd> on macOS, <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>B</kbd> on Windows and Linux, click <strong>Browser</strong> at the right end of the status bar, or run <strong>Sidepick: Open</strong> from the Command Palette.</li>
       <li data-reveal style="--d:200ms"><strong>Start a new chat.</strong> A new Claude Code session or Codex chat picks up the <code>browser_*</code> tools.</li>
     </ol>
+    <figure class="openvid" data-reveal>
+      <video src="images/open-pick-change.mp4" poster="images/open-pick-change.jpg" width="1470" height="1060" autoplay muted loop playsinline preload="metadata" aria-label="Click Browser in the VS Code status bar; Sidepick opens on a start page listing the local dev servers. Open the shop, pick a button, ask Claude Code to change it, and the page reloads with the change."></video>
+      <figcaption>Click <strong>Browser</strong> in the status bar. Sidepick opens beside the editor, on a start page that lists the dev servers running on your machine.</figcaption>
+    </figure>
     <p class="notice"><b>Note</b><span>Sidepick is a <strong>development browser</strong>. Your agent can interact with pages, run JavaScript in them and read their network traffic, and what it reads goes into your agent conversation. Use it for the apps you build and test accounts, not for banking or personal accounts. <a href="#faq">Privacy details</a></span></p>
     <p class="note">Other ways to install (a .vsix file, from source, or letting your agent do it) are in the <a href="https://github.com/mahan-sepehri/sidepick#-install">README</a>.</p>
   </div>
