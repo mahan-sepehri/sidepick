@@ -11,6 +11,7 @@ You and your agent see and drive the same tab. Point at anything on the page, an
 [![Open VSX](https://img.shields.io/open-vsx/v/mahan-sepehri/sidepick?label=Open%20VSX&color=a60ee5)](https://open-vsx.org/extension/mahan-sepehri/sidepick)
 [![Installs](https://vsmarketplacebadges.dev/installs-short/mahan-sepehri.sidepick.svg?label=installs)](https://marketplace.visualstudio.com/items?itemName=mahan-sepehri.sidepick)
 [![Open VSX downloads](https://img.shields.io/open-vsx/dt/mahan-sepehri/sidepick?label=Open%20VSX%20downloads)](https://open-vsx.org/extension/mahan-sepehri/sidepick)
+[![Sidepick MCP server on Glama](https://glama.ai/mcp/servers/mahan-sepehri/sidepick/badges/score.svg)](https://glama.ai/mcp/servers/mahan-sepehri/sidepick)
 <br>
 [![Works with Claude Code for VS Code](https://img.shields.io/badge/works%20with-Claude%20Code%20for%20VS%20Code-d97757)](https://marketplace.visualstudio.com/items?itemName=anthropic.claude-code)
 [![Works with Codex for VS Code](https://img.shields.io/badge/works%20with-Codex%20for%20VS%20Code-10a37f)](https://marketplace.visualstudio.com/items?itemName=openai.chatgpt)
