@@ -95,7 +95,7 @@
      "name": "How is Sidepick different from Playwright MCP or Cursor's browser?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Playwright-style MCP servers drive a browser you usually don't watch, and you can't point at things. Sidepick is one tab that you and your agent share: you see every action live, you can take over at any moment, and picking an element hands the agent its context, including the React component and source line in a React dev build. It also adds verify after hot reload, a React inspector, network bodies and side-by-side devices."
+      "text": "Playwright-style MCP servers drive a browser window of their own, and you can't point at something in it and hand it to the agent. Sidepick is one tab that you and your agent share: you see every action live, you can take over at any moment, and picking an element hands the agent its context, including the React component and source line in a React dev build. It also adds verify after hot reload, a React inspector, network bodies and side-by-side devices."
      }
     },
     {
@@ -645,6 +645,9 @@ footer{border-top:1px solid var(--line);padding:60px 0 40px}
 .foot ul a{font:500 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);text-decoration:none}
 .foot ul a:hover{color:var(--or)}
 .legal{color:var(--mute);font-size:13px;max-width:760px;margin-top:30px}
+.guides{list-style:none;margin:28px 0 0;padding:0;display:flex;gap:8px 22px;flex-wrap:wrap}
+.guides a{color:var(--dim);font-size:14px;text-decoration:none}
+.guides a:hover{color:var(--or)}
 .wordmark{font-weight:700;font-size:clamp(80px,22vw,360px);letter-spacing:-.07em;line-height:.8;margin:70px 0 0;color:transparent;-webkit-text-stroke:1px var(--line2);user-select:none;white-space:nowrap;text-align:center}
 
 @media (prefers-reduced-motion:reduce){
@@ -1206,7 +1209,7 @@ shows whether the element now matches.</span></pre>
   <div class="wrap faq">
     <h2 id="faq-h" class="big split">Questions.</h2>
     <div>
-      <details open><summary>How is Sidepick different from Playwright MCP or Cursor's browser?</summary><p>Playwright-style MCP servers drive a browser you usually don't watch, and you can't point at things. Sidepick is one tab that you and your agent share: you see every action live, you can take over at any moment, and picking an element hands the agent its context, including the React component and source line in a React dev build. It also adds verify after hot reload, a React inspector, network bodies and side-by-side devices.</p></details>
+      <details open><summary>How is Sidepick different from Playwright MCP or Cursor's browser?</summary><p>Playwright-style MCP servers drive a browser window of their own, and you can't point at something in it and hand it to the agent. Sidepick is one tab that you and your agent share: you see every action live, you can take over at any moment, and picking an element hands the agent its context, including the React component and source line in a React dev build. It also adds verify after hot reload, a React inspector, network bodies and side-by-side devices. <a href="playwright-mcp-alternative/">Full comparison with Playwright MCP and Chrome DevTools MCP</a>.</p></details>
       <details><summary>Is Sidepick a Chrome extension? Do I need to install one?</summary><p>No. Sidepick is an extension for VS Code and Cursor, and nothing is added to your own Chrome. It opens a separate Chrome window with its own profile, so your everyday browser, its extensions, history and logins are left alone. On first start it downloads its own Chromium (“Chrome for Testing”, about 200 MB, once) into <code>~/.sidepick/chromium</code>. Until that finishes it borrows an installed Chrome, Edge or Brave, so you don't need Google Chrome installed.</p></details>
       <details><summary>Is Sidepick a VisBug alternative for VS Code and Cursor?</summary><p>For developers who work with a coding agent, yes. Sidepick's Tweak tool is inspired by VisBug: you edit text, type, colours, spacing and the order of elements on the live page. The difference is what happens next. Tweak offers only the values your project's CSS already has, keeps unsent edits across reloads, and sends the changes to Claude Code or Codex with class names, tokens and source lines, so they end up in your code. Sidepick is a separate project and is not affiliated with VisBug or Google.</p></details>
       <details><summary>Does Tweak only work with Tailwind?</summary><p>No. Tweak reads the values from the page's own CSS, so Tailwind, Bootstrap, plain CSS with custom properties, CSS modules and CSS-in-JS all work. Class names that a build tool generated are never suggested to your agent.</p></details>
@@ -1247,6 +1250,12 @@ shows whether the element now matches.</span></pre>
         <li><a href="https://github.com/mahan-sepehri/sidepick/issues">Issues</a></li>
       </ul>
     </div>
+    <ul class="guides" aria-label="Guides and comparisons">
+      <li><a href="claude-code-browser/">Let Claude Code see your browser</a></li>
+      <li><a href="pick-element-claude-code/">Pick an element for Claude Code</a></li>
+      <li><a href="playwright-mcp-alternative/">Sidepick vs Playwright MCP</a></li>
+      <li><a href="vs-claude-in-chrome/">Sidepick vs Claude in Chrome</a></li>
+    </ul>
     <p class="legal">Sidepick is MIT licensed. Not affiliated with or endorsed by Anthropic or OpenAI; “Claude” and “Claude Code” are Anthropic's trademarks and “Codex” is OpenAI's, used here to say what this works with. VisBug is an open source project from Google Chrome Labs; Sidepick is not affiliated with it.</p>
     <div class="wordmark" aria-hidden="true">sidepick</div>
   </div>

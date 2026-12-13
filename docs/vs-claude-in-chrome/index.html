@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sidepick vs Claude in Chrome for Frontend Work | Sidepick</title>
+<meta name="description" content="Claude in Chrome lets Claude Code use your own Chrome; Sidepick gives Claude Code and Codex a shared development browser beside VS Code and Cursor. What each does, and which fits frontend work.">
+<link rel="canonical" href="https://mahan-sepehri.github.io/sidepick/vs-claude-in-chrome/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="author" content="mahan-sepehri">
+<link rel="icon" type="image/png" sizes="64x64" href="../images/icon-64.png">
+<link rel="apple-touch-icon" href="../images/icon.png">
+<meta name="theme-color" content="#121211">
+<meta name="color-scheme" content="dark">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Sidepick">
+<meta property="og:title" content="Sidepick vs Claude in Chrome">
+<meta property="og:description" content="Claude in Chrome lets Claude Code use your own Chrome; Sidepick gives Claude Code and Codex a shared development browser beside VS Code and Cursor. What each does, and which fits frontend work.">
+<meta property="og:url" content="https://mahan-sepehri.github.io/sidepick/vs-claude-in-chrome/">
+<meta property="og:image" content="https://mahan-sepehri.github.io/sidepick/images/social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Sidepick vs Claude in Chrome">
+<meta name="twitter:description" content="Claude in Chrome lets Claude Code use your own Chrome; Sidepick gives Claude Code and Codex a shared development browser beside VS Code and Cursor. What each does, and which fits frontend work.">
+<meta name="twitter:image" content="https://mahan-sepehri.github.io/sidepick/images/social.png">
+<link rel="preload" href="../fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../guide.css">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "Sidepick vs Claude in Chrome",
+   "description": "Claude in Chrome lets Claude Code use your own Chrome; Sidepick gives Claude Code and Codex a shared development browser beside VS Code and Cursor. What each does, and which fits frontend work.",
+   "url": "https://mahan-sepehri.github.io/sidepick/vs-claude-in-chrome/",
+   "dateModified": "2026-12-13",
+   "inLanguage": "en",
+   "author": {
+    "@type": "Person",
+    "name": "mahan-sepehri",
+    "url": "https://github.com/mahan-sepehri"
+   },
+   "image": "https://mahan-sepehri.github.io/sidepick/images/social.png",
+   "about": {
+    "@id": "https://mahan-sepehri.github.io/sidepick/#app"
+   }
+  },
+  {
+   "@type": "FAQPage",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Can I use Sidepick and Claude in Chrome together?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes. They are separate: Claude in Chrome works in your own browser, Sidepick in its own window. Tell Claude which one to use when it matters."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Is Sidepick made by Anthropic?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. Sidepick is an independent open source project, not affiliated with or endorsed by Anthropic or OpenAI."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Do I need a Claude subscription for Sidepick?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Sidepick itself is free. You need Claude Code or Codex, signed in however you normally use it."
+     }
+    }
+   ]
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Sidepick",
+     "item": "https://mahan-sepehri.github.io/sidepick/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Sidepick vs Claude in Chrome",
+     "item": "https://mahan-sepehri.github.io/sidepick/vs-claude-in-chrome/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<!-- Visit counts: Umami Cloud (EU), cookieless, no personal data. Counts only on the live domain. -->
+<script defer src="https://cloud.umami.is/script.js" data-website-id="020c5199-5e48-4fa1-b432-b1383e047a97" data-domains="mahan-sepehri.github.io"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <div class="wrap">
+    <a class="logo" href="../"><img src="../images/icon-52.png" width="26" height="26" alt="">sidepick</a>
+    <nav aria-label="Primary">
+      <ul>
+        <li><a href="../claude-code-browser/">Guide</a></li>
+        <li><a href="../playwright-mcp-alternative/">Compare</a></li>
+        <li><a href="../#faq">FAQ</a></li>
+        <li><a href="https://github.com/mahan-sepehri/sidepick" data-umami-event="github_click">GitHub</a></li>
+      </ul>
+    </nav>
+    <a class="btn pri" href="../#install">Install <span class="ar">→</span></a>
+  </div>
+</header>
+<main id="main">
+<article class="art">
+<header>
+<span class="lbl">Comparison</span>
+<h1>Sidepick vs Claude in Chrome</h1>
+<p class="lede">Both let Claude Code see and use a browser from VS Code. Claude in Chrome works in your own browser. Sidepick is a separate development browser beside your editor, built for the edit-and-check loop.</p>
+</header>
+
+<h2>What each one is</h2>
+<p><strong>Claude in Chrome</strong> is Anthropic's browser extension. Claude Code connects to it from the CLI (<code>claude --chrome</code>) or the VS Code extension (<code>/chrome</code> or <code>@browser</code>). Claude works in your own Chrome or another Chromium browser and shares its login state.</p>
+<p><strong>Sidepick</strong> is an extension for VS Code and Cursor. It opens a separate Chrome window beside the editor with its own profile, and connects it to Claude Code and Codex over MCP.</p>
+
+<h2>Side by side</h2>
+<div class="tbl"><table>
+<thead><tr><th></th><th class="sp">Sidepick</th><th>Claude in Chrome</th></tr></thead>
+<tbody>
+<tr><th>Browser</th><td class="sp">A separate Chrome window with its own profile, beside the editor</td><td>Your own Chrome, Edge or other Chromium browser, with your logins</td></tr>
+<tr><th>Agents</th><td class="sp">Claude Code and Codex, also at the same time</td><td>Claude</td></tr>
+<tr><th>Plan needed</th><td class="sp">None beyond your agent; works with any way you sign in to Claude Code, including API keys</td><td>A direct Anthropic plan (Pro, Max, Team, Enterprise…); not with API keys, Bedrock, Google Cloud or Microsoft Foundry</td></tr>
+<tr><th>Point at an element and hand it to the agent</th><td class="sp">Yes, with React component and source line</td><td>Not described in its docs</td></tr>
+<tr><th>Verify a change after hot reload</th><td class="sp">Yes, <code>browser_verify</code></td><td>Claude can look again itself</td></tr>
+<tr><th>Console, network</th><td class="sp">Console with source-mapped stacks; network with bodies</td><td>Console errors and DOM state</td></tr>
+<tr><th>API mocking</th><td class="sp">Yes, <code>browser_mock</code></td><td>Not described in its docs</td></tr>
+<tr><th>Tools for you</th><td class="sp">Measure, side-by-side devices, form filler, Tweak, mark-up</td><td>Not its focus</td></tr>
+<tr><th>Signed-in real sites</th><td class="sp">Possible, but it's meant for your own apps and test accounts</td><td>Yes: this is what it's for</td></tr>
+<tr><th>Price</th><td class="sp">Free, MIT</td><td>Included with the plans above</td></tr>
+</tbody></table></div>
+<p>Facts about Claude in Chrome are from <a href="https://code.claude.com/docs/en/chrome">Anthropic's documentation</a> as of 2026-12-13.</p>
+
+<h2>Which one fits</h2>
+<ul>
+<li><strong>You want Claude to do things on real websites where you're signed in</strong> (fill a form in a web app you use, read a dashboard, test your production site with your account): Claude in Chrome.</li>
+<li><strong>You're building a frontend on localhost</strong> and want to point at elements, have the agent change the code and check the result: Sidepick.</li>
+<li><strong>You use Codex</strong>, or sign in to Claude Code with an API key: Sidepick.</li>
+</ul>
+<p>Keeping your development browser separate from your everyday one also means the agent's JavaScript and network access stay away from your bank and email.</p>
+
+<h2>Try Sidepick</h2>
+<p>Search <strong>Sidepick</strong> in the Extensions view of VS Code or Cursor. After a reload it offers to register its tools with Claude Code; start a new chat and ask it to open your dev server. Setup details: <a href="../claude-code-browser/">Let Claude Code see your browser</a>.</p>
+
+<section class="cta" aria-label="Install Sidepick">
+<h2>Try Sidepick</h2>
+<p>Free and MIT licensed, for VS Code and Cursor, with Claude Code or Codex. macOS and Windows.</p>
+<div class="row">
+<a class="btn pri" href="https://marketplace.visualstudio.com/items?itemName=mahan-sepehri.sidepick" data-umami-event="install_vscode_click" data-umami-event-where="vs-claude-in-chrome">Install for VS Code →</a>
+<a class="btn" href="https://open-vsx.org/extension/mahan-sepehri/sidepick" data-umami-event="install_cursor_click" data-umami-event-where="vs-claude-in-chrome">Install for Cursor</a>
+<a class="btn" href="https://github.com/mahan-sepehri/sidepick" data-umami-event="github_click" data-umami-event-where="vs-claude-in-chrome">GitHub</a>
+</div>
+</section>
+<section class="faq" aria-labelledby="faq-h">
+<h2 id="faq-h">Questions</h2>
+<details><summary>Can I use Sidepick and Claude in Chrome together?</summary><p>Yes. They are separate: Claude in Chrome works in your own browser, Sidepick in its own window. Tell Claude which one to use when it matters.</p></details>
+<details><summary>Is Sidepick made by Anthropic?</summary><p>No. Sidepick is an independent open source project, not affiliated with or endorsed by Anthropic or OpenAI.</p></details>
+<details><summary>Do I need a Claude subscription for Sidepick?</summary><p>Sidepick itself is free. You need Claude Code or Codex, signed in however you normally use it.</p></details>
+</section>
+<nav class="more" aria-labelledby="more-h">
+<h2 id="more-h">Read next</h2>
+<ul>
+<li><a href="../claude-code-browser/">Let Claude Code see your browser in VS Code and Cursor<span>The options, and a two-minute setup</span></a></li>
+<li><a href="../playwright-mcp-alternative/">Sidepick vs Playwright MCP vs Chrome DevTools MCP<span>Which browser MCP server fits which job</span></a></li>
+<li><a href="../pick-element-claude-code/">Pick an element and send it to Claude Code<span>Component and source line, no app setup</span></a></li>
+</ul>
+</nav>
+<p class="updated">Updated 2026-12-13.</p>
+</article>
+</main>
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <a class="logo" href="../"><img src="../images/icon-52.png" width="26" height="26" alt="">sidepick</a>
+      <ul>
+        <li><a href="https://github.com/mahan-sepehri/sidepick">GitHub</a></li>
+        <li><a href="https://marketplace.visualstudio.com/items?itemName=mahan-sepehri.sidepick">VS Code Marketplace</a></li>
+        <li><a href="https://open-vsx.org/extension/mahan-sepehri/sidepick">Open VSX</a></li>
+        <li><a href="https://github.com/mahan-sepehri/sidepick/blob/main/docs/REFERENCE.md">Full reference</a></li>
+        <li><a href="https://github.com/mahan-sepehri/sidepick/issues">Issues</a></li>
+      </ul>
+    </div>
+    <p class="legal">Sidepick is MIT licensed. Not affiliated with or endorsed by Anthropic, OpenAI, Microsoft or Google; “Claude”, “Claude Code” and “Claude in Chrome” are Anthropic's trademarks, “Codex” is OpenAI's, and other product names belong to their owners, used here to describe and compare.</p>
+  </div>
+</footer>
+</body>
+</html>

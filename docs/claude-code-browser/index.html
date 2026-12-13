@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Let Claude Code See Your Browser in VS Code and Cursor | Sidepick</title>
+<meta name="description" content="How to give Claude Code (and Codex) a real browser it can see and drive from VS Code or Cursor: the options, and how to set up a shared Chrome tab with Sidepick in two minutes.">
+<link rel="canonical" href="https://mahan-sepehri.github.io/sidepick/claude-code-browser/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="author" content="mahan-sepehri">
+<link rel="icon" type="image/png" sizes="64x64" href="../images/icon-64.png">
+<link rel="apple-touch-icon" href="../images/icon.png">
+<meta name="theme-color" content="#121211">
+<meta name="color-scheme" content="dark">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Sidepick">
+<meta property="og:title" content="Let Claude Code see your browser in VS Code and Cursor">
+<meta property="og:description" content="How to give Claude Code (and Codex) a real browser it can see and drive from VS Code or Cursor: the options, and how to set up a shared Chrome tab with Sidepick in two minutes.">
+<meta property="og:url" content="https://mahan-sepehri.github.io/sidepick/claude-code-browser/">
+<meta property="og:image" content="https://mahan-sepehri.github.io/sidepick/images/social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Let Claude Code see your browser in VS Code and Cursor">
+<meta name="twitter:description" content="How to give Claude Code (and Codex) a real browser it can see and drive from VS Code or Cursor: the options, and how to set up a shared Chrome tab with Sidepick in two minutes.">
+<meta name="twitter:image" content="https://mahan-sepehri.github.io/sidepick/images/social.png">
+<link rel="preload" href="../fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../guide.css">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "Let Claude Code see your browser in VS Code and Cursor",
+   "description": "How to give Claude Code (and Codex) a real browser it can see and drive from VS Code or Cursor: the options, and how to set up a shared Chrome tab with Sidepick in two minutes.",
+   "url": "https://mahan-sepehri.github.io/sidepick/claude-code-browser/",
+   "dateModified": "2026-12-13",
+   "inLanguage": "en",
+   "author": {
+    "@type": "Person",
+    "name": "mahan-sepehri",
+    "url": "https://github.com/mahan-sepehri"
+   },
+   "image": "https://mahan-sepehri.github.io/sidepick/images/social.png",
+   "about": {
+    "@id": "https://mahan-sepehri.github.io/sidepick/#app"
+   }
+  },
+  {
+   "@type": "FAQPage",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Does this work with the Claude Code CLI in a terminal?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes. The MCP tools work in any Claude Code session that has the server registered. Picks go straight into the prompt of the Claude Code extension for VS Code; from the CLI, ask Claude to call browser_picked, or copy picks to the clipboard."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does it work with Codex?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes, with OpenAI's Codex extension for VS Code and Cursor. Register with “Sidepick: Register MCP Server with Codex” and choose Codex in the toolbar's agent menu. The Codex CLI gets the same tools."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does it touch my everyday Chrome?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. Sidepick opens a separate Chrome window with its own profile in ~/.sidepick/profile. Your own browser, its extensions, history and logins are left alone."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Which platforms are supported?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "macOS and Windows are tested on every change. Linux should work but is untested."
+     }
+    }
+   ]
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Sidepick",
+     "item": "https://mahan-sepehri.github.io/sidepick/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Let Claude Code see your browser in VS Code and Cursor",
+     "item": "https://mahan-sepehri.github.io/sidepick/claude-code-browser/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<!-- Visit counts: Umami Cloud (EU), cookieless, no personal data. Counts only on the live domain. -->
+<script defer src="https://cloud.umami.is/script.js" data-website-id="020c5199-5e48-4fa1-b432-b1383e047a97" data-domains="mahan-sepehri.github.io"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <div class="wrap">
+    <a class="logo" href="../"><img src="../images/icon-52.png" width="26" height="26" alt="">sidepick</a>
+    <nav aria-label="Primary">
+      <ul>
+        <li><a href="../claude-code-browser/">Guide</a></li>
+        <li><a href="../playwright-mcp-alternative/">Compare</a></li>
+        <li><a href="../#faq">FAQ</a></li>
+        <li><a href="https://github.com/mahan-sepehri/sidepick" data-umami-event="github_click">GitHub</a></li>
+      </ul>
+    </nav>
+    <a class="btn pri" href="../#install">Install <span class="ar">→</span></a>
+  </div>
+</header>
+<main id="main">
+<article class="art">
+<header>
+<span class="lbl">Guide</span>
+<h1>Let Claude Code see your browser in VS Code and Cursor</h1>
+<p class="lede">Claude Code writes frontend code it never sees running. Here are the ways to give it a browser from VS Code or Cursor, and how to set up one you both share.</p>
+</header>
+
+<h2>The problem: the agent edits a page it can't see</h2>
+<p>Claude Code and Codex are good at writing UI code, but they don't see the result. You end up describing the page in words (<em>“the second card in the pricing section, the one with the purple border”</em>), switching to the browser to check, and coming back to say it's still wrong. The agent can't tell a layout bug from a working page, and it says “done” without having looked.</p>
+<p>The fix is to give the agent a browser through MCP (Model Context Protocol), so it can open your dev server, look at the page, read the console and check its own changes.</p>
+
+<h2>Your options</h2>
+<div class="tbl"><table>
+<thead><tr><th>Option</th><th>What it is</th><th>Good for</th></tr></thead>
+<tbody>
+<tr><th>Claude in Chrome</th><td>Anthropic's Chrome extension. Claude Code connects to your own Chrome (with <code>/chrome</code> or <code>@browser</code> in VS Code) and uses your logins.</td><td>Tasks on real sites where you're signed in. Needs a paid Anthropic plan; Claude only.</td></tr>
+<tr><th>Playwright MCP</th><td>Microsoft's MCP server. Starts its own browser window (headed by default) and drives it through the accessibility tree.</td><td>Scripted flows, end-to-end checks, other browsers than Chrome, headless runs.</td></tr>
+<tr><th>Chrome DevTools MCP</th><td>The Chrome DevTools team's MCP server. Starts Chrome and exposes DevTools data to the agent.</td><td>Performance traces, network and console debugging.</td></tr>
+<tr class="sp"><th>Sidepick</th><td>A VS Code and Cursor extension. Opens a Chrome window beside the editor that you and the agent share, with 24 MCP tools.</td><td>The everyday frontend loop: point at an element, let the agent change it, let it verify the result.</td></tr>
+</tbody></table></div>
+<p>More detail: <a href="../playwright-mcp-alternative/">Sidepick vs Playwright MCP vs Chrome DevTools MCP</a> and <a href="../vs-claude-in-chrome/">Sidepick vs Claude in Chrome</a>.</p>
+
+<h2>Set up a shared browser with Sidepick</h2>
+<ol>
+<li><strong>Install the extension.</strong> Search <strong>Sidepick</strong> in the Extensions view of VS Code or Cursor, or run <code>code --install-extension mahan-sepehri.sidepick</code> (<code>cursor --install-extension …</code> in Cursor).</li>
+<li><strong>Connect it to your agent.</strong> After a window reload, Sidepick asks “Register its browser tools with Claude Code?”. Click <strong>Register</strong>. With the Codex extension installed it offers the same for Codex.</li>
+<li><strong>Open it.</strong> Click <strong>Browser</strong> at the right end of the status bar, or press <kbd>Ctrl</kbd><kbd>⌘</kbd><kbd>B</kbd> on macOS (<kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>B</kbd> on Windows). The agent can also open it on its own with its first browser tool call.</li>
+<li><strong>Start a new chat</strong> so the agent picks up the <code>browser_*</code> tools, and try: <em>“open localhost:3000 and tell me what's broken”</em>.</li>
+</ol>
+<p>You need VS Code 1.90+ or Cursor, the Claude Code or Codex extension, and Node.js 18+. On first start Sidepick downloads its own Chromium (about 200&nbsp;MB, once); until then it uses an installed Chrome, Edge or Brave.</p>
+
+<figure>
+<video src="../images/open-pick-change.mp4" poster="../images/open-pick-change.jpg" width="1470" height="1060" autoplay muted loop playsinline preload="metadata" aria-label="Sidepick opens beside the editor, a button is picked, the pick lands in the Claude Code chat, Claude changes the CSS and the page reloads with the new button."></video>
+<figcaption>Open the browser, pick a button, ask for a change. Claude edits the CSS and the page reloads.</figcaption>
+</figure>
+
+<h2>What the agent can do with it</h2>
+<ul>
+<li><strong>See the page:</strong> accessibility snapshots, screenshots of the page or one element, and all three device sizes at once.</li>
+<li><strong>Use it like you would:</strong> navigate, click, type, scroll, select, upload files.</li>
+<li><strong>Debug it:</strong> console messages with stacks mapped to your source, network requests with headers and bodies, React components with props and hooks.</li>
+<li><strong>Test edge cases:</strong> <code>browser_mock</code> changes what an API call returns (an empty list, a 500, a network failure, a slow response) without touching your backend.</li>
+<li><strong>Check its own work:</strong> <code>browser_verify</code> waits for hot reload, then reports what changed in the element, with before and after images and any new console errors.</li>
+</ul>
+<p>And you point instead of describe: <a href="../pick-element-claude-code/">pick an element</a> and a short card with its component and source line lands in the prompt.</p>
+
+<h2>Prompts to try</h2>
+<ul>
+<li><em>“Open localhost:5173, sign up with test data and tell me if anything errors.”</em></li>
+<li><em>“This button (pick) overflows on mobile. Fix it and verify on all three sizes.”</em></li>
+<li><em>“Why is this request failing? Check the network tab.”</em></li>
+<li><em>“Show me what this list looks like when the API returns nothing.”</em></li>
+</ul>
+
+<section class="cta" aria-label="Install Sidepick">
+<h2>Try Sidepick</h2>
+<p>Free and MIT licensed, for VS Code and Cursor, with Claude Code or Codex. macOS and Windows.</p>
+<div class="row">
+<a class="btn pri" href="https://marketplace.visualstudio.com/items?itemName=mahan-sepehri.sidepick" data-umami-event="install_vscode_click" data-umami-event-where="claude-code-browser">Install for VS Code →</a>
+<a class="btn" href="https://open-vsx.org/extension/mahan-sepehri/sidepick" data-umami-event="install_cursor_click" data-umami-event-where="claude-code-browser">Install for Cursor</a>
+<a class="btn" href="https://github.com/mahan-sepehri/sidepick" data-umami-event="github_click" data-umami-event-where="claude-code-browser">GitHub</a>
+</div>
+</section>
+<section class="faq" aria-labelledby="faq-h">
+<h2 id="faq-h">Questions</h2>
+<details><summary>Does this work with the Claude Code CLI in a terminal?</summary><p>Yes. The MCP tools work in any Claude Code session that has the server registered. Picks go straight into the prompt of the Claude Code extension for VS Code; from the CLI, ask Claude to call browser_picked, or copy picks to the clipboard.</p></details>
+<details><summary>Does it work with Codex?</summary><p>Yes, with OpenAI&#x27;s Codex extension for VS Code and Cursor. Register with “Sidepick: Register MCP Server with Codex” and choose Codex in the toolbar&#x27;s agent menu. The Codex CLI gets the same tools.</p></details>
+<details><summary>Does it touch my everyday Chrome?</summary><p>No. Sidepick opens a separate Chrome window with its own profile in ~/.sidepick/profile. Your own browser, its extensions, history and logins are left alone.</p></details>
+<details><summary>Which platforms are supported?</summary><p>macOS and Windows are tested on every change. Linux should work but is untested.</p></details>
+</section>
+<nav class="more" aria-labelledby="more-h">
+<h2 id="more-h">Read next</h2>
+<ul>
+<li><a href="../playwright-mcp-alternative/">Sidepick vs Playwright MCP vs Chrome DevTools MCP<span>Which browser MCP server fits which job</span></a></li>
+<li><a href="../vs-claude-in-chrome/">Sidepick vs Claude in Chrome<span>Your own browser, or a shared development browser</span></a></li>
+<li><a href="../pick-element-claude-code/">Pick an element and send it to Claude Code<span>Component and source line, no app setup</span></a></li>
+</ul>
+</nav>
+<p class="updated">Updated 2026-12-13.</p>
+</article>
+</main>
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <a class="logo" href="../"><img src="../images/icon-52.png" width="26" height="26" alt="">sidepick</a>
+      <ul>
+        <li><a href="https://github.com/mahan-sepehri/sidepick">GitHub</a></li>
+        <li><a href="https://marketplace.visualstudio.com/items?itemName=mahan-sepehri.sidepick">VS Code Marketplace</a></li>
+        <li><a href="https://open-vsx.org/extension/mahan-sepehri/sidepick">Open VSX</a></li>
+        <li><a href="https://github.com/mahan-sepehri/sidepick/blob/main/docs/REFERENCE.md">Full reference</a></li>
+        <li><a href="https://github.com/mahan-sepehri/sidepick/issues">Issues</a></li>
+      </ul>
+    </div>
+    <p class="legal">Sidepick is MIT licensed. Not affiliated with or endorsed by Anthropic, OpenAI, Microsoft or Google; “Claude”, “Claude Code” and “Claude in Chrome” are Anthropic's trademarks, “Codex” is OpenAI's, and other product names belong to their owners, used here to describe and compare.</p>
+  </div>
+</footer>
+</body>
+</html>

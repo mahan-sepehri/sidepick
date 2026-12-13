@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sidepick vs Playwright MCP vs Chrome DevTools MCP for Claude Code | Sidepick</title>
+<meta name="description" content="Three ways to give Claude Code or Codex a browser, compared: who drives the window, pointing at elements, React source lines, verifying edits after hot reload, and when each one is the better pick.">
+<link rel="canonical" href="https://mahan-sepehri.github.io/sidepick/playwright-mcp-alternative/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="author" content="mahan-sepehri">
+<link rel="icon" type="image/png" sizes="64x64" href="../images/icon-64.png">
+<link rel="apple-touch-icon" href="../images/icon.png">
+<meta name="theme-color" content="#121211">
+<meta name="color-scheme" content="dark">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Sidepick">
+<meta property="og:title" content="Sidepick vs Playwright MCP vs Chrome DevTools MCP">
+<meta property="og:description" content="Three ways to give Claude Code or Codex a browser, compared: who drives the window, pointing at elements, React source lines, verifying edits after hot reload, and when each one is the better pick.">
+<meta property="og:url" content="https://mahan-sepehri.github.io/sidepick/playwright-mcp-alternative/">
+<meta property="og:image" content="https://mahan-sepehri.github.io/sidepick/images/social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Sidepick vs Playwright MCP vs Chrome DevTools MCP">
+<meta name="twitter:description" content="Three ways to give Claude Code or Codex a browser, compared: who drives the window, pointing at elements, React source lines, verifying edits after hot reload, and when each one is the better pick.">
+<meta name="twitter:image" content="https://mahan-sepehri.github.io/sidepick/images/social.png">
+<link rel="preload" href="../fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../guide.css">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "Sidepick vs Playwright MCP vs Chrome DevTools MCP",
+   "description": "Three ways to give Claude Code or Codex a browser, compared: who drives the window, pointing at elements, React source lines, verifying edits after hot reload, and when each one is the better pick.",
+   "url": "https://mahan-sepehri.github.io/sidepick/playwright-mcp-alternative/",
+   "dateModified": "2026-12-13",
+   "inLanguage": "en",
+   "author": {
+    "@type": "Person",
+    "name": "mahan-sepehri",
+    "url": "https://github.com/mahan-sepehri"
+   },
+   "image": "https://mahan-sepehri.github.io/sidepick/images/social.png",
+   "about": {
+    "@id": "https://mahan-sepehri.github.io/sidepick/#app"
+   }
+  },
+  {
+   "@type": "FAQPage",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Is Sidepick a replacement for Playwright MCP?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "For day-to-day frontend work with an agent in VS Code or Cursor, yes. For tests in other browsers, headless runs or CI, keep Playwright MCP. You can register both."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does Sidepick use Playwright?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. It drives Chrome directly over the DevTools protocol (through puppeteer-core) and adds its own picking, React inspection and verify step on top."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Can I use Sidepick and Playwright MCP at the same time?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes. They are separate MCP servers. Tell the agent which browser to use when it matters."
+     }
+    }
+   ]
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Sidepick",
+     "item": "https://mahan-sepehri.github.io/sidepick/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Sidepick vs Playwright MCP vs Chrome DevTools MCP",
+     "item": "https://mahan-sepehri.github.io/sidepick/playwright-mcp-alternative/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<!-- Visit counts: Umami Cloud (EU), cookieless, no personal data. Counts only on the live domain. -->
+<script defer src="https://cloud.umami.is/script.js" data-website-id="020c5199-5e48-4fa1-b432-b1383e047a97" data-domains="mahan-sepehri.github.io"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <div class="wrap">
+    <a class="logo" href="../"><img src="../images/icon-52.png" width="26" height="26" alt="">sidepick</a>
+    <nav aria-label="Primary">
+      <ul>
+        <li><a href="../claude-code-browser/">Guide</a></li>
+        <li><a href="../playwright-mcp-alternative/">Compare</a></li>
+        <li><a href="../#faq">FAQ</a></li>
+        <li><a href="https://github.com/mahan-sepehri/sidepick" data-umami-event="github_click">GitHub</a></li>
+      </ul>
+    </nav>
+    <a class="btn pri" href="../#install">Install <span class="ar">→</span></a>
+  </div>
+</header>
+<main id="main">
+<article class="art">
+<header>
+<span class="lbl">Comparison</span>
+<h1>Sidepick vs Playwright MCP vs Chrome DevTools MCP</h1>
+<p class="lede">All three give a coding agent a real browser over MCP. They&#x27;re built for different jobs, so the right one depends on what you&#x27;re doing.</p>
+</header>
+
+<h2>The short version</h2>
+<ul>
+<li><strong>Playwright MCP</strong> is a general browser automation server: scripted flows, several browsers, headless runs.</li>
+<li><strong>Chrome DevTools MCP</strong> gives the agent DevTools: performance traces, network and console analysis.</li>
+<li><strong>Sidepick</strong> is for building UI with an agent in VS Code or Cursor: you and the agent share one tab, you point at elements instead of describing them, and the agent checks its edits after hot reload.</li>
+</ul>
+<p>They don't exclude each other. You can register more than one MCP server.</p>
+
+<h2>Side by side</h2>
+<div class="tbl"><table>
+<thead><tr><th></th><th class="sp">Sidepick</th><th>Playwright MCP</th><th>Chrome DevTools MCP</th></tr></thead>
+<tbody>
+<tr><th>What it is</th><td class="sp">VS Code / Cursor extension + MCP server</td><td>MCP server</td><td>MCP server</td></tr>
+<tr><th>Browser</th><td class="sp">A Chrome window beside the editor, its own profile</td><td>Its own browser window (headed by default), Chromium, Firefox or WebKit; can attach to your Chrome through its extension</td><td>Starts Chrome; can connect to a running Chrome</td></tr>
+<tr><th>You and the agent in the same tab</th><td class="sp">Yes, built for it: the agent never takes your mouse or focus, and several chats get their own tabs</td><td>You can watch the window it drives</td><td>You can watch the window it drives</td></tr>
+<tr><th>Point at an element and hand it to the agent</th><td class="sp">Yes: a ~100-token card in the Claude Code or Codex prompt</td><td>No</td><td>No</td></tr>
+<tr><th>React component and source line</th><td class="sp">Yes, in React dev builds, with no app setup</td><td>No</td><td>No</td></tr>
+<tr><th>Verify a change after hot reload</th><td class="sp"><code>browser_verify</code>: element diff, before/after images, new errors</td><td>The agent can re-snapshot and compare itself</td><td>The agent can re-check itself</td></tr>
+<tr><th>Console and network</th><td class="sp">Yes, stacks mapped to source, request bodies</td><td>Yes (network as an optional capability)</td><td>Yes, stacks source-mapped</td></tr>
+<tr><th>Performance traces</th><td class="sp">No</td><td>Tracing as an optional capability</td><td>Yes, with insights</td></tr>
+<tr><th>Other browsers than Chrome</th><td class="sp">No</td><td>Yes</td><td>No</td></tr>
+<tr><th>Headless, CI</th><td class="sp">No, it's for your desk</td><td>Yes</td><td>Yes</td></tr>
+<tr><th>Tools for you, not just the agent</th><td class="sp">Measure, side-by-side devices, form filler, Tweak, mark-up, open on phone</td><td>No</td><td>No</td></tr>
+</tbody></table></div>
+<p>Facts about Playwright MCP and Chrome DevTools MCP are from their READMEs as of 2026-12-13. If something has changed, <a href="https://github.com/mahan-sepehri/sidepick/issues">open an issue</a> and I'll fix this page.</p>
+
+<h2>Where Sidepick is different</h2>
+<h3>You point, the agent knows the code</h3>
+<p>With Playwright or DevTools MCP, you still describe what you mean in words and the agent searches for it. In Sidepick you click the element, and the prompt gets a short card:</p>
+<pre><code>[Picked in the browser — pick 3] option “Team $12/seat”, 117×64, selected
+In: main › form “Create your workspace” › Plan, 2 of 3
+Page: Orbit — Create your workspace — localhost:5173/signup
+Component: &lt;PlanOption&gt; · Code: src/signup/PlanPicker.tsx:41</code></pre>
+<p>Then <em>“make this stand out more”</em> edits the right file first time. More in <a href="../pick-element-claude-code/">Pick an element and send it to Claude Code</a>.</p>
+<h3>“Done” means the agent looked</h3>
+<p><code>browser_verify</code> waits for your dev server's hot reload (Vite, webpack, Next.js), finds the picked element again and diffs its size, position, text, classes and computed styles, with before/after images and any new console errors or failed requests.</p>
+<h3>It lives in your editor</h3>
+<p>Sidepick opens from the VS Code status bar, picks land in the Claude Code or Codex chat panel, and Claude Code and Codex can use the browser at the same time, each in its own tab.</p>
+
+<h2>When to pick which</h2>
+<ul>
+<li><strong>Building or fixing UI in VS Code or Cursor</strong> with Claude Code or Codex: Sidepick.</li>
+<li><strong>Testing in Firefox or Safari's engine, headless runs, CI, or scripted end-to-end flows:</strong> Playwright MCP.</li>
+<li><strong>Chasing a performance problem:</strong> Chrome DevTools MCP and its traces.</li>
+</ul>
+
+<section class="cta" aria-label="Install Sidepick">
+<h2>Try Sidepick</h2>
+<p>Free and MIT licensed, for VS Code and Cursor, with Claude Code or Codex. macOS and Windows.</p>
+<div class="row">
+<a class="btn pri" href="https://marketplace.visualstudio.com/items?itemName=mahan-sepehri.sidepick" data-umami-event="install_vscode_click" data-umami-event-where="playwright-mcp-alternative">Install for VS Code →</a>
+<a class="btn" href="https://open-vsx.org/extension/mahan-sepehri/sidepick" data-umami-event="install_cursor_click" data-umami-event-where="playwright-mcp-alternative">Install for Cursor</a>
+<a class="btn" href="https://github.com/mahan-sepehri/sidepick" data-umami-event="github_click" data-umami-event-where="playwright-mcp-alternative">GitHub</a>
+</div>
+</section>
+<section class="faq" aria-labelledby="faq-h">
+<h2 id="faq-h">Questions</h2>
+<details><summary>Is Sidepick a replacement for Playwright MCP?</summary><p>For day-to-day frontend work with an agent in VS Code or Cursor, yes. For tests in other browsers, headless runs or CI, keep Playwright MCP. You can register both.</p></details>
+<details><summary>Does Sidepick use Playwright?</summary><p>No. It drives Chrome directly over the DevTools protocol (through puppeteer-core) and adds its own picking, React inspection and verify step on top.</p></details>
+<details><summary>Can I use Sidepick and Playwright MCP at the same time?</summary><p>Yes. They are separate MCP servers. Tell the agent which browser to use when it matters.</p></details>
+</section>
+<nav class="more" aria-labelledby="more-h">
+<h2 id="more-h">Read next</h2>
+<ul>
+<li><a href="../claude-code-browser/">Let Claude Code see your browser in VS Code and Cursor<span>The options, and a two-minute setup</span></a></li>
+<li><a href="../vs-claude-in-chrome/">Sidepick vs Claude in Chrome<span>Your own browser, or a shared development browser</span></a></li>
+<li><a href="../pick-element-claude-code/">Pick an element and send it to Claude Code<span>Component and source line, no app setup</span></a></li>
+</ul>
+</nav>
+<p class="updated">Updated 2026-12-13.</p>
+</article>
+</main>
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <a class="logo" href="../"><img src="../images/icon-52.png" width="26" height="26" alt="">sidepick</a>
+      <ul>
+        <li><a href="https://github.com/mahan-sepehri/sidepick">GitHub</a></li>
+        <li><a href="https://marketplace.visualstudio.com/items?itemName=mahan-sepehri.sidepick">VS Code Marketplace</a></li>
+        <li><a href="https://open-vsx.org/extension/mahan-sepehri/sidepick">Open VSX</a></li>
+        <li><a href="https://github.com/mahan-sepehri/sidepick/blob/main/docs/REFERENCE.md">Full reference</a></li>
+        <li><a href="https://github.com/mahan-sepehri/sidepick/issues">Issues</a></li>
+      </ul>
+    </div>
+    <p class="legal">Sidepick is MIT licensed. Not affiliated with or endorsed by Anthropic, OpenAI, Microsoft or Google; “Claude”, “Claude Code” and “Claude in Chrome” are Anthropic's trademarks, “Codex” is OpenAI's, and other product names belong to their owners, used here to describe and compare.</p>
+  </div>
+</footer>
+</body>
+</html>

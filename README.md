@@ -299,7 +299,7 @@ Codex asks before any MCP tool that doesn't say it only reads. Sidepick's look-o
 <details>
 <summary><b>How is this different from Playwright MCP or Cursor's browser?</b></summary>
 
-Playwright-style MCP servers drive a browser you usually don't watch, and you can't point at things. Sidepick is one tab that you and your agent share: you see every action live, you can take over at any moment, and picking an element hands the agent its context directly, including the component and source line in a React dev build. It also has front-end tools (verify after hot reload, React inspector, network bodies, side-by-side devices) tuned for the edit → check loop.
+Playwright-style MCP servers drive a browser window of their own, and you can't point at something in it and hand it to the agent. Sidepick is one tab that you and your agent share: you see every action live, you can take over at any moment, and picking an element hands the agent its context directly, including the component and source line in a React dev build. It also has front-end tools (verify after hot reload, React inspector, network bodies, side-by-side devices) tuned for the edit → check loop.
 </details>
 
 <details>

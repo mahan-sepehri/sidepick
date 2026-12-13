@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pick an Element and Send It to Claude Code or Codex | Sidepick</title>
+<meta name="description" content="Click any element on your page and give Claude Code or Codex its context: what it is, where it sits, and in React dev builds the component and source line. No app setup. Compared with React Grab and VS Code&#x27;s browser.">
+<link rel="canonical" href="https://mahan-sepehri.github.io/sidepick/pick-element-claude-code/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="author" content="mahan-sepehri">
+<link rel="icon" type="image/png" sizes="64x64" href="../images/icon-64.png">
+<link rel="apple-touch-icon" href="../images/icon.png">
+<meta name="theme-color" content="#121211">
+<meta name="color-scheme" content="dark">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Sidepick">
+<meta property="og:title" content="Pick an element and send it to Claude Code">
+<meta property="og:description" content="Click any element on your page and give Claude Code or Codex its context: what it is, where it sits, and in React dev builds the component and source line. No app setup. Compared with React Grab and VS Code&#x27;s browser.">
+<meta property="og:url" content="https://mahan-sepehri.github.io/sidepick/pick-element-claude-code/">
+<meta property="og:image" content="https://mahan-sepehri.github.io/sidepick/images/social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Pick an element and send it to Claude Code">
+<meta name="twitter:description" content="Click any element on your page and give Claude Code or Codex its context: what it is, where it sits, and in React dev builds the component and source line. No app setup. Compared with React Grab and VS Code&#x27;s browser.">
+<meta name="twitter:image" content="https://mahan-sepehri.github.io/sidepick/images/social.png">
+<link rel="preload" href="../fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../guide.css">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "Pick an element and send it to Claude Code",
+   "description": "Click any element on your page and give Claude Code or Codex its context: what it is, where it sits, and in React dev builds the component and source line. No app setup. Compared with React Grab and VS Code's browser.",
+   "url": "https://mahan-sepehri.github.io/sidepick/pick-element-claude-code/",
+   "dateModified": "2026-12-13",
+   "inLanguage": "en",
+   "author": {
+    "@type": "Person",
+    "name": "mahan-sepehri",
+    "url": "https://github.com/mahan-sepehri"
+   },
+   "image": "https://mahan-sepehri.github.io/sidepick/images/social.png",
+   "about": {
+    "@id": "https://mahan-sepehri.github.io/sidepick/#app"
+   }
+  },
+  {
+   "@type": "FAQPage",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Do I need to add anything to my React app?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. Sidepick reads React's own debug info from the dev build and maps it through your dev server's source maps. No plugin, Babel transform or script tag."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does picking work outside React?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes. Any page works; you get the element, its accessible name, size, place on the page and all the inspect aspects. React adds the component name and source line."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Can I pick several elements?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes. Shift-click keeps picking; each pick gets its own number the agent can refer to."
+     }
+    }
+   ]
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Sidepick",
+     "item": "https://mahan-sepehri.github.io/sidepick/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Pick an element and send it to Claude Code",
+     "item": "https://mahan-sepehri.github.io/sidepick/pick-element-claude-code/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<!-- Visit counts: Umami Cloud (EU), cookieless, no personal data. Counts only on the live domain. -->
+<script defer src="https://cloud.umami.is/script.js" data-website-id="020c5199-5e48-4fa1-b432-b1383e047a97" data-domains="mahan-sepehri.github.io"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <div class="wrap">
+    <a class="logo" href="../"><img src="../images/icon-52.png" width="26" height="26" alt="">sidepick</a>
+    <nav aria-label="Primary">
+      <ul>
+        <li><a href="../claude-code-browser/">Guide</a></li>
+        <li><a href="../playwright-mcp-alternative/">Compare</a></li>
+        <li><a href="../#faq">FAQ</a></li>
+        <li><a href="https://github.com/mahan-sepehri/sidepick" data-umami-event="github_click">GitHub</a></li>
+      </ul>
+    </nav>
+    <a class="btn pri" href="../#install">Install <span class="ar">→</span></a>
+  </div>
+</header>
+<main id="main">
+<article class="art">
+<header>
+<span class="lbl">Guide</span>
+<h1>Pick an element and send it to Claude Code</h1>
+<p class="lede">Stop describing UI in words. Click the element, and the agent gets what it is, where it sits on the page and, in a React dev build, the file and line that renders it.</p>
+</header>
+
+<h2>How it works in Sidepick</h2>
+<ol>
+<li>Open Sidepick beside the editor and load your dev server.</li>
+<li>Click the crosshair in the page's toolbar (or press <kbd>⌥</kbd><kbd>⇧</kbd><kbd>P</kbd>) and click the element.</li>
+<li>A short card is @-mentioned in your Claude Code prompt, or attached to your Codex prompt:</li>
+</ol>
+<pre><code>[Picked in the browser — pick 3] option “Team $12/seat”, 117×64, selected
+In: main › form “Create your workspace” › Plan, 2 of 3
+Page: Orbit — Create your workspace — localhost:5173/signup
+Component: &lt;PlanOption&gt; · Code: src/signup/PlanPicker.tsx:41
+More only if needed: browser_inspect({pick: 3, aspect: styles|rules|layout|animation|events|html|react|source})</code></pre>
+<p>Then just say what you want: <em>“make this stand out more”</em>. The card is about 100 tokens, with no screenshot. The agent goes straight to the file, and asks for styles, CSS rules, layout, event listeners or React props only when the task needs them.</p>
+<ul>
+<li><kbd>↑</kbd> / <kbd>↓</kbd> widen the pick to the parent or narrow it back, <kbd>Shift</kbd>-click keeps picking, <kbd>Esc</kbd> cancels.</li>
+<li>Works on disabled buttons, icons inside buttons, shadow DOM and same-origin iframes. The page never receives the click.</li>
+<li>Source lines come from React's debug info mapped through your dev server's source maps (Vite, webpack, Next.js). <strong>Nothing to install in your app.</strong></li>
+<li>Not using React? Picks still give the element, its place on the page and everything the agent can inspect.</li>
+</ul>
+
+<figure>
+<video src="../images/open-pick-change.mp4" poster="../images/open-pick-change.jpg" width="1470" height="1060" autoplay muted loop playsinline preload="metadata" aria-label="A button is picked in Sidepick and the pick card appears in the Claude Code chat."></video>
+</figure>
+
+<h2>After the edit: verify</h2>
+<p>Once the agent has changed the code, <code>browser_verify({pick: 3})</code> waits for hot reload, finds the same element again and reports what changed: size, position, text, classes, computed styles, with before/after images and any new console errors.</p>
+
+<h2>Other ways to pick an element</h2>
+<div class="tbl"><table>
+<thead><tr><th></th><th>How you pick</th><th>Where it goes</th><th>App setup</th></tr></thead>
+<tbody>
+<tr class="sp"><th>Sidepick</th><td>Click in the shared Chrome window beside the editor</td><td>Straight into the Claude Code or Codex prompt, and the agent can also drive the same tab</td><td>None</td></tr>
+<tr><th>React Grab</th><td>Hover an element in your app and press <kbd>⌘</kbd><kbd>C</kbd></td><td>The clipboard: element, component stack and source locations; you paste it into the agent</td><td>Add it to your app (<code>npx grab init</code>, a script tag or an import)</td></tr>
+<tr><th>VS Code's integrated browser</th><td>“Add Element to Chat” in VS Code's own browser</td><td>VS Code's chat</td><td>None</td></tr>
+<tr><th>Chrome extensions (MCP Pointer and others)</th><td>Click in your own Chrome</td><td>An MCP server the agent reads from</td><td>Varies</td></tr>
+</tbody></table></div>
+<p>Facts about other tools are from their own documentation as of 2026-12-13.</p>
+<p>What Sidepick adds beyond the pick: the agent can use the same tab (click, type, read console and network, mock APIs), verify its change after hot reload, and you get measure, side-by-side devices and Tweak in the same window.</p>
+
+<section class="cta" aria-label="Install Sidepick">
+<h2>Try Sidepick</h2>
+<p>Free and MIT licensed, for VS Code and Cursor, with Claude Code or Codex. macOS and Windows.</p>
+<div class="row">
+<a class="btn pri" href="https://marketplace.visualstudio.com/items?itemName=mahan-sepehri.sidepick" data-umami-event="install_vscode_click" data-umami-event-where="pick-element-claude-code">Install for VS Code →</a>
+<a class="btn" href="https://open-vsx.org/extension/mahan-sepehri/sidepick" data-umami-event="install_cursor_click" data-umami-event-where="pick-element-claude-code">Install for Cursor</a>
+<a class="btn" href="https://github.com/mahan-sepehri/sidepick" data-umami-event="github_click" data-umami-event-where="pick-element-claude-code">GitHub</a>
+</div>
+</section>
+<section class="faq" aria-labelledby="faq-h">
+<h2 id="faq-h">Questions</h2>
+<details><summary>Do I need to add anything to my React app?</summary><p>No. Sidepick reads React&#x27;s own debug info from the dev build and maps it through your dev server&#x27;s source maps. No plugin, Babel transform or script tag.</p></details>
+<details><summary>Does picking work outside React?</summary><p>Yes. Any page works; you get the element, its accessible name, size, place on the page and all the inspect aspects. React adds the component name and source line.</p></details>
+<details><summary>Can I pick several elements?</summary><p>Yes. Shift-click keeps picking; each pick gets its own number the agent can refer to.</p></details>
+</section>
+<nav class="more" aria-labelledby="more-h">
+<h2 id="more-h">Read next</h2>
+<ul>
+<li><a href="../claude-code-browser/">Let Claude Code see your browser in VS Code and Cursor<span>The options, and a two-minute setup</span></a></li>
+<li><a href="../playwright-mcp-alternative/">Sidepick vs Playwright MCP vs Chrome DevTools MCP<span>Which browser MCP server fits which job</span></a></li>
+<li><a href="../vs-claude-in-chrome/">Sidepick vs Claude in Chrome<span>Your own browser, or a shared development browser</span></a></li>
+</ul>
+</nav>
+<p class="updated">Updated 2026-12-13.</p>
+</article>
+</main>
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <a class="logo" href="../"><img src="../images/icon-52.png" width="26" height="26" alt="">sidepick</a>
+      <ul>
+        <li><a href="https://github.com/mahan-sepehri/sidepick">GitHub</a></li>
+        <li><a href="https://marketplace.visualstudio.com/items?itemName=mahan-sepehri.sidepick">VS Code Marketplace</a></li>
+        <li><a href="https://open-vsx.org/extension/mahan-sepehri/sidepick">Open VSX</a></li>
+        <li><a href="https://github.com/mahan-sepehri/sidepick/blob/main/docs/REFERENCE.md">Full reference</a></li>
+        <li><a href="https://github.com/mahan-sepehri/sidepick/issues">Issues</a></li>
+      </ul>
+    </div>
+    <p class="legal">Sidepick is MIT licensed. Not affiliated with or endorsed by Anthropic, OpenAI, Microsoft or Google; “Claude”, “Claude Code” and “Claude in Chrome” are Anthropic's trademarks, “Codex” is OpenAI's, and other product names belong to their owners, used here to describe and compare.</p>
+  </div>
+</footer>
+</body>
+</html>
