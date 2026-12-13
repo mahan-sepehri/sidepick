@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.37.1
+
+- The store pages open with a recording of Sidepick at work: click **Browser** in the status bar, open a dev server from the start page, pick a button, ask Claude Code to change it, and see the page update.
+- Setup now says where the **Browser** button is (the right end of the status bar), that **Sidepick: Open** in the Command Palette opens it too, and that the shortcut on Windows also works on Linux.
+
 ## 0.37.0
 
 - New tool, **`browser_mock`**: your agent can change what an API call gets back in the shared browser (another status and body, a network failure, or a slower answer) to check empty, error, offline and loading states without editing your code or your backend. A mock matches by URL (text or pattern) and method, can answer once or every time, and also answers the CORS preflight of a call to another origin, so it works with no server running there.
