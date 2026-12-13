@@ -12,4 +12,3 @@ dev/**
 test/**
 .gitignore
 .claude/**
-Dockerfile
