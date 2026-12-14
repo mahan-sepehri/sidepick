@@ -300,6 +300,71 @@ function chooseAgent(setting, agents) {
   return (agents.find(a => a.installed) || named || agents[0]).id;
 }
 
+// ---------- Cursor: ~/.cursor/mcp.json ----------
+// Cursor's own agent reads its MCP servers from the "mcpServers" object of
+// this JSON file. Only Sidepick's entry is set; the other servers, and keys
+// the user added to Sidepick's entry, stay.
+const plainObject = v => !!v && typeof v === "object" && !Array.isArray(v);
+function cursorMcpConfig(text) {
+  const body = (text || "").replace(/^\uFEFF/, "");
+  if (!body.trim()) return {};
+  let conf;
+  try {
+    conf = JSON.parse(body);
+  } catch {
+    conf = null;
+  }
+  if (!plainObject(conf) || ("mcpServers" in conf && !plainObject(conf.mcpServers))) throw new Error("~/.cursor/mcp.json is not in the form Sidepick knows; add the sidepick server to it by hand");
+  return conf;
+}
+function withCursorMcp(text, { nodePath, env = {}, script }) {
+  const conf = cursorMcpConfig(text);
+  const was = JSON.stringify(conf);
+  const servers = conf.mcpServers || {};
+  const old = plainObject(servers.sidepick) ? servers.sidepick : {};
+  // The editor's own runtime needs ELECTRON_RUN_AS_NODE; a real Node must not keep it from an earlier registration.
+  const oldEnv = plainObject(old.env) ? { ...old.env } : {};
+  delete oldEnv.ELECTRON_RUN_AS_NODE;
+  const entry = { ...old, command: nodePath, args: [script], env: { ...oldEnv, ...env } };
+  if (!Object.keys(entry.env).length) delete entry.env;
+  delete entry.url;
+  conf.mcpServers = { ...servers, sidepick: entry };
+  // Nothing to change: the file stays as the user formatted it.
+  if (JSON.stringify(conf) === was && (text || "").trim()) return text;
+  const indent = (/^([ \t]+)"/m.exec(text || "") || [])[1] || "  ";
+  const out = JSON.stringify(conf, null, indent) + "\n";
+  return /\r\n/.test(text || "") ? out.replace(/\n/g, "\r\n") : out;
+}
+function cursorHasMcp(text) {
+  try {
+    return plainObject(cursorMcpConfig(text).mcpServers && cursorMcpConfig(text).mcpServers.sidepick);
+  } catch {
+    return false;
+  }
+}
+
+// The line above a pick in browser_picked's answer: how old it is, and for the
+// newest one a caution once it is old. An agent asks for the last pick whenever
+// the user says "the one I picked" and no card is in the prompt, also when the
+// user picked with another tool (Cursor's own picker pastes a DOM path), so an
+// hour-old pick must not read as the answer.
+const OLD_PICK_MS = 10 * 60 * 1000;
+function pickAge(ms) {
+  const s = Math.max(0, Math.round(ms / 1000));
+  if (s < 90) return `${s}s`;
+  if (s < 90 * 60) return `${Math.round(s / 60)} min`;
+  return `${Math.round(s / 3600)} h`;
+}
+function pickedHeading(index, ageMs) {
+  const head = `${index === 0 ? "Most recent" : `#${index + 1}`} (${pickAge(ageMs)} ago):`;
+  if (index !== 0 || ageMs <= OLD_PICK_MS) return head;
+  return `${head}\nAn old pick: it may not be what the user means now. If the prompt itself describes an element (a DOM path or its HTML), go by the prompt.`;
+}
+
+module.exports.withCursorMcp = withCursorMcp;
+module.exports.pickAge = pickAge;
+module.exports.pickedHeading = pickedHeading;
+module.exports.cursorHasMcp = cursorHasMcp;
 module.exports.codexMcpToml = codexMcpToml;
 module.exports.withCodexMcp = withCodexMcp;
 module.exports.codexApprovesAll = codexApprovesAll;

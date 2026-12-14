@@ -1649,7 +1649,7 @@ class Engine {
     const live = [...this.sessions.values()].filter(x => Date.now() - x.at < SHARED_HOLD_MS || this.tabs.some(t => t.owner === x.id));
     if (!s || live.length < 2) return "";
     const mine = s.tab && this.tabs.includes(s.tab) ? `in its own tab [${this.tabs.indexOf(s.tab)}]` : this.sharedBusyFor(s) ? "without a tab yet (the shared tab is in use by another session)" : "in the shared tab";
-    return `\nAgent sessions using the browser (Claude Code, Codex): ${live.length}. This one works ${mine}.`;
+    return `\nAgent sessions using the browser (Claude Code, Codex, Cursor): ${live.length}. This one works ${mine}.`;
   }
 
   ownedFor(tab) {
@@ -4685,7 +4685,7 @@ class Engine {
         const n = Math.min(args.count || 1, this.picks.length);
         const out = [];
         this.picks.slice(0, n).forEach((p, i) => {
-          out.push({ type: "text", text: `${i === 0 ? "Most recent" : `#${i + 1}`} (${Math.round((Date.now() - p.at) / 1000)}s ago):\n${p.report}` });
+          out.push({ type: "text", text: `${platform.pickedHeading(i, Date.now() - p.at)}\n${p.report}` });
           if (p.image) out.push({ type: "image", data: p.image, mimeType: "image/png" });
         });
         return out;

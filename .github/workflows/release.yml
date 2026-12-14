@@ -40,7 +40,10 @@ jobs:
           npm test
 
       - name: Package
-        run: npx --yes @vscode/vsce@4 package -o "sidepick-${GITHUB_REF_NAME#v}.vsix"
+        # README.store.md is the README without the images the stores refuse (see scripts/store-readme.js).
+        run: |
+          node scripts/store-readme.js
+          npx --yes @vscode/vsce@4 package -o "sidepick-${GITHUB_REF_NAME#v}.vsix" --readme-path README.store.md
 
       - name: Publish to VS Code Marketplace
         run: npx --yes @vscode/vsce@4 publish --oidc -i sidepick-*.vsix

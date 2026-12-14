@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sidepick vs Cursor&#x27;s Built-in Browser: Picks That Name the File | Sidepick</title>
+<meta name="description" content="Cursor&#x27;s browser hands its agent an element&#x27;s HTML. Sidepick hands it the React component and the line of code, so the agent edits instead of searching. A comparison with measured times, and how to use Sidepick with Cursor&#x27;s agent.">
+<link rel="canonical" href="https://mahan-sepehri.github.io/sidepick/vs-cursor-browser/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="author" content="mahan-sepehri">
+<link rel="icon" type="image/png" sizes="64x64" href="../images/icon-64.png">
+<link rel="apple-touch-icon" href="../images/icon.png">
+<meta name="theme-color" content="#121211">
+<meta name="color-scheme" content="dark">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Sidepick">
+<meta property="og:title" content="Sidepick vs Cursor&#x27;s built-in browser">
+<meta property="og:description" content="Cursor&#x27;s browser hands its agent an element&#x27;s HTML. Sidepick hands it the React component and the line of code, so the agent edits instead of searching. A comparison with measured times, and how to use Sidepick with Cursor&#x27;s agent.">
+<meta property="og:url" content="https://mahan-sepehri.github.io/sidepick/vs-cursor-browser/">
+<meta property="og:image" content="https://mahan-sepehri.github.io/sidepick/images/social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Sidepick vs Cursor&#x27;s built-in browser">
+<meta name="twitter:description" content="Cursor&#x27;s browser hands its agent an element&#x27;s HTML. Sidepick hands it the React component and the line of code, so the agent edits instead of searching. A comparison with measured times, and how to use Sidepick with Cursor&#x27;s agent.">
+<meta name="twitter:image" content="https://mahan-sepehri.github.io/sidepick/images/social.png">
+<link rel="preload" href="../fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../guide.css">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "Sidepick vs Cursor's built-in browser",
+   "description": "Cursor's browser hands its agent an element's HTML. Sidepick hands it the React component and the line of code, so the agent edits instead of searching. A comparison with measured times, and how to use Sidepick with Cursor's agent.",
+   "url": "https://mahan-sepehri.github.io/sidepick/vs-cursor-browser/",
+   "dateModified": "2026-12-14",
+   "inLanguage": "en",
+   "author": {
+    "@type": "Person",
+    "name": "mahan-sepehri",
+    "url": "https://github.com/mahan-sepehri"
+   },
+   "image": "https://mahan-sepehri.github.io/sidepick/images/social.png",
+   "about": {
+    "@id": "https://mahan-sepehri.github.io/sidepick/#app"
+   }
+  },
+  {
+   "@type": "FAQPage",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Isn't Cursor's built-in browser enough?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "For opening a page and looking at it, often yes, and it needs no setup. Where it falls short is pointing: its picker hands the agent the element's HTML and DOM path, so in a component-based app the agent still has to find the file. Sidepick's pick names the component and the line, and adds checks like verify after hot reload and API mocks."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Do I need Claude Code or Codex installed?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. In Cursor, Cursor's own agent is enough. If you also have the Claude Code or Codex extension, all of them can use the same browser, and the toolbar's agent menu decides whose chat gets your picks."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Can I keep Cursor's browser and use Sidepick too?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes. Both can be installed at once. Cursor's agent then has two sets of browser tools, so name Sidepick in your prompt when it matters which browser it uses."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Which Cursor chat gets my pick?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "The chat that is selected in the Cursor window you used last. If the chat panel is closed, it opens. The pick is added to the prompt and nothing is sent until you send it."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "What if a Cursor update breaks it?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "The browser tools use Cursor's MCP settings, which are a documented feature. Putting a pick into the prompt uses Cursor's own commands, which are not a published API. If an update breaks them, Sidepick attaches the pick as a file instead, and if that fails too it copies the pick to the clipboard."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does it cost anything?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. Sidepick is free and MIT licensed. Cursor's agent uses your Cursor plan as usual."
+     }
+    }
+   ]
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Sidepick",
+     "item": "https://mahan-sepehri.github.io/sidepick/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Sidepick vs Cursor's built-in browser",
+     "item": "https://mahan-sepehri.github.io/sidepick/vs-cursor-browser/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<!-- Visit counts: Umami Cloud (EU), cookieless, no personal data. Counts only on the live domain. -->
+<script defer src="https://cloud.umami.is/script.js" data-website-id="020c5199-5e48-4fa1-b432-b1383e047a97" data-domains="mahan-sepehri.github.io"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <div class="wrap">
+    <a class="logo" href="../"><img src="../images/icon-52.png" width="26" height="26" alt="">sidepick</a>
+    <nav aria-label="Primary">
+      <ul>
+        <li><a href="../claude-code-browser/">Guide</a></li>
+        <li><a href="../playwright-mcp-alternative/">Compare</a></li>
+        <li><a href="../#faq">FAQ</a></li>
+        <li><a href="https://github.com/mahan-sepehri/sidepick" data-umami-event="github_click">GitHub</a></li>
+      </ul>
+    </nav>
+    <a class="btn pri" href="../#install">Install <span class="ar">→</span></a>
+  </div>
+</header>
+<main id="main">
+<article class="art">
+<header>
+<span class="lbl">Comparison</span>
+<h1>Sidepick vs Cursor&#x27;s built-in browser</h1>
+<p class="lede">Cursor's browser is built in and free, so why add another? Because of what the agent gets when you point at something. Cursor's picker hands it a chunk of HTML. Sidepick hands it the component and the line of code, so the agent starts editing instead of searching. In our test, simple UI requests finished 20% to 70% sooner.</p>
+</header>
+
+<figure>
+<video src="../images/open-pick-change.mp4" poster="../images/open-pick-change.jpg" width="1470" height="1060" autoplay muted loop playsinline preload="metadata" aria-label="A button is picked in Sidepick, the pick card lands in the agent's chat, the agent changes the CSS and the page reloads."></video>
+<figcaption>Pick a button, ask for a change, and the agent edits the right file. Shown with Claude Code; with Cursor's agent the pick lands in Cursor's chat the same way.</figcaption>
+</figure>
+
+<h2>The problem with pointing at HTML</h2>
+<p>You see a button that's wrong. You pick it and type <em>“make this stand out more”</em>. With Cursor's built-in browser, the agent receives the element's DOM path, its position and its HTML: 1,400 to 2,000 characters that describe what the browser shows, not where it comes from.</p>
+<p>In a React, Vue or Svelte app that markup isn't in any file. It's the output of a component, maybe one used in ten places. So before the agent can change a thing, it greps class names and text, opens a few candidates and guesses which one renders your button. That search is where the time goes, and when it guesses wrong you end up explaining where the code is.</p>
+<p>Cursor users have <a href="https://forum.cursor.com/t/framework-aware-component-selection-in-cursor-browser/159263">asked for exactly this</a>: a picker that knows which component rendered the element. As of 2026-12-14 it still works at the DOM level.</p>
+
+<h2>What Sidepick hands the agent instead</h2>
+<p>A pick in Sidepick is a short card of about 450 characters, added to the prompt of the Cursor chat you have open:</p>
+<pre><code>[Picked in the browser — pick 3] option “Team $12/seat”, 117×64, selected
+In: main › form “Create your workspace” › Plan, 2 of 3
+Page: Orbit — Create your workspace — localhost:5173/signup
+Component: &lt;PlanOption&gt; · Code: src/signup/PlanPicker.tsx:41
+More only if needed: browser_inspect({pick: 3, aspect: styles|rules|layout|animation|events|html|react|source})</code></pre>
+<p>The agent goes straight to <code>PlanPicker.tsx</code>, line 41. If it needs styles, layout or props, it asks for that one detail rather than reading a page of HTML. The source line comes from React's debug info in a dev build, so <strong>there's nothing to install in your app</strong>.</p>
+
+<h2>What we measured</h2>
+<p>We gave Cursor's agent the same instruction about the same element twice: once picked with Cursor's picker, once with Sidepick's. Same project, same model, a new chat each time.</p>
+<div class="tbl"><table>
+<thead><tr><th>Task</th><th class="sp">Sidepick's pick</th><th>Cursor's pick</th></tr></thead>
+<tbody>
+<tr><th>Underline a link</th><td class="sp">45 s</td><td>57 s</td></tr>
+<tr><th>Make a footer link bold</th><td class="sp">33 s</td><td>61 s</td></tr>
+<tr><th>Explain what a button does, no edit</th><td class="sp">36 s</td><td>124 s</td></tr>
+</tbody></table></div>
+<p>The edits were identical. The difference was the search for the file.</p>
+<p>In a longer task done with the browser tools alone (swap two buttons, then check sizes, the hover colour and the console), the agent took 152 seconds with Sidepick's tools and 363 seconds with the built-in browser's, and made the same code change.</p>
+<p><strong>Read these as an indication, not a benchmark.</strong> It is one run per task, in Cursor 3.34 with Sidepick 0.38. Sidepick's run came second each time, when caches were warm. Sidepick was installed during every run, and in two of the runs with Cursor's pick the agent also used Sidepick's tools to check its edit.</p>
+
+<h2>More than a faster pick</h2>
+<ul>
+<li><strong>The agent checks its own work.</strong> <code>browser_verify</code> waits for hot reload after an edit and reports what changed in the picked element, so “done” means it looked.</li>
+<li><strong>Empty states and errors without touching the backend.</strong> <code>browser_mock</code> makes an API call return an empty list, a 500 or a slow answer, and clears it afterwards.</li>
+<li><strong>Network with bodies, console with source-mapped stacks</strong>, and React props and hooks of any element.</li>
+<li><strong>Not tied to one agent.</strong> Claude Code, Codex and Cursor's agent can use the same browser, even at the same time, each in its own tab. It works the same in VS Code, so switching editors doesn't mean switching tools.</li>
+<li><strong>Sign in once.</strong> Sidepick keeps one profile for all your projects; Cursor's browser keeps its state per workspace.</li>
+<li><strong>Tools for you in the same window:</strong> measure, side-by-side devices, a form filler, Tweak (change a value by hand and send it as an edit) and screenshot mark-up.</li>
+</ul>
+<p>It all runs in a real Chrome window beside the editor, and the agent never takes your mouse or keyboard.</p>
+
+<h2>Side by side</h2>
+<div class="tbl"><table>
+<thead><tr><th></th><th class="sp">Sidepick</th><th>Cursor's built-in browser</th></tr></thead>
+<tbody>
+<tr><th>What a pick gives the agent</th><td class="sp">A card of about 450 characters: the element, where it sits and, in a React dev build, the component with its file and line</td><td>The element's DOM path, position and HTML, 1,400 to 2,000 characters; no component or file <em>(our test)</em></td></tr>
+<tr><th>Agent tools</th><td class="sp">24 tools, with verify after hot reload, API mocking, React inspection and network bodies</td><td>Navigate, click, type, scroll, screenshot, console output, network traffic</td></tr>
+<tr><th>Agents</th><td class="sp">Claude Code, Codex and Cursor's agent, also at the same time</td><td>Cursor's agent</td></tr>
+<tr><th>Editors</th><td class="sp">VS Code and Cursor</td><td>Cursor</td></tr>
+<tr><th>Where it runs</th><td class="sp">A separate Chrome window beside the editor, with its own profile</td><td>A pane inside Cursor, or a window of its own</td></tr>
+<tr><th>Logins</th><td class="sp">One profile for every project</td><td>Kept per workspace</td></tr>
+<tr><th>Disabled elements</th><td class="sp">Can be picked</td><td>A disabled button could not be picked <em>(our test)</em></td></tr>
+<tr><th>Setup</th><td class="sp">Install the extension and register once</td><td>None: it is part of Cursor</td></tr>
+<tr><th>Price</th><td class="sp">Free, MIT</td><td>Included with Cursor</td></tr>
+</tbody></table></div>
+<p>Facts about Cursor's browser are from <a href="https://cursor.com/docs/agent/browser">its documentation</a> as of 2026-12-14. The rows marked “our test” are what we saw in Cursor 3.34 that day.</p>
+
+<h2>Which one fits</h2>
+<ul>
+<li><strong>Cursor's built-in browser</strong> if you only use Cursor's agent, want nothing to install, and mostly ask it to open a page and look.</li>
+<li><strong>Sidepick</strong> if you point at UI a lot and want the agent in the right file at once, if you want it to verify its edits and test error states, or if you use more than one agent or editor.</li>
+<li><strong>Both</strong> works too. Name Sidepick in your prompt when it matters which browser the agent uses.</li>
+</ul>
+
+<h2>Use Sidepick with Cursor's agent</h2>
+<ol>
+<li><strong>Install Sidepick in Cursor.</strong> Search <strong>Sidepick</strong> in the Extensions view, or run <code>cursor --install-extension mahan-sepehri.sidepick</code>.</li>
+<li><strong>Register it with Cursor's agent.</strong> After a reload, Sidepick offers this once: click <strong>Register</strong>, or run <strong>Sidepick: Register MCP Server with Cursor</strong>. It adds a <code>sidepick</code> entry to <code>~/.cursor/mcp.json</code>, leaves your other servers alone and keeps a backup as <code>mcp.json.sidepick.bak</code>.</li>
+<li><strong>Choose Cursor in the agent menu.</strong> Open Sidepick (<strong>Browser</strong> in the status bar) and pick <strong>Cursor</strong> in the toolbar's agent menu, so your picks go to Cursor's chat.</li>
+<li><strong>Start a new chat</strong> so the agent picks up the <code>browser_*</code> tools, and ask it to open your dev server.</li>
+</ol>
+<p>No Claude Code or Codex needed. Console errors, Tweak changes and the notes of a marked-up screenshot go to the chat the same way as picks.</p>
+
+<section class="cta" aria-label="Install Sidepick">
+<h2>Try Sidepick</h2>
+<p>Free and MIT licensed, for VS Code and Cursor, with Claude Code, Codex or Cursor's agent. macOS and Windows.</p>
+<div class="row">
+<a class="btn pri" href="https://open-vsx.org/extension/mahan-sepehri/sidepick" data-umami-event="install_cursor_click" data-umami-event-where="vs-cursor-browser">Install for Cursor →</a>
+<a class="btn" href="https://marketplace.visualstudio.com/items?itemName=mahan-sepehri.sidepick" data-umami-event="install_vscode_click" data-umami-event-where="vs-cursor-browser">Install for VS Code</a>
+<a class="btn" href="https://github.com/mahan-sepehri/sidepick" data-umami-event="github_click" data-umami-event-where="vs-cursor-browser">GitHub</a>
+</div>
+</section>
+<section class="faq" aria-labelledby="faq-h">
+<h2 id="faq-h">Questions</h2>
+<details><summary>Isn&#x27;t Cursor&#x27;s built-in browser enough?</summary><p>For opening a page and looking at it, often yes, and it needs no setup. Where it falls short is pointing: its picker hands the agent the element&#x27;s HTML and DOM path, so in a component-based app the agent still has to find the file. Sidepick&#x27;s pick names the component and the line, and adds checks like verify after hot reload and API mocks.</p></details>
+<details><summary>Do I need Claude Code or Codex installed?</summary><p>No. In Cursor, Cursor&#x27;s own agent is enough. If you also have the Claude Code or Codex extension, all of them can use the same browser, and the toolbar&#x27;s agent menu decides whose chat gets your picks.</p></details>
+<details><summary>Can I keep Cursor&#x27;s browser and use Sidepick too?</summary><p>Yes. Both can be installed at once. Cursor&#x27;s agent then has two sets of browser tools, so name Sidepick in your prompt when it matters which browser it uses.</p></details>
+<details><summary>Which Cursor chat gets my pick?</summary><p>The chat that is selected in the Cursor window you used last. If the chat panel is closed, it opens. The pick is added to the prompt and nothing is sent until you send it.</p></details>
+<details><summary>What if a Cursor update breaks it?</summary><p>The browser tools use Cursor&#x27;s MCP settings, which are a documented feature. Putting a pick into the prompt uses Cursor&#x27;s own commands, which are not a published API. If an update breaks them, Sidepick attaches the pick as a file instead, and if that fails too it copies the pick to the clipboard.</p></details>
+<details><summary>Does it cost anything?</summary><p>No. Sidepick is free and MIT licensed. Cursor&#x27;s agent uses your Cursor plan as usual.</p></details>
+</section>
+<nav class="more" aria-labelledby="more-h">
+<h2 id="more-h">Read next</h2>
+<ul>
+<li><a href="../pick-element-claude-code/">Pick an element and send it to your agent<span>What a pick card holds, and other ways to pick</span></a></li>
+<li><a href="../claude-code-browser/">Let Claude Code see your browser in VS Code and Cursor<span>The options, and a two-minute setup</span></a></li>
+<li><a href="../playwright-mcp-alternative/">Sidepick vs Playwright MCP vs Chrome DevTools MCP<span>Which browser MCP server fits which job</span></a></li>
+</ul>
+</nav>
+<p class="updated">Updated 2026-12-14.</p>
+</article>
+</main>
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <a class="logo" href="../"><img src="../images/icon-52.png" width="26" height="26" alt="">sidepick</a>
+      <ul>
+        <li><a href="https://github.com/mahan-sepehri/sidepick">GitHub</a></li>
+        <li><a href="https://marketplace.visualstudio.com/items?itemName=mahan-sepehri.sidepick">VS Code Marketplace</a></li>
+        <li><a href="https://open-vsx.org/extension/mahan-sepehri/sidepick">Open VSX</a></li>
+        <li><a href="https://github.com/mahan-sepehri/sidepick/blob/main/docs/REFERENCE.md">Full reference</a></li>
+        <li><a href="https://github.com/mahan-sepehri/sidepick/issues">Issues</a></li>
+      </ul>
+    </div>
+    <p class="legal">Sidepick is MIT licensed. Not affiliated with or endorsed by Anthropic, OpenAI, Microsoft or Google; “Claude”, “Claude Code” and “Claude in Chrome” are Anthropic's trademarks, “Codex” is OpenAI's, and other product names belong to their owners, used here to describe and compare.</p>
+  </div>
+</footer>
+</body>
+</html>

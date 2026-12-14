@@ -173,6 +173,58 @@ test("picks go to the agent the setting names, when it is installed", () => {
   assert.strictEqual(platform.chooseAgent("auto", agents(false, false)), "claude");
 });
 
+test("picks go to Cursor's own agent when it is chosen, or the only one there", () => {
+  const agents = (claude, codex, cursor) => [{ id: "claude", installed: claude }, { id: "codex", installed: codex }, { id: "cursor", installed: cursor }];
+  assert.strictEqual(platform.chooseAgent("cursor", agents(true, true, true)), "cursor");
+  // The default setting, in a Cursor with neither extension.
+  assert.strictEqual(platform.chooseAgent("claude", agents(false, false, true)), "cursor");
+  // The extensions come first when the setting names nothing that is there.
+  assert.strictEqual(platform.chooseAgent("auto", agents(false, true, true)), "codex");
+  // Outside Cursor its agent isn't in the list at all: the setting falls to one that is.
+  assert.strictEqual(platform.chooseAgent("cursor", [{ id: "claude", installed: true }, { id: "codex", installed: false }]), "claude");
+});
+
+// ---------- MCP registration with Cursor (~/.cursor/mcp.json) ----------
+test("Cursor: Sidepick's entry in an empty or missing mcp.json", () => {
+  const want = { mcpServers: { sidepick: { command: "/n", args: ["/s"] } } };
+  for (const before of ["", "  \n", "{}"]) assert.deepStrictEqual(JSON.parse(platform.withCursorMcp(before, { nodePath: "/n", script: "/s" })), want, JSON.stringify(before));
+  // The editor's own runtime has to act as Node.
+  const electron = JSON.parse(platform.withCursorMcp("", { nodePath: "C:\\Program Files\\cursor\\Cursor.exe", env: { ELECTRON_RUN_AS_NODE: "1" }, script: "C:\\Users\\a\\.sidepick\\mcp-server.js" }));
+  assert.deepStrictEqual(electron.mcpServers.sidepick, { command: "C:\\Program Files\\cursor\\Cursor.exe", args: ["C:\\Users\\a\\.sidepick\\mcp-server.js"], env: { ELECTRON_RUN_AS_NODE: "1" } });
+});
+
+test("Cursor: the other servers and the file's look stay", () => {
+  const before = '{\n\t"mcpServers": {\n\t\t"other": {\n\t\t\t"command": "npx",\n\t\t\t"args": ["-y", "x"]\n\t\t}\n\t},\n\t"somethingElse": true\n}\n';
+  const after = platform.withCursorMcp(before, { nodePath: "/n", script: "/s" });
+  const conf = JSON.parse(after);
+  assert.deepStrictEqual(conf.mcpServers.other, { command: "npx", args: ["-y", "x"] });
+  assert.strictEqual(conf.somethingElse, true);
+  assert.deepStrictEqual(Object.keys(conf.mcpServers), ["other", "sidepick"]);
+  assert.ok(/^\t"mcpServers"/m.test(after), "tabs stay tabs");
+  // Registering again changes nothing, down to the formatting the user gave the file.
+  assert.strictEqual(platform.withCursorMcp(after, { nodePath: "/n", script: "/s" }), after);
+  const mine = '{"mcpServers":{"sidepick":{"command":"/n","args":["/s"]}}}';
+  assert.strictEqual(platform.withCursorMcp(mine, { nodePath: "/n", script: "/s" }), mine);
+  assert.ok(platform.withCursorMcp(before.replace(/\n/g, "\r\n"), { nodePath: "/n", script: "/s" }).includes("\r\n"));
+});
+
+test("Cursor: an earlier Sidepick entry is replaced, what the user added to it stays", () => {
+  const before = JSON.stringify({ mcpServers: { sidepick: { command: "/old/Cursor", args: ["/old.js"], env: { ELECTRON_RUN_AS_NODE: "1", DEBUG: "1" }, disabled: false, url: "http://x" } } });
+  const entry = JSON.parse(platform.withCursorMcp(before, { nodePath: "/n", script: "/s" })).mcpServers.sidepick;
+  assert.deepStrictEqual(entry, { command: "/n", args: ["/s"], env: { DEBUG: "1" }, disabled: false });
+  const noEnv = JSON.parse(platform.withCursorMcp(JSON.stringify({ mcpServers: { sidepick: { command: "/old", args: [], env: { ELECTRON_RUN_AS_NODE: "1" } } } }), { nodePath: "/n", script: "/s" })).mcpServers.sidepick;
+  assert.deepStrictEqual(noEnv, { command: "/n", args: ["/s"] });
+});
+
+test("Cursor: a file Sidepick can't read safely is left alone", () => {
+  for (const text of ['{ "mcpServers": { // mine\n } }', "[]", '{"mcpServers": []}', '{"mcpServers": "x"}', "nonsense"]) assert.throws(() => platform.withCursorMcp(text, { nodePath: "/n", script: "/s" }), /by hand/, text);
+});
+
+test("Cursor: whether Sidepick is registered", () => {
+  assert.strictEqual(platform.cursorHasMcp('{"mcpServers":{"sidepick":{"command":"n"}}}'), true);
+  for (const text of ["", "{}", '{"mcpServers":{"other":{}}}', '{"mcpServers":{"sidepick":null}}', "nonsense"]) assert.strictEqual(platform.cursorHasMcp(text), false, text);
+});
+
 test("Codex: whether Sidepick's tools are all approved", () => {
   const all = platform.withCodexMcp('model = "a"\n', { nodePath: "/n", script: "/s", approveAll: true });
   assert.strictEqual(platform.codexApprovesAll(all), true);
@@ -410,4 +462,17 @@ test("mock descriptions read as one line", () => {
   assert.strictEqual(mock.describe(mock.makeMock({ url: "/api/cart", body: "[]" }, 1)), "ANY /api/cart → 200 []");
   assert.strictEqual(mock.describe(mock.makeMock({ url: "/x", fail: true }, 1)), "ANY /x → fails (network error)");
   assert.strictEqual(mock.describe(mock.makeMock({ url: "/x", delayMs: 3000 }, 1)), "ANY /x → real answer, after 3s");
+});
+
+test("browser_picked says how old a pick is, and warns once the newest one is old", () => {
+  assert.strictEqual(platform.pickAge(4200), "4s");
+  assert.strictEqual(platform.pickAge(5 * 60 * 1000), "5 min");
+  assert.strictEqual(platform.pickAge(3 * 3600 * 1000), "3 h");
+  assert.strictEqual(platform.pickedHeading(0, 30 * 1000), "Most recent (30s ago):");
+  assert.strictEqual(platform.pickedHeading(0, 10 * 60 * 1000), "Most recent (10 min ago):");
+  const old = platform.pickedHeading(0, 44 * 60 * 1000);
+  assert.match(old, /^Most recent \(44 min ago\):\nAn old pick: /);
+  assert.match(old, /go by the prompt\.$/);
+  // Only the newest pick carries the caution: the older ones were asked for by count.
+  assert.strictEqual(platform.pickedHeading(1, 44 * 60 * 1000), "#2 (44 min ago):");
 });

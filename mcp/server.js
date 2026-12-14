@@ -28,18 +28,20 @@ const server = new McpServer(
       "After editing code that changes the page, check it with one browser_verify call (pass pick: N when working from a pick).",
       "To see how the page handles an empty list, a server error, a network failure or a slow answer, mock the API call with browser_mock instead of editing app or backend code; clear your mocks when you are done.",
       "The browser_* tools never take the user's mouse, keyboard or window focus: they keep working in whatever app they are in. Don't ask them to wait or to look at the browser for a tool to work.",
-      "Several agent sessions (Claude Code, Codex) can use the browser at once. While another session is working in the shared tab, this session is given a tab of its own (a tool result says so): a background tab of the same window that runs as if it were in view, where every browser_* tool works as usual. Keep to your own tabs then: never switch to, navigate or close a tab that browser_tabs marks as in use by another agent session; for another page call browser_tabs with action new.",
+      "Several agent sessions (Claude Code, Codex, Cursor) can use the browser at once. While another session is working in the shared tab, this session is given a tab of its own (a tool result says so): a background tab of the same window that runs as if it were in view, where every browser_* tool works as usual. Keep to your own tabs then: never switch to, navigate or close a tab that browser_tabs marks as in use by another agent session; for another page call browser_tabs with action new.",
     ].join("\n"),
   }
 );
 
 // Which agent this server runs for, from the client's MCP handshake: the
-// engine labels its pointer in the page with it ("Codex", "Claude").
+// engine labels its pointer in the page with it ("Codex", "Claude", "Cursor").
+// Cursor's own agent connects as "cursor-vscode".
 function agentLabel() {
   const c = server.server.getClientVersion() || {};
   const id = `${c.name || ""} ${c.title || ""}`;
   if (/codex/i.test(id)) return "Codex";
   if (/claude/i.test(id)) return "Claude";
+  if (/cursor/i.test(id)) return "Cursor";
   return "";
 }
 

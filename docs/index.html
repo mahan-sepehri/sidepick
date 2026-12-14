@@ -44,9 +44,9 @@
    "applicationCategory": "DeveloperApplication",
    "applicationSubCategory": "VS Code extension",
    "operatingSystem": "macOS, Windows",
-   "description": "A shared browser for Claude Code and Codex: a real Chrome window next to VS Code and Cursor that you and your coding agent both see and drive. Pick elements into the prompt, tweak the page by hand and send the changes to the agent, verify changes after hot reload, measure spacing and test every screen size. React dev builds add component names, props, hooks and source lines.",
+   "description": "A shared browser for Claude Code and Codex: a real Chrome window next to VS Code and Cursor that you and your coding agent both see and drive. Pick elements into the prompt, tweak the page by hand and send the changes to the agent, verify changes after hot reload, measure spacing and test every screen size. React dev builds add component names, props, hooks and source lines. Works with Cursor's own agent too.",
    "featureList": [
-    "Pick an element to send its context to Claude Code or Codex",
+    "Pick an element to send its context to Claude Code, Codex or Cursor's agent",
     "Tweak: VisBug-style visual editing of text, font size, weight, colours, spacing, border, radius and element order, sent to the coding agent",
     "Verify a code change after hot reload",
     "Side-by-side phone, tablet and desktop views and a screen size sweep",
@@ -61,7 +61,7 @@
    "screenshot": "https://mahan-sepehri.github.io/sidepick/images/hero.jpg",
    "downloadUrl": "https://marketplace.visualstudio.com/items?itemName=mahan-sepehri.sidepick",
    "installUrl": "https://marketplace.visualstudio.com/items?itemName=mahan-sepehri.sidepick",
-   "softwareVersion": "0.36.7",
+   "softwareVersion": "0.38.1",
    "license": "https://opensource.org/licenses/MIT",
    "isAccessibleForFree": true,
    "offers": {
@@ -95,7 +95,7 @@
      "name": "How is Sidepick different from Playwright MCP or Cursor's browser?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Playwright-style MCP servers drive a browser window of their own, and you can't point at something in it and hand it to the agent. Sidepick is one tab that you and your agent share: you see every action live, you can take over at any moment, and picking an element hands the agent its context, including the React component and source line in a React dev build. It also adds verify after hot reload, a React inspector, network bodies and side-by-side devices."
+      "text": "Playwright-style MCP servers drive a browser window of their own, and you can't point at something in it and hand it to the agent. Sidepick is one tab that you and your agent share: you see every action live, you can take over at any moment, and picking an element hands the agent its context, including the React component and source line in a React dev build. It also adds verify after hot reload, a React inspector, network bodies and side-by-side devices. Cursor's built-in browser has a picker too; it hands its agent the element's DOM path and HTML, while Sidepick's pick names the component and the line of code, and Sidepick works with Cursor's agent as well."
      }
     },
     {
@@ -140,10 +140,18 @@
     },
     {
      "@type": "Question",
+     "name": "Does it work with Cursor's own agent?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes, in Cursor. Register with “Sidepick: Register MCP Server with Cursor” and choose Cursor in the toolbar's agent menu. Picks, marked areas and errors then go into the Cursor chat that is selected in the window, with their text, and Cursor's agent gets the same browser tools as Claude Code and Codex."
+     }
+    },
+    {
+     "@type": "Question",
      "name": "Does Sidepick send my browsing data anywhere?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Sidepick itself sends nothing to a server of its own: there is no account, telemetry or analytics, and the code is open for you to check. The engine runs on your machine and only listens on 127.0.0.1, with a random token. Its only download is a one-time Chromium build from Google's Chrome for Testing. Chrome itself may contact Google services, as any Chrome does.What your agent reads through the browser_* tools, such as page text, screenshots, console output and network responses, becomes part of your Claude Code or Codex conversation, and so goes to Anthropic or OpenAI like the rest of that conversation. A pick card you send is part of your prompt the same way."
+      "text": "Sidepick itself sends nothing to a server of its own: there is no account, telemetry or analytics, and the code is open for you to check. The engine runs on your machine and only listens on 127.0.0.1, with a random token. Its only download is a one-time Chromium build from Google's Chrome for Testing. Chrome itself may contact Google services, as any Chrome does.What your agent reads through the browser_* tools, such as page text, screenshots, console output and network responses, becomes part of your agent conversation (Claude Code, Codex or Cursor), and so goes to that agent's provider like the rest of that conversation. A pick card you send is part of your prompt the same way."
      }
     },
     {
@@ -720,7 +728,7 @@ footer{border-top:1px solid var(--line);padding:60px 0 40px}
     </div>
   </div>
   <ul class="reqs" aria-label="Requirements">
-    <li>VS Code or Cursor</li><li>Claude Code <em>or</em> Codex</li><li>Node.js 18+</li><li>macOS · Windows</li><li>Free · MIT</li>
+    <li>VS Code or Cursor</li><li>Claude Code, Codex <em>or</em> Cursor's agent</li><li>Node.js 18+</li><li>macOS · Windows</li><li>Free · MIT</li>
   </ul>
   <button class="pausemo" id="pausemo" type="button" aria-pressed="false"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3.5v9M10.5 3.5v9" stroke-width="2"/></svg><span>Pause animation</span></button>
 
@@ -1175,7 +1183,7 @@ shows whether the element now matches.</span></pre>
     </div>
     <ul class="reqgrid" aria-label="Requirements">
       <li><b>Editor</b><span>VS Code 1.90+</span> or <span>Cursor</span></li>
-      <li><b>Agent</b><span>Claude Code</span> or <span>Codex</span>. One is enough.</li>
+      <li><b>Agent</b><span>Claude Code</span>, <span>Codex</span> or <span>Cursor's agent</span>. One is enough.</li>
       <li><b>Runtime</b><span>Node.js 18+</span></li>
       <li><b>System</b><span>macOS</span> and <span>Windows</span>. Linux untested.</li>
       <li><b>Price</b><span>Free</span>, MIT licensed</li>
@@ -1191,9 +1199,9 @@ shows whether the element now matches.</span></pre>
       </div>
     </div>
     <ol class="how">
-      <li data-reveal><strong>Connect it to your agent.</strong> After a reload, Sidepick asks to register its browser tools with Claude Code (and Codex, if installed). Click Register.</li>
+      <li data-reveal><strong>Connect it to your agent.</strong> After a reload, Sidepick asks to register its browser tools with Claude Code (with Codex if it is installed, and in Cursor with Cursor's own agent). Click Register.</li>
       <li data-reveal style="--d:100ms"><strong>Open it.</strong> <kbd>Ctrl</kbd> <kbd>⌘</kbd> <kbd>B</kbd> on macOS, <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>B</kbd> on Windows and Linux, click <strong>Browser</strong> at the right end of the status bar, or run <strong>Sidepick: Open</strong> from the Command Palette.</li>
-      <li data-reveal style="--d:200ms"><strong>Start a new chat.</strong> A new Claude Code session or Codex chat picks up the <code>browser_*</code> tools.</li>
+      <li data-reveal style="--d:200ms"><strong>Start a new chat.</strong> A new Claude Code session, Codex chat or Cursor chat picks up the <code>browser_*</code> tools.</li>
     </ol>
     <figure class="openvid" data-reveal>
       <video src="images/open-pick-change.mp4" poster="images/open-pick-change.jpg" width="1470" height="1060" autoplay muted loop playsinline preload="metadata" aria-label="Click Browser in the VS Code status bar; Sidepick opens on a start page listing the local dev servers. Open the shop, pick a button, ask Claude Code to change it, and the page reloads with the change."></video>
@@ -1209,13 +1217,14 @@ shows whether the element now matches.</span></pre>
   <div class="wrap faq">
     <h2 id="faq-h" class="big split">Questions.</h2>
     <div>
-      <details open><summary>How is Sidepick different from Playwright MCP or Cursor's browser?</summary><p>Playwright-style MCP servers drive a browser window of their own, and you can't point at something in it and hand it to the agent. Sidepick is one tab that you and your agent share: you see every action live, you can take over at any moment, and picking an element hands the agent its context, including the React component and source line in a React dev build. It also adds verify after hot reload, a React inspector, network bodies and side-by-side devices. <a href="playwright-mcp-alternative/">Full comparison with Playwright MCP and Chrome DevTools MCP</a>.</p></details>
+      <details open><summary>How is Sidepick different from Playwright MCP or Cursor's browser?</summary><p>Playwright-style MCP servers drive a browser window of their own, and you can't point at something in it and hand it to the agent. Sidepick is one tab that you and your agent share: you see every action live, you can take over at any moment, and picking an element hands the agent its context, including the React component and source line in a React dev build. It also adds verify after hot reload, a React inspector, network bodies and side-by-side devices. Cursor's built-in browser has a picker too; it hands its agent the element's DOM path and HTML, while Sidepick's pick names the component and the line of code, and Sidepick works with Cursor's agent as well. <a href="playwright-mcp-alternative/">Full comparison with Playwright MCP and Chrome DevTools MCP</a> · <a href="vs-cursor-browser/">Sidepick vs Cursor&#x27;s built-in browser</a>.</p></details>
       <details><summary>Is Sidepick a Chrome extension? Do I need to install one?</summary><p>No. Sidepick is an extension for VS Code and Cursor, and nothing is added to your own Chrome. It opens a separate Chrome window with its own profile, so your everyday browser, its extensions, history and logins are left alone. On first start it downloads its own Chromium (“Chrome for Testing”, about 200 MB, once) into <code>~/.sidepick/chromium</code>. Until that finishes it borrows an installed Chrome, Edge or Brave, so you don't need Google Chrome installed.</p></details>
       <details><summary>Is Sidepick a VisBug alternative for VS Code and Cursor?</summary><p>For developers who work with a coding agent, yes. Sidepick's Tweak tool is inspired by VisBug: you edit text, type, colours, spacing and the order of elements on the live page. The difference is what happens next. Tweak offers only the values your project's CSS already has, keeps unsent edits across reloads, and sends the changes to Claude Code or Codex with class names, tokens and source lines, so they end up in your code. Sidepick is a separate project and is not affiliated with VisBug or Google.</p></details>
       <details><summary>Does Tweak only work with Tailwind?</summary><p>No. Tweak reads the values from the page's own CSS, so Tailwind, Bootstrap, plain CSS with custom properties, CSS modules and CSS-in-JS all work. Class names that a build tool generated are never suggested to your agent.</p></details>
       <details><summary>Does it work with the Claude Code CLI in a terminal?</summary><p>Yes. The MCP tools work in any Claude Code session that has the server registered. Picks go straight into the prompt of the Claude Code VS Code extension; from the CLI, ask Claude to call <code>browser_picked</code>, or copy picks to the clipboard.</p></details>
       <details><summary>Does it work with Codex?</summary><p>Yes, with OpenAI's Codex extension for VS Code and Cursor. Register with “Sidepick: Register MCP Server with Codex” and choose Codex in the toolbar's agent menu. The Codex CLI gets the same tools.</p></details>
-      <details><summary>Does Sidepick send my browsing data anywhere?</summary><p>Sidepick itself sends nothing to a server of its own: there is no account, telemetry or analytics, and the code is open for you to check. The engine runs on your machine and only listens on 127.0.0.1, with a random token. Its only download is a one-time Chromium build from Google's Chrome for Testing. Chrome itself may contact Google services, as any Chrome does.</p><p>What your agent reads through the <code>browser_*</code> tools, such as page text, screenshots, console output and network responses, becomes part of your Claude Code or Codex conversation, and so goes to Anthropic or OpenAI like the rest of that conversation. A pick card you send is part of your prompt the same way.</p></details>
+      <details><summary>Does it work with Cursor's own agent?</summary><p>Yes, in Cursor. Register with “Sidepick: Register MCP Server with Cursor” and choose Cursor in the toolbar's agent menu. Picks, marked areas and errors then go into the Cursor chat that is selected in the window, with their text, and Cursor's agent gets the same browser tools as Claude Code and Codex. <a href="vs-cursor-browser/">Setup and how it compares with Cursor's built-in browser</a>.</p></details>
+      <details><summary>Does Sidepick send my browsing data anywhere?</summary><p>Sidepick itself sends nothing to a server of its own: there is no account, telemetry or analytics, and the code is open for you to check. The engine runs on your machine and only listens on 127.0.0.1, with a random token. Its only download is a one-time Chromium build from Google's Chrome for Testing. Chrome itself may contact Google services, as any Chrome does.</p><p>What your agent reads through the <code>browser_*</code> tools, such as page text, screenshots, console output and network responses, becomes part of your agent conversation (Claude Code, Codex or Cursor), and so goes to that agent's provider like the rest of that conversation. A pick card you send is part of your prompt the same way.</p></details>
       <details><summary>What can my agent do in the browser?</summary><p>Anything you could do in that tab: open pages, click, type, upload files, run JavaScript in the page and read the console and network traffic, including request headers and bodies. Sign-ins in the Sidepick profile persist between sessions. That is what makes it useful for development, and also why it is a <strong>development browser</strong>: use it for your own apps and test accounts, not for banking or personal accounts.</p></details>
       <details><summary>Does it work with Vue, Svelte, Angular or plain HTML?</summary><p>Yes. Picking, inspecting, measuring, Tweak, verify and every browser tool work on any web page. React dev builds get more: component names, props, hooks, context and the source line of a picked element. Vue and Svelte dev builds get the component name. Other stacks get the element's description, its place on the page, and its styles and HTML.</p></details>
       <details><summary>Which platforms are supported?</summary><p>macOS and Windows, both tested on every change. Linux should work but is untested.</p></details>
@@ -1255,8 +1264,9 @@ shows whether the element now matches.</span></pre>
       <li><a href="pick-element-claude-code/">Pick an element for Claude Code</a></li>
       <li><a href="playwright-mcp-alternative/">Sidepick vs Playwright MCP</a></li>
       <li><a href="vs-claude-in-chrome/">Sidepick vs Claude in Chrome</a></li>
+      <li><a href="vs-cursor-browser/">Sidepick vs Cursor&#x27;s built-in browser</a></li>
     </ul>
-    <p class="legal">Sidepick is MIT licensed. Not affiliated with or endorsed by Anthropic or OpenAI; “Claude” and “Claude Code” are Anthropic's trademarks and “Codex” is OpenAI's, used here to say what this works with. VisBug is an open source project from Google Chrome Labs; Sidepick is not affiliated with it.</p>
+    <p class="legal">Sidepick is MIT licensed. Not affiliated with or endorsed by Anthropic, OpenAI or the makers of Cursor; “Claude” and “Claude Code” are Anthropic's trademarks, “Codex” is OpenAI's and “Cursor” is its owner's, used here to say what this works with. VisBug is an open source project from Google Chrome Labs; Sidepick is not affiliated with it.</p>
     <div class="wordmark" aria-hidden="true">sidepick</div>
   </div>
 </footer>

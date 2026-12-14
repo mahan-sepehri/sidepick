@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.38.1
+
+- Works with Cursor's own agent: in Cursor, the agent menu on the toolbar now lists **Cursor** next to Claude Code and Codex. Picks, marked screenshots, changes from Tweak and errors go into the prompt of the Cursor chat that is selected in the window, and the chat opens if it was closed.
+- **Sidepick: Register MCP Server with Cursor** adds Sidepick to `~/.cursor/mcp.json` and leaves the other servers there alone. The file as it was is kept next to it as `mcp.json.sidepick.bak`. In Cursor, Sidepick offers it once.
+- The agent's pointer in the page and the notices about other chats say "Cursor" when Cursor's agent is the one acting.
+- Cursor's agent gets the text of a pick with the message, so it doesn't spend a tool call reading it. Cursor only sends text for a selection made in an editor, so Sidepick opens the pick card in a tab for a moment, adds it to the chat as a selection and closes the tab again. If a Cursor update breaks that, the card is attached as a file (the agent then reads it with one tool call), and if that fails too the pick is copied to the clipboard.
+- A pick names the right line after a hot update. When an edit moved code inside a file (a new prop, a new element above), elements that were already on the page could be reported a few lines off until the page was reloaded. React keeps the position an element was first created at, so Sidepick now reads the position from the element as it was last rendered. An element that is the first thing a component returns still has the older position.
+- `browser_picked` says how old a pick is in seconds, minutes or hours, and marks one older than ten minutes as old. An agent asks for the last pick when the user says "the one I picked", also when they picked with another tool, such as Cursor's own picker, and used to get an hour-old pick with nothing to set it apart.
+
 ## 0.37.1
 
 - The store pages open with a recording of Sidepick at work: click **Browser** in the status bar, open a dev server from the start page, pick a button, ask Claude Code to change it, and see the page update.

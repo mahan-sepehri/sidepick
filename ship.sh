@@ -4,7 +4,8 @@
 set -e
 cd "$(dirname "$0")"
 for f in extension.js mcp/server.js daemon/*.js; do node --check "$f"; done
-npx --yes @vscode/vsce package -o sidepick.vsix
+node scripts/store-readme.js
+npx --yes @vscode/vsce package -o sidepick.vsix --readme-path README.store.md
 CLI="${EDITOR_CLI:-}"
 if [ -z "$CLI" ]; then
   for c in cursor code /Applications/Cursor.app/Contents/Resources/app/bin/cursor "/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code"; do

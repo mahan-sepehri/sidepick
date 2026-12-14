@@ -66,8 +66,7 @@
   const FRAME = /^\s*at (?:.*? \()?((?:https?|file):\/\/[^\s)]+?):(\d+):(\d+)\)?\s*$/;
   const stackCache = new WeakMap();
 
-  function stackSrc(fiber) {
-    const err = fiber._debugStack;
+  function stackOf(err) {
     if (!err || typeof err !== "object") return null;
     if (stackCache.has(err)) return stackCache.get(err);
     let out = null;
@@ -82,6 +81,34 @@
     }
     stackCache.set(err, out);
     return out;
+  }
+
+  // A fiber that React reuses keeps the `_debugStack` it was first created
+  // with. After a hot update that is a position in the module as it was before
+  // the edit, and the new source map puts it on the wrong line. The element the
+  // fiber was last rendered from has the current position: it is in the
+  // parent's props when the parent is a DOM element, a fragment, or a
+  // component that passes its children through.
+  const sameType = (a, b) => a === b || (typeof a !== "string" && typeof b !== "string" && !!componentName(a) && componentName(a) === componentName(b));
+
+  function currentElement(fiber) {
+    const parent = fiber.return;
+    if (!parent) return null;
+    // 7 = Fragment: its props are the children themselves.
+    const kids = parent.tag === 7 ? parent.memoizedProps : parent.memoizedProps && parent.memoizedProps.children;
+    const el = Array.isArray(kids) ? kids[fiber.index] : fiber.index === 0 ? kids : null;
+    if (!el || typeof el !== "object" || !el.$$typeof) return null;
+    if (!sameType(el.type, fiber.elementType) && !sameType(el.type, fiber.type)) return null;
+    if ((el.key == null ? null : String(el.key)) !== fiber.key) return null;
+    return el;
+  }
+
+  function stackSrc(fiber) {
+    let el = null;
+    try {
+      el = currentElement(fiber);
+    } catch {}
+    return stackOf(el && el._debugStack) || stackOf(fiber._debugStack);
   }
 
   function srcOf(fiber) {

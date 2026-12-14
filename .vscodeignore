@@ -12,3 +12,7 @@ dev/**
 test/**
 .gitignore
 .claude/**
+README.md
+scripts/**
+launch/**
+README.store.md

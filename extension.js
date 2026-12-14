@@ -1,13 +1,13 @@
 // Sidepick — editor side. Starts the shared engine (Chrome runs as its
 // own window next to the editor), and turns element picks made in that window
-// into Claude Code prompt context.
+// into prompt context for the coding agent (Claude Code, Codex, Cursor's own).
 "use strict";
 
 const vscode = require("vscode");
 const fs = require("fs");
 const path = require("path");
 const os = require("os");
-const { findNode, findClaude, runCli, mcpAddArgs, mcpEntryBroken, withCodexMcp, codexApprovesAll, codexHasMcp, chooseAgent, PASTE_KEY } = require("./daemon/platform.js");
+const { findNode, findClaude, runCli, mcpAddArgs, mcpEntryBroken, withCodexMcp, codexApprovesAll, codexHasMcp, withCursorMcp, cursorHasMcp, chooseAgent, PASTE_KEY } = require("./daemon/platform.js");
 const { ensureEngine, stopEngine, migrateLegacyHome, writeConfig, HOME } = require("./daemon/launcher.js");
 
 // A small log of what the editor side does (bridge, picks, mentions), next to
@@ -90,7 +90,7 @@ function connectBridge() {
         } else if (msg.t === "picked") {
           xlog("picked", msg.kind || "element", msg.id || "", msg.requester === b.id ? "for this window" : `for ${msg.requester} (this window is ${b.id})`);
           if (msg.requester === b.id) onPick(msg).catch(err => xlog("pick failed", err));
-        } else if (msg.t === "setAgent" && AGENTS.some(a => a.id === msg.agent)) {
+        } else if (msg.t === "setAgent" && agentsHere().some(a => a.id === msg.agent)) {
           // Chosen on the toolbar's agent menu.
           xlog("agent set from the toolbar:", msg.agent);
           cfg().update("agent", msg.agent, vscode.ConfigurationTarget.Global).then(reportAgents, err => xlog("agent setting", err));
@@ -164,10 +164,11 @@ function trackClaudeTab() {
 
 // ---------- which agent gets the pick ----------
 // Each coding agent Sidepick can hand picks to: an editor extension with a chat
-// panel. The toolbar's agent menu lists them with these details, so it is clear
-// which product picks go into (the extension's chat, not a CLI in a terminal or
-// the editor's own built-in agent). Add an agent here, then teach mentionFile
-// how to put a file into its prompt.
+// panel (ext), or the agent chat built into the editor itself (builtIn). The
+// toolbar's agent menu lists them with these details, so it is clear which
+// product picks go into (the extension's chat or the editor's own, not a CLI
+// in a terminal). Add an agent here, then teach mentionFile how to put a file
+// into its prompt.
 const AGENTS = [
   {
     id: "claude",
@@ -183,17 +184,29 @@ const AGENTS = [
     by: "OpenAI",
     detail: "Picks go into the Codex extension's chat panel. Not the Codex CLI in a terminal.",
   },
+  {
+    // Cursor's own agent chat. It is part of the editor, not an extension, so
+    // it is only listed when the editor is Cursor.
+    id: "cursor",
+    builtIn: () => inCursor(),
+    name: "Cursor",
+    detail: "Picks go into Cursor's own agent chat, the one selected in this window. Not the Claude Code or Codex extension.",
+  },
 ];
 const CODEX_EXT = "openai.chatgpt";
 
-const agentInstalled = a => !!vscode.extensions.getExtension(a.ext);
+// Cursor gives its extensions a `cursor` namespace on the API; no other editor has it.
+const inCursor = () => !!vscode.cursor;
+// The agents this editor can have: the built-in one of another editor is left out.
+const agentsHere = () => AGENTS.filter(a => !a.builtIn || a.builtIn());
+const agentInstalled = a => (a.builtIn ? a.builtIn() : !!vscode.extensions.getExtension(a.ext));
 // "VS Code", "Cursor", "Windsurf"…: the editor these extensions run in.
 const editorName = () => (/visual studio code/i.test(vscode.env.appName) ? "VS Code" : vscode.env.appName.replace(/\s+(insiders|nightly)$/i, "")) || "VS Code";
 
 // sidepick.agent names the agent. When its extension isn't installed, picks go
 // to the first agent in AGENTS that is.
 function pickAgent() {
-  return chooseAgent(cfg().get("agent"), AGENTS.map(a => ({ id: a.id, installed: agentInstalled(a) })));
+  return chooseAgent(cfg().get("agent"), agentsHere().map(a => ({ id: a.id, installed: agentInstalled(a) })));
 }
 const agentName = id => (AGENTS.find(a => a.id === id) || AGENTS[0]).name;
 
@@ -205,7 +218,7 @@ function reportAgents() {
   const msg = {
     t: "agents",
     current: pickAgent(),
-    options: AGENTS.map(a => ({ id: a.id, name: a.name, by: a.by, kind: `${editor} extension`, ext: a.ext, detail: a.detail, installed: agentInstalled(a) })),
+    options: agentsHere().map(a => ({ id: a.id, name: a.name, by: a.by, kind: a.builtIn ? `Built into ${editor}` : `${editor} extension`, ext: a.ext, detail: a.detail, installed: agentInstalled(a) })),
   };
   const key = JSON.stringify(msg);
   if (key === sentAgents || !bridge || bridge.ws.readyState !== 1) return;
@@ -299,10 +312,51 @@ function writePickFile(name, text) {
   return file;
 }
 
+// Cursor's chat. A file attached to it reaches Cursor's agent as a path, which
+// the agent then spends a tool call reading; a selection made in an editor
+// reaches it with its text. Cursor has no command that takes text for the open
+// chat, so the card goes in as a selection: its file is opened in a tab for a
+// moment, selected whole, added with the command behind Cursor's Cmd+L, and
+// the tab is closed again (about 150 ms). None of this is a published API:
+// when a step throws, the file is attached instead, and when that throws too
+// the caller copies the pick.
+async function sendToCursorChat(file) {
+  const uri = vscode.Uri.file(file);
+  const tabsOf = () => vscode.window.tabGroups.all.flatMap(g => g.tabs).filter(t => t.input && t.input.uri && t.input.uri.toString() === uri.toString());
+  // A tab the user already has on this file stays open.
+  const mine = tabsOf().length === 0;
+  try {
+    const doc = await vscode.workspace.openTextDocument(uri);
+    const editor = await vscode.window.showTextDocument(doc, { preview: false, preserveFocus: true });
+    try {
+      // Up to the last line with text: the file ends with a line break.
+      let end = doc.lineCount - 1;
+      while (end > 0 && !doc.lineAt(end).text) end--;
+      editor.selection = new vscode.Selection(0, 0, end, doc.lineAt(end).text.length);
+      // Show the chat first: asked to open a hidden chat whose draft already
+      // holds a selection, the next command opens it and adds nothing.
+      await vscode.commands.executeCommand("composer.focusComposer");
+      // neverClose: without it the command closes a chat that has focus.
+      await vscode.commands.executeCommand("composer.startComposerPrompt", { neverClose: true });
+    } finally {
+      if (mine) for (const t of tabsOf()) await vscode.window.tabGroups.close(t, true).then(undefined, () => {});
+    }
+  } catch (err) {
+    xlog("Cursor: sending the card as a selection failed, attaching the file instead", err);
+    // The command behind "Add File to Cursor Chat". useExactResource: take
+    // this file, not what is selected in the Explorer.
+    await vscode.commands.executeCommand("composer.addfilestocomposer", uri, { useExactResource: true });
+  }
+}
+
 async function mentionFile(file, agent = pickAgent()) {
   if (agent === "codex") {
     // Opens the Codex chat and attaches the file to its prompt.
     await vscode.commands.executeCommand("chatgpt.addFileToThread", vscode.Uri.file(file));
+    return null;
+  }
+  if (agent === "cursor") {
+    await sendToCursorChat(file);
     return null;
   }
   const session = findClaudeTab();
@@ -365,15 +419,16 @@ async function onPick(pick) {
     }
   }
 
-  // No source line to mention, or Codex (it attaches files, and the report
-  // names the source line itself): hand the agent the report as a file.
+  // No source line to mention, or an agent that takes files (Codex, Cursor:
+  // the report names the source line itself): hand it the report as a file.
   const agent = pickAgent();
   const who = agentName(agent);
+  const takesFiles = agent !== "claude";
   const mention = mode === "mention" || mode === "both";
   // The report could not be put into the agent's prompt (its extension is
   // missing or its command failed): it goes to the clipboard instead.
   let failed = false;
-  if ((!target || agent === "codex") && mention) {
+  if ((!target || takesFiles) && mention) {
     if (!isShot && mode === "both") await vscode.env.clipboard.writeText(pick.report);
     try {
       await mentionFile(writePickFile(`${isShot ? "marks" : "errors"}-${Date.now()}.md`, pick.report), agent);
@@ -389,7 +444,7 @@ async function onPick(pick) {
     await vscode.env.clipboard.writeText(pick.report);
   }
 
-  if (mention && target && agent !== "codex") {
+  if (mention && target && !takesFiles) {
     const doc = await vscode.workspace.openTextDocument(target.file);
     const session = findClaudeTab();
     let sessionCol;
@@ -506,14 +561,14 @@ async function registerMcp() {
 // ~/.codex/config.toml. Write or replace the [mcp_servers.sidepick] table there,
 // leaving the rest of the file as it is.
 const CODEX_CONFIG = path.join(os.homedir(), ".codex", "config.toml");
-// Replace the config in one step, so a crash can't leave half a file: write a
-// file next to it and rename that over it. A config that is a link (dotfiles)
+// Replace a config file in one step, so a crash can't leave half a file: write
+// a file next to it and rename that over it. A config that is a link (dotfiles)
 // stays one: the file it points to is the one replaced. The text it had is
-// kept next to it as config.toml.sidepick.bak.
-function writeCodexConfig(before, after) {
-  if (after === before && fs.existsSync(CODEX_CONFIG)) return;
-  fs.mkdirSync(path.dirname(CODEX_CONFIG), { recursive: true });
-  const target = fs.existsSync(CODEX_CONFIG) ? fs.realpathSync(CODEX_CONFIG) : CODEX_CONFIG;
+// kept next to it with .sidepick.bak added to its name.
+function replaceConfigFile(file, before, after) {
+  if (after === before && fs.existsSync(file)) return;
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const target = fs.existsSync(file) ? fs.realpathSync(file) : file;
   // The config may hold an API key: the copies get the same permissions.
   const mode = fs.existsSync(target) ? fs.statSync(target).mode & 0o777 : 0o600;
   if (fs.existsSync(target)) fs.writeFileSync(target + ".sidepick.bak", before, { mode });
@@ -543,7 +598,7 @@ async function registerCodex() {
     const choice = await vscode.window.showQuickPick(items, { title: "Sidepick: register with Codex", placeHolder: "When should Codex ask before using Sidepick's browser tools?", ignoreFocusOut: true });
     if (!choice) return false;
     const { nodePath, env } = nodeRuntime();
-    writeCodexConfig(before, withCodexMcp(before, { nodePath, env, script: MCP_SHIM, approveAll: choice.approveAll }));
+    replaceConfigFile(CODEX_CONFIG, before, withCodexMcp(before, { nodePath, env, script: MCP_SHIM, approveAll: choice.approveAll }));
     xlog("registered with Codex in", CODEX_CONFIG, choice.approveAll ? "(all tools approved)" : "");
     vscode.window.showInformationMessage(`Sidepick: registered with Codex (~/.codex/config.toml)${choice.approveAll ? ", all browser tools approved" : ""}. Start a new Codex chat to get the browser_* tools.`);
     return true;
@@ -567,6 +622,41 @@ async function offerCodexRegistration(context) {
   const a = await vscode.window.showInformationMessage("Sidepick: register its browser tools with Codex too (~/.codex/config.toml)? Codex can then see and drive the same tab you do.", yes, never);
   if (a === yes) registerCodex();
   else if (a === never) context.globalState.update("codexOfferDismissed", true);
+}
+
+// ---------- MCP registration with Cursor's own agent ----------
+// Cursor reads its MCP servers from ~/.cursor/mcp.json (the editor, its Agents
+// window and its CLI alike). Set the "sidepick" entry there and leave the rest
+// of the file as it is. A server in that file is switched on by default.
+const CURSOR_MCP = path.join(os.homedir(), ".cursor", "mcp.json");
+async function registerCursor() {
+  try {
+    const before = fs.existsSync(CURSOR_MCP) ? fs.readFileSync(CURSOR_MCP, "utf8") : "";
+    const { nodePath, env } = nodeRuntime();
+    replaceConfigFile(CURSOR_MCP, before, withCursorMcp(before, { nodePath, env, script: MCP_SHIM }));
+    xlog("registered with Cursor in", CURSOR_MCP);
+    vscode.window.showInformationMessage("Sidepick: registered with Cursor (~/.cursor/mcp.json). Start a new Cursor chat to get the browser_* tools.");
+    return true;
+  } catch (err) {
+    vscode.window.showErrorMessage(`Sidepick: registering with Cursor failed: ${err.message}`);
+    return false;
+  }
+}
+const cursorRegistered = () => {
+  try {
+    return cursorHasMcp(fs.readFileSync(CURSOR_MCP, "utf8"));
+  } catch {
+    return false;
+  }
+};
+
+async function offerCursorRegistration(context) {
+  if (!inCursor() || cursorRegistered() || context.globalState.get("cursorOfferDismissed")) return;
+  const yes = "Register";
+  const never = "Don't ask again";
+  const a = await vscode.window.showInformationMessage("Sidepick: register its browser tools with Cursor's own agent too (~/.cursor/mcp.json)? Cursor's chat can then see and drive the same tab you do.", yes, never);
+  if (a === yes) registerCursor();
+  else if (a === never) context.globalState.update("cursorOfferDismissed", true);
 }
 
 async function offerMcpRegistration(context) {
@@ -628,6 +718,7 @@ async function activate(context) {
   setTimeout(() => {
     offerMcpRegistration(context).catch(err => xlog("Claude Code offer", err));
     offerCodexRegistration(context).catch(err => xlog("Codex offer", err));
+    offerCursorRegistration(context).catch(err => xlog("Cursor offer", err));
   }, 3000);
   trackClaudeTab();
   context.subscriptions.push(vscode.extensions.onDidChange(reportAgents), vscode.window.tabGroups.onDidChangeTabs(trackClaudeTab), vscode.window.tabGroups.onDidChangeTabGroups(trackClaudeTab));
@@ -650,13 +741,14 @@ async function activate(context) {
     }),
     vscode.commands.registerCommand("sidepick.registerMcp", registerMcp),
     vscode.commands.registerCommand("sidepick.registerCodex", registerCodex),
+    vscode.commands.registerCommand("sidepick.registerCursor", registerCursor),
     // Versions before 0.34 (as "Claude Browser") showed the browser in an editor panel: close one a workspace still remembers.
     vscode.window.registerWebviewPanelSerializer("claudeBrowser.panel", { deserializeWebviewPanel: async p => p.dispose() })
   );
 
   const item = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
   item.text = "$(globe) Browser";
-  item.tooltip = "Open Sidepick (shared with Claude Code)";
+  item.tooltip = "Open Sidepick (the browser you share with your coding agent)";
   item.command = "sidepick.open";
   item.show();
   context.subscriptions.push(item);

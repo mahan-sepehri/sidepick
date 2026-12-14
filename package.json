@@ -1,8 +1,8 @@
 {
   "name": "sidepick",
   "displayName": "Sidepick",
-  "description": "A shared browser for Claude Code and Codex: a live Chrome window next to VS Code and Cursor that you and your agent both see and drive. Pick elements into the prompt, verify changes after hot reload, measure, fill forms, test every screen size.",
-  "version": "0.37.1",
+  "description": "A shared browser for Claude Code and Codex: a live Chrome window next to VS Code and Cursor that you and your agent both see and drive. Pick elements into the prompt, verify changes after hot reload, measure, fill forms, test every screen size. Works with Cursor's own agent too.",
+  "version": "0.38.1",
   "publisher": "mahan-sepehri",
   "license": "MIT",
   "engines": {
@@ -36,6 +36,7 @@
     "next.js",
     "responsive",
     "cursor",
+    "cursor agent",
     "web development"
   ],
   "icon": "media/icon.png",
@@ -81,6 +82,10 @@
       {
         "command": "sidepick.registerCodex",
         "title": "Sidepick: Register MCP Server with Codex"
+      },
+      {
+        "command": "sidepick.registerCursor",
+        "title": "Sidepick: Register MCP Server with Cursor"
       }
     ],
     "keybindings": [
@@ -111,20 +116,22 @@
             "both"
           ],
           "default": "mention",
-          "description": "What picking an element does: add a short pick card (what the element is, where it is on the page, its source line when known) to the agent's prompt (Claude Code: an @-mentioned file; Codex: an attached file), copy the card, or both. The agent fetches more detail with browser_inspect only when the task needs it."
+          "description": "What picking an element does: add a short pick card (what the element is, where it is on the page, its source line when known) to the agent's prompt (Claude Code: an @-mentioned file; Codex and Cursor: an attached file), copy the card, or both. The agent fetches more detail with browser_inspect only when the task needs it."
         },
         "sidepick.agent": {
           "type": "string",
           "enum": [
             "claude",
-            "codex"
+            "codex",
+            "cursor"
           ],
           "enumDescriptions": [
             "Claude Code: Anthropic's extension (anthropic.claude-code), its chat panel",
-            "Codex: OpenAI's extension (openai.chatgpt), its chat panel"
+            "Codex: OpenAI's extension (openai.chatgpt), its chat panel",
+            "Cursor: the agent chat built into Cursor (only in Cursor)"
           ],
           "default": "claude",
-          "description": "Which coding agent's chat panel gets picks, marked screenshots and errors. When that agent's extension isn't installed, they go to the one that is. Also set from the agent menu on the Sidepick toolbar."
+          "description": "Which coding agent's chat gets picks, marked screenshots and errors. When that agent isn't there (its extension isn't installed, or the editor isn't Cursor), they go to one that is. Also set from the agent menu on the Sidepick toolbar."
         },
         "sidepick.nodePath": {
           "type": "string",

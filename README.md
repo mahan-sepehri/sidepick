@@ -16,11 +16,11 @@ You and your agent see and drive the same tab. Point at anything on the page, an
 [![Works with Claude Code for VS Code](https://img.shields.io/badge/works%20with-Claude%20Code%20for%20VS%20Code-d97757)](https://marketplace.visualstudio.com/items?itemName=anthropic.claude-code)
 [![Works with Codex for VS Code](https://img.shields.io/badge/works%20with-Codex%20for%20VS%20Code-10a37f)](https://marketplace.visualstudio.com/items?itemName=openai.chatgpt)
 [![VS Code](https://img.shields.io/badge/VS%20Code-1.90%2B-007ACC?logo=visualstudiocode&logoColor=white)](https://code.visualstudio.com/)
-[![Cursor](https://img.shields.io/badge/Cursor-supported-000000)](https://cursor.com/)
+[![Works with Cursor's agent](https://img.shields.io/badge/works%20with-Cursor%27s%20agent-000000)](#-claude-code-codex-or-cursor)
 [![MCP](https://img.shields.io/badge/MCP-24%20browser%20tools-6b5bf0)](#-what-your-agent-can-do-mcp-tools)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-[Install](#-install) · [Features](#-features) · [Claude Code or Codex](#-claude-code-or-codex) · [Agent tools](#-what-your-agent-can-do-mcp-tools) · [How it works](#-how-it-works) · [FAQ](#-faq) · [Full reference](docs/REFERENCE.md)
+[Install](#-install) · [Features](#-features) · [Claude Code, Codex or Cursor](#-claude-code-codex-or-cursor) · [Agent tools](#-what-your-agent-can-do-mcp-tools) · [How it works](#-how-it-works) · [FAQ](#-faq) · [Full reference](docs/REFERENCE.md)
 
 <br>
 
@@ -32,22 +32,22 @@ You and your agent see and drive the same tab. Point at anything on the page, an
 
 ## Why
 
-Claude Code and Codex are great at writing frontend code, but they work blind: they can't see what your page looks like, and you end up describing things like *"the second card in the pricing section, the one with the purple border"*.
+Coding agents are great at writing frontend code, but they work blind: they can't see what your page looks like, and you end up describing things like *"the second card in the pricing section, the one with the purple border"*.
 
 **Sidepick fixes that.** It opens a real Chrome window next to your editor and connects it to your agent over MCP:
 
-- 🎯 **Pick an element** and a short card lands in your Claude Code or Codex prompt: what it is and where it sits on the page, plus, in a React dev build, the **component and source line** that renders it. About 100 tokens, no screenshot needed.
+- 🎯 **Pick an element** and a short card lands in your agent's prompt (Claude Code, Codex or Cursor's chat): what it is and where it sits on the page, plus, in a React dev build, the **component and source line** that renders it. About 100 tokens, no screenshot needed.
 - 👀 **Your agent sees what you see.** It navigates, clicks, types, scrolls, reads the console and network, and screenshots the *same* tab you're looking at. No separate headless browser you can't watch.
 - ✅ **Your agent checks its own work.** After an edit, `browser_verify` waits for hot reload, then reports what changed in the element (size, styles, text), shows before/after images, and lists new console errors.
 - 🧰 **A front-end toolbox** for you too: side-by-side mobile/tablet/desktop, measure spacing, fill forms with valid test data, sweep through screen sizes, open the page on your phone, real Chrome DevTools.
 
-Works with the official **[Claude Code for VS Code](https://marketplace.visualstudio.com/items?itemName=anthropic.claude-code)** and **[Codex](https://marketplace.visualstudio.com/items?itemName=openai.chatgpt)** extensions, in **VS Code** and **Cursor**. Works with any web stack; React gets extra superpowers (component names, props, hooks, source lines).
+Works with the official **[Claude Code for VS Code](https://marketplace.visualstudio.com/items?itemName=anthropic.claude-code)** and **[Codex](https://marketplace.visualstudio.com/items?itemName=openai.chatgpt)** extensions in **VS Code** and **Cursor**, and with **Cursor's own agent chat**. Works with any web stack; React gets extra superpowers (component names, props, hooks, source lines).
 
 ---
 
 ## 🚀 Install
 
-**You need:** VS Code 1.90+ or Cursor, the [Claude Code extension](https://marketplace.visualstudio.com/items?itemName=anthropic.claude-code) or the [Codex extension](https://marketplace.visualstudio.com/items?itemName=openai.chatgpt) (or both), and [Node.js](https://nodejs.org/) 18+.
+**You need:** VS Code 1.90+ or Cursor, the [Claude Code extension](https://marketplace.visualstudio.com/items?itemName=anthropic.claude-code) or the [Codex extension](https://marketplace.visualstudio.com/items?itemName=openai.chatgpt) (or both; in Cursor, its own agent works too), and [Node.js](https://nodejs.org/) 18+.
 
 ### Option A: from the extension store (recommended)
 
@@ -96,11 +96,22 @@ Install the Sidepick extension for me:
 3. Tell me to run "Developer: Reload Window" and start a new Codex chat.
 ```
 
+Or into Cursor's chat:
+
+```text
+Install the Sidepick extension for me:
+1. Install it from the extension store: `cursor --install-extension mahan-sepehri.sidepick`.
+2. Register its MCP server with Cursor: add this entry under "mcpServers" in ~/.cursor/mcp.json, keeping the servers that are already there (use the full path of my home folder):
+   "sidepick": { "command": "node", "args": ["~/.sidepick/mcp-server.js"] }
+   (that file is created when the extension first starts; if it's missing, ask me to reload the window first)
+3. Tell me to run "Developer: Reload Window" and start a new Cursor chat.
+```
+
 ### After installing
 
-1. **Connect it to your agent:** after a reload, Sidepick asks *"Register its browser tools with Claude Code?"* → click **Register**. With the Codex extension installed it also offers to register with Codex. (Or run **Sidepick: Register MCP Server with Claude Code** / **…with Codex** from the Command Palette.)
+1. **Connect it to your agent:** after a reload, Sidepick asks *"Register its browser tools with Claude Code?"* → click **Register**. With the Codex extension installed it also offers to register with Codex, and in Cursor with Cursor's own agent. (Or run **Sidepick: Register MCP Server with Claude Code** / **…with Codex** / **…with Cursor** from the Command Palette.)
 2. **Open it:** <kbd>Ctrl</kbd>+<kbd>⌘</kbd>+<kbd>B</kbd> on macOS, <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>B</kbd> on Windows/Linux, click **🌐 Browser** at the right end of the status bar, or run **Sidepick: Open** from the Command Palette. Your agent can also open it on its own: its first `browser_*` tool call starts the browser.
-3. **Start a new Claude Code session or Codex chat** so it picks up the `browser_*` tools. Try: *"open localhost:3000 and tell me what's broken"*.
+3. **Start a new chat** (a Claude Code session, a Codex chat or a Cursor chat) so it picks up the `browser_*` tools. Try: *"open localhost:3000 and tell me what's broken"*.
 
 > On first start the engine downloads its own Chromium ("Chrome for Testing", about 200 MB, once) into `~/.sidepick/chromium`. Until then it uses an installed Chrome, Edge or Brave if there is one.
 
@@ -136,7 +147,7 @@ cd sidepick && npm install && ./ship.sh
 
 ### 🎯 Pick an element → your agent knows the code
 
-Click the crosshair in the page's toolbar (or <kbd>⌥</kbd><kbd>⇧</kbd><kbd>P</kbd>, or **Sidepick: Pick Element** in the editor) and click anything. A **pick card** is @-mentioned in your Claude Code prompt, or attached to your Codex prompt:
+Click the crosshair in the page's toolbar (or <kbd>⌥</kbd><kbd>⇧</kbd><kbd>P</kbd>, or **Sidepick: Pick Element** in the editor) and click anything. A **pick card** is @-mentioned in your Claude Code prompt, or attached to your Codex or Cursor prompt:
 
 ```text
 [Picked in the browser — pick 3] option “Team $12/seat”, 117×64, selected
@@ -150,7 +161,7 @@ Then just say *"make this stand out more"*. Your agent edits the right file with
 
 - <kbd>↑</kbd>/<kbd>↓</kbd> widen to the parent / narrow back, <kbd>Shift</kbd>-click keeps picking, <kbd>Esc</kbd> cancels.
 - Works on disabled buttons, icons inside buttons, shadow DOM and same-origin iframes. The page never receives the click.
-- Source lines come from React's debug info mapped through your dev server's source maps (Vite, webpack, Next.js). No plugin or project setup.
+- Source lines come from React's debug info mapped through your dev server's source maps (Vite, webpack, Next.js), and stay right after a hot update moves the code. No plugin or project setup.
 
 ### ✅ Your agent verifies its own changes
 
@@ -175,7 +186,7 @@ One click shows the page at three sizes, live. Navigation, scrolling and in-app 
 | ✏️ **Mark up** (<kbd>⌥</kbd><kbd>⇧</kbd><kbd>S</kbd>) | Draw boxes and arrows on the page, add a note, send it to your agent with the elements under each mark. |
 | 🎚️ **Tweak** | Change the page by hand: rewrite text, and pick font size, weight, line height, alignment, wrapping, colours, padding, margin, gap, border and corner radius from the values your project's CSS already has (utility classes, design tokens, font files). Cut long text short with "…" on one line or a few. Hover a value to see it on the page, click to keep it. Drag an element to move it to another place in the page, or step it earlier, later or out of its container. Change one element, the similar ones next to it, or any you click together. Undo, flip between before and after, discard; unsent changes survive a reload. **Send** hands your agent the list of changes, with the class or token name of each value, to make them in the code. Works with any CSS, not only Tailwind. |
 | 🔴 **Errors badge** | Console errors and failed requests, with stacks mapped to your source. Click one to send it to your agent. |
-| 🤖 **Agent menu** (*to Claude Code ▾*) | Which agent's chat gets your picks, marks and errors: Claude Code or Codex. See [Claude Code or Codex](#-claude-code-or-codex). |
+| 🤖 **Agent menu** (*to Claude Code ▾*) | Which agent's chat gets your picks, marks and errors: Claude Code, Codex or, in Cursor, Cursor's own agent. See [Claude Code, Codex or Cursor](#-claude-code-codex-or-cursor). |
 | 🛠 **DevTools** | The real Chrome DevTools for the shared tab. |
 
 <table><tr>
@@ -188,32 +199,35 @@ One click shows the page at three sizes, live. Navigation, scrolling and in-app 
 
 ### …and everything you'd expect from a browser
 
-It *is* Chrome, in its own window: tabs and popups (OAuth works), the address bar, downloads, file uploads, camera and microphone, zoom, native `<select>`/date/color pickers and the real DevTools, plus a start page listing the dev servers running on your machine, light/dark `prefers-color-scheme`, hard reload, clear site data, and logins that persist across restarts. Agents work in it without ever taking your mouse, keyboard or window focus, and several chats (Claude Code, Codex, or both) can use it at once, each in its own tab. Each agent's pointer is labelled with its name. If Chrome crashes or stops answering, the engine restarts it and reopens your tabs.
+It *is* Chrome, in its own window: tabs and popups (OAuth works), the address bar, downloads, file uploads, camera and microphone, zoom, native `<select>`/date/color pickers and the real DevTools, plus a start page listing the dev servers running on your machine, light/dark `prefers-color-scheme`, hard reload, clear site data, and logins that persist across restarts. Agents work in it without ever taking your mouse, keyboard or window focus, and several chats (Claude Code, Codex, Cursor's agent, or any mix) can use it at once, each in its own tab. Each agent's pointer is labelled with its name. If Chrome crashes or stops answering, the engine restarts it and reopens your tabs.
 
 See the **[full reference](docs/REFERENCE.md)** for every detail.
 
 ---
 
-## 🔀 Claude Code or Codex
+## 🔀 Claude Code, Codex or Cursor
 
-Sidepick works with two coding agents, each through its official editor extension:
+Sidepick works with three coding agents: two through their official editor extensions, and the agent built into Cursor.
 
 | Agent | Extension | Picks go into |
 |---|---|---|
 | **Claude Code** (Anthropic) | [`anthropic.claude-code`](https://marketplace.visualstudio.com/items?itemName=anthropic.claude-code) | the Claude Code chat panel, as an @-mentioned pick card |
 | **Codex** (OpenAI) | [`openai.chatgpt`](https://marketplace.visualstudio.com/items?itemName=openai.chatgpt) | the Codex chat panel, as an attached pick card |
+| **Cursor's agent** | none: it is part of Cursor | the Cursor chat selected in the window, as an attached pick card |
 
-Both get the same 24 `browser_*` tools, and both can use the browser at the same time.
+All get the same 24 `browser_*` tools, and all can use the browser at the same time.
 
-- **Choose where picks go** with the agent menu on the toolbar (*to Claude Code ▾*). It lists each agent with its maker and extension, so it's clear picks go into that extension's chat, not a CLI in a terminal or the editor's own built-in agent. The choice is saved as the `sidepick.agent` setting (Claude Code by default). When that agent's extension isn't installed, picks go to the one that is.
+- **Choose where picks go** with the agent menu on the toolbar (*to Claude Code ▾*). It lists each agent with its maker and extension, so it's clear which chat picks go into (an extension's, or Cursor's own), not a CLI in a terminal. The choice is saved as the `sidepick.agent` setting (Claude Code by default). When that agent isn't there, picks go to one that is. Cursor's agent is only listed in Cursor.
 - **Register with Codex:** Sidepick offers it once when the Codex extension is installed, or run **Sidepick: Register MCP Server with Codex**. It adds a `[mcp_servers.sidepick]` entry to `~/.codex/config.toml` and leaves the rest of the file as it is, including other settings you gave Sidepick there. The file as it was is kept next to it as `config.toml.sidepick.bak`.
+- **Register with Cursor's agent:** in Cursor, Sidepick offers it once, or run **Sidepick: Register MCP Server with Cursor**. It sets a `sidepick` entry under `mcpServers` in `~/.cursor/mcp.json` and leaves the other servers as they are. The file as it was is kept next to it as `mcp.json.sidepick.bak`. Cursor's own settings decide when its agent asks before running a tool.
+- **Picks in Cursor's chat:** the pick card goes into the prompt of the chat that is selected in the Cursor window (the chat opens if it was closed), and Cursor's agent gets its text with the message. Cursor only sends text for a selection made in an editor, so the card's file opens in a tab for a moment and closes again. This uses Cursor's own commands, which are not a published API: if a Cursor update breaks them, the card is attached as a file (the agent then reads it with one tool call), and failing that the pick is copied to the clipboard.
 - **Approvals in Codex:** Codex asks before it runs an MCP tool unless the tool says it only reads. Sidepick's look-only tools (screenshot, snapshot, inspect, console, network, React, verify, picked, downloads, status) say so and run without asking; Codex asks before clicks, typing, navigation, page scripts, waits (`browser_wait` can run a script in the page) and uploads. When you register, you can opt in to **Approve all Sidepick tools** instead, so Codex never asks.
 
 ---
 
 ## 🤖 What your agent can do (MCP tools)
 
-Once registered, every Claude Code session and Codex chat gets these tools, all acting on the tab you're watching. A call with an argument a tool doesn't have is refused with the list of the ones it takes, so the agent corrects itself instead of running the tool without it.
+Once registered, every Claude Code session, Codex chat and Cursor chat gets these tools, all acting on the tab you're watching. A call with an argument a tool doesn't have is refused with the list of the ones it takes, so the agent corrects itself instead of running the tool without it.
 
 | Tool | Purpose |
 |---|---|
@@ -226,7 +240,7 @@ Once registered, every Claude Code session and Codex chat gets these tools, all 
 | `browser_console` | Console messages and exceptions, stacks mapped to source |
 | `browser_network` | Requests the page made, filterable; full headers, bodies and timing for one (secrets masked) |
 | `browser_mock` | Change what an API call gets back (status and body, a network failure, or a delay) to test empty, error and loading states without touching code |
-| `browser_picked` | What you picked, marked up, tweaked or sent from the browser |
+| `browser_picked` | What you picked, marked up, tweaked or sent from the browser, with how long ago |
 | `browser_inspect` | Details of a pick: `styles`, `rules`, `layout`, `animation`, `events`, `html`, `react`, `source` |
 | `browser_react` | React component, props, hooks and context for an element or a component by name |
 | `browser_verify` | Check a code change after hot reload: element diff, before/after, new errors |
@@ -250,7 +264,8 @@ Once registered, every Claude Code session and Codex chat gets these tools, all 
  (more editor windows) ───ws──┤
                               ├── engine (Node) ── Chrome window (its own profile)
  Claude Code ── MCP stdio ────┤   127.0.0.1 only, random token
- Codex ──────── MCP stdio ────┘
+ Codex ──────── MCP stdio ────┤
+ Cursor's agent ─ MCP stdio ──┘
              (mcp/server.js)
 ```
 
@@ -264,7 +279,7 @@ Once registered, every Claude Code session and Codex chat gets these tools, all 
 |---|---|---|
 | `sidepick.homeUrl` | *(start page)* | URL to open when nothing is restored |
 | `sidepick.onPick` | `mention` | Put the pick card in the prompt, copy it, or both |
-| `sidepick.agent` | `claude` | Which agent's chat gets picks: `claude` or `codex`. When that agent's extension isn't installed, picks go to the one that is. Also set from the toolbar's agent menu |
+| `sidepick.agent` | `claude` | Which agent's chat gets picks: `claude`, `codex` or, in Cursor, `cursor`. When that agent isn't there, picks go to one that is. Also set from the toolbar's agent menu |
 | `sidepick.browser` | `auto` | `auto` downloads its own Chromium; `system` uses installed Chrome/Edge/Brave |
 | `sidepick.chromePath` | | A specific Chromium-based executable |
 | `sidepick.port` | `47321` | Local engine port |
@@ -272,7 +287,7 @@ Once registered, every Claude Code session and Codex chat gets these tools, all 
 
 ### Commands
 
-**Sidepick: Open** · **Pick Element** · **Side by Side** · **Restart Browser Engine** · **Register MCP Server with Claude Code** · **Register MCP Server with Codex**
+**Sidepick: Open** · **Pick Element** · **Side by Side** · **Restart Browser Engine** · **Register MCP Server with Claude Code** · **Register MCP Server with Codex** · **Register MCP Server with Cursor**
 
 ---
 
@@ -287,7 +302,13 @@ Yes. The MCP tools work in any Claude Code session that has the server registere
 <details>
 <summary><b>Does it work with Codex?</b></summary>
 
-Yes, with OpenAI's Codex extension for VS Code and Cursor (`openai.chatgpt`): register with **Sidepick: Register MCP Server with Codex**, and picks go into the Codex chat (choose the agent in the toolbar's agent menu). The Codex CLI in a terminal gets the same tools from the same `~/.codex/config.toml` entry; picks from the CLI work like with the Claude Code CLI (`browser_picked`, or the clipboard). Picks can't be sent into Cursor's own built-in agent chat.
+Yes, with OpenAI's Codex extension for VS Code and Cursor (`openai.chatgpt`): register with **Sidepick: Register MCP Server with Codex**, and picks go into the Codex chat (choose the agent in the toolbar's agent menu). The Codex CLI in a terminal gets the same tools from the same `~/.codex/config.toml` entry; picks from the CLI work like with the Claude Code CLI (`browser_picked`, or the clipboard).
+</details>
+
+<details>
+<summary><b>Does it work with Cursor's own agent?</b></summary>
+
+Yes, in Cursor: register with **Sidepick: Register MCP Server with Cursor** (it adds Sidepick to `~/.cursor/mcp.json`) and choose **Cursor** in the toolbar's agent menu. Picks, marked areas and errors then go into the prompt of the Cursor chat that is selected in the window, with their text, so Cursor's agent doesn't have to read a file first.
 </details>
 
 <details>
@@ -300,6 +321,8 @@ Codex asks before any MCP tool that doesn't say it only reads. Sidepick's look-o
 <summary><b>How is this different from Playwright MCP or Cursor's browser?</b></summary>
 
 Playwright-style MCP servers drive a browser window of their own, and you can't point at something in it and hand it to the agent. Sidepick is one tab that you and your agent share: you see every action live, you can take over at any moment, and picking an element hands the agent its context directly, including the component and source line in a React dev build. It also has front-end tools (verify after hot reload, React inspector, network bodies, side-by-side devices) tuned for the edit → check loop.
+
+Cursor's built-in browser has a picker too; it hands its agent the element's DOM path and HTML. Sidepick works with Cursor's agent as well, and its pick names the component and the line of code. [Sidepick vs Cursor's built-in browser](https://mahan-sepehri.github.io/sidepick/vs-cursor-browser/).
 </details>
 
 <details>
@@ -313,7 +336,7 @@ macOS and Windows. Both are tested on every change (unit tests, and a smoke test
 
 Sidepick itself sends nothing to a server of its own: no account, telemetry or analytics. The engine binds to `127.0.0.1` with a token, and its only download is the one-time Chromium build from Google's Chrome for Testing storage. Chrome itself may contact Google services, as any Chrome does.
 
-What your agent reads through the `browser_*` tools (page text, screenshots, console output, network responses) becomes part of your Claude Code or Codex conversation, and so goes to Anthropic or OpenAI like the rest of that conversation.
+What your agent reads through the `browser_*` tools (page text, screenshots, console output, network responses) becomes part of your agent conversation (Claude Code, Codex or Cursor), and so goes to that agent's provider like the rest of that conversation.
 
 The agent can do anything you could in that tab, including running JavaScript and reading network headers and bodies, and sign-ins in the Sidepick profile persist. Sidepick is a development browser: use it for your own apps and test accounts, not for banking or personal accounts.
 </details>
@@ -321,7 +344,7 @@ The agent can do anything you could in that tab, including running JavaScript an
 <details>
 <summary><b>My agent doesn't see the browser tools.</b></summary>
 
-Start a *new* Claude Code session after registering. Check with `claude mcp list` that `sidepick` is listed; if not, run **Sidepick: Register MCP Server with Claude Code**. For Codex, start a new Codex chat and check that `~/.codex/config.toml` has a `[mcp_servers.sidepick]` entry (`codex mcp list` shows it too); if not, run **Sidepick: Register MCP Server with Codex**. Engine logs are in `~/.sidepick/engine.log`.
+Start a *new* Claude Code session after registering. Check with `claude mcp list` that `sidepick` is listed; if not, run **Sidepick: Register MCP Server with Claude Code**. For Codex, start a new Codex chat and check that `~/.codex/config.toml` has a `[mcp_servers.sidepick]` entry (`codex mcp list` shows it too); if not, run **Sidepick: Register MCP Server with Codex**. For Cursor's agent, start a new Cursor chat and check that `sidepick` is listed and switched on in Cursor's MCP settings; if not, run **Sidepick: Register MCP Server with Cursor**. Engine logs are in `~/.sidepick/engine.log`.
 </details>
 
 <details>
@@ -350,7 +373,7 @@ Issues and pull requests are welcome. The code is plain JavaScript with no build
 
 | Path | What |
 |---|---|
-| `extension.js` | Editor side: commands, picks → the Claude Code or Codex prompt, MCP registration. The agents are listed in `AGENTS` |
+| `extension.js` | Editor side: commands, picks → the Claude Code, Codex or Cursor prompt, MCP registration. The agents are listed in `AGENTS` |
 | `daemon/daemon.js` | The engine: Chromium, tabs, agent sessions, every tool |
 | `daemon/inpage.js` · `daemon/ui.js` · `daemon/fill.js` · `daemon/shell.html` | Scripts injected into pages: picking, React inspection, toolbar, form filler; the side-by-side page |
 | `mcp/server.js` | MCP server that forwards the agent's tool calls to the engine |
@@ -359,4 +382,4 @@ See [docs/REFERENCE.md](docs/REFERENCE.md#build-from-source) for running a separ
 
 ## License
 
-[MIT](LICENSE). Not affiliated with or endorsed by Anthropic or OpenAI; "Claude" and "Claude Code" are Anthropic's trademarks and "Codex" and "ChatGPT" are OpenAI's, used here to say what this works with.
+[MIT](LICENSE). Not affiliated with or endorsed by Anthropic, OpenAI or the makers of Cursor; "Claude" and "Claude Code" are Anthropic's trademarks, "Codex" and "ChatGPT" are OpenAI's and "Cursor" is its owner's, used here to say what this works with.

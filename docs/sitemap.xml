@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://mahan-sepehri.github.io/sidepick/</loc>
-    <lastmod>2026-12-13</lastmod>
+    <lastmod>2026-12-14</lastmod>
   </url>
   <url>
     <loc>https://mahan-sepehri.github.io/sidepick/claude-code-browser/</loc>
@@ -19,5 +19,9 @@
   <url>
     <loc>https://mahan-sepehri.github.io/sidepick/vs-claude-in-chrome/</loc>
     <lastmod>2026-12-13</lastmod>
+  </url>
+  <url>
+    <loc>https://mahan-sepehri.github.io/sidepick/vs-cursor-browser/</loc>
+    <lastmod>2026-12-14</lastmod>
   </url>
 </urlset>
