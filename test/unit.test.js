@@ -585,7 +585,7 @@ test("Cursor's preToolUse hook names a subagent's caller only when every Sidepic
   const claudeInCursor = { pid: 20, ppid: 1, name: "claude", command: "/Users/a/.cursor/extensions/anthropic.claude-code-2.1/resources/native-binary/claude" };
   const claudeServer = { pid: 13, ppid: 20, name: "node", command: "/opt/homebrew/bin/node /Users/a/.sidepick/mcp-server.js" };
   const sub = { tool_name: "MCP:browser_navigate", tool_input: { url: "http://x" }, conversation_id: "child", parent_agent_id: "chat", workspace_roots: [] };
-  const run = (input, procs, servers) => hook.cursorPre(input, { procs: () => procs, servers: () => new Set(servers), home });
+  const run = (input, procs, servers) => hook.cursorPre(input, { procs: () => procs, servers: () => new Set(servers), home, platform: "darwin" });
   const added = run(sub, [cursorHelper, newServer, claudeInCursor, claudeServer], [11]);
   assert.deepStrictEqual(added, { updated_input: { url: "http://x", _sidepick: { agent: "child", parent: "chat" } } });
   assert.deepStrictEqual(run(sub, [cursorHelper, newServer, oldServer], [11]), {}, "an older server in Cursor: leave the call alone");
