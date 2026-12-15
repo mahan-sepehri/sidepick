@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.39.0
+
+- **Subagents get browser tabs of their own.** When Claude Code, Codex or Cursor's agent runs subagents at the same time, each one works in a background tab of its own: never in the tab you watch, never in another subagent's. Before, a chat's subagents all shared the chat's tab and got in each other's way.
+- The notice in a subagent's tab names it, with the description it was given (*Claude's subagent "check pricing on mobile" is working in this tab*), and the notice in another chat's tab names that chat by its title. The tab closes when the subagent finishes, unless you are looking at it.
+- Claude Code: registering adds two hooks for Sidepick's tools to `~/.claude/settings.json`, next to your own, and keeps the file as it was as `settings.json.sidepick.bak`. If you registered before, Sidepick offers them once.
+- Cursor's agent: the same with two hooks in `~/.cursor/hooks.json` (`hooks.json.sidepick.bak`). Not on Windows yet.
+- Codex: nothing to set up. A Codex subagent's tab closes when its Codex chat ends.
+- Two sessions opening a tab at the same moment could get the same tab, and one tab then stayed open after its session ended.
+- The DevTools button moved into the ⋯ menu.
+
 ## 0.38.1
 
 - Works with Cursor's own agent: in Cursor, the agent menu on the toolbar now lists **Cursor** next to Claude Code and Codex. Picks, marked screenshots, changes from Tweak and errors go into the prompt of the Cursor chat that is selected in the window, and the chat opens if it was closed.

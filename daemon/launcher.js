@@ -200,10 +200,11 @@ function callTimeout(name, args) {
 // `session` names the Claude session the call comes from, so the engine can
 // keep several sessions in tabs of their own.
 // `agent` is that session's agent ("Codex", "Claude"), for its pointer label.
-function callTool(port, token, name, args, session, agent) {
+// caller: which agent of the session makes the call (a subagent), when known.
+function callTool(port, token, name, args, session, agent, caller) {
   const timeout = callTimeout(name, args);
   return new Promise((resolve, reject) => {
-    const body = JSON.stringify({ name, args, session: session || undefined, agent: agent || undefined });
+    const body = JSON.stringify({ name, args, session: session || undefined, agent: agent || undefined, caller: caller || undefined });
     const req = http.request(
       {
         host: "127.0.0.1",

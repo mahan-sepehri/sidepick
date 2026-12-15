@@ -476,3 +476,136 @@ test("browser_picked says how old a pick is, and warns once the newest one is ol
   // Only the newest pick carries the caution: the older ones were asked for by count.
   assert.strictEqual(platform.pickedHeading(1, 44 * 60 * 1000), "#2 (44 min ago):");
 });
+
+// ---------- Claude Code hooks: a tab of its own for each subagent ----------
+
+const SHIM = "/Users/a/.sidepick/claude-hook.js";
+
+test("Sidepick's Claude Code hooks are added next to the user's own and keep the rest of the settings", () => {
+  const before = JSON.stringify({ model: "opus", hooks: { PreToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command: "echo hi" }] }] } }, null, 2);
+  const after = platform.withClaudeHooks(before, { nodePath: "/opt/node", script: SHIM });
+  const conf = JSON.parse(after);
+  assert.strictEqual(conf.model, "opus");
+  assert.deepStrictEqual(conf.hooks.PreToolUse[0], { matcher: "Bash", hooks: [{ type: "command", command: "echo hi" }] });
+  assert.deepStrictEqual(conf.hooks.PreToolUse[1], { matcher: "mcp__sidepick__.*", hooks: [{ type: "command", command: `"/opt/node" "${SHIM}" pre`, timeout: 10 }] });
+  assert.deepStrictEqual(conf.hooks.SubagentStop, [{ hooks: [{ type: "command", command: `"/opt/node" "${SHIM}" subagent-stop`, timeout: 10 }] }]);
+  assert.ok(platform.claudeHasHooks(after, SHIM));
+  assert.ok(!platform.claudeHasHooks(before, SHIM));
+  // Set again: the same file; with another Node: replaced, never doubled.
+  assert.strictEqual(platform.withClaudeHooks(after, { nodePath: "/opt/node", script: SHIM }), after);
+  const moved = JSON.parse(platform.withClaudeHooks(after, { nodePath: "/usr/bin/node", script: SHIM }));
+  assert.strictEqual(moved.hooks.PreToolUse.length, 2);
+  assert.match(moved.hooks.PreToolUse[1].hooks[0].command, /^"\/usr\/bin\/node" /);
+  // Taken out: the settings as they were.
+  assert.strictEqual(platform.withClaudeHooks(after, { remove: true }), before + "\n");
+  assert.deepStrictEqual(JSON.parse(platform.withClaudeHooks("", { nodePath: "/n", script: SHIM })).hooks.SubagentStop.length, 1);
+});
+
+test("the hook command quotes paths for a shell, and the editor's runtime is told to act as Node", () => {
+  const cmd = platform.claudeHookCommand({ nodePath: "C:\\Program Files\\Cursor\\Cursor.exe", env: { ELECTRON_RUN_AS_NODE: "1" }, script: "C:\\Users\\A B\\.sidepick\\claude-hook.js" }, "pre");
+  assert.strictEqual(cmd, 'ELECTRON_RUN_AS_NODE="1" "C:\\\\Program Files\\\\Cursor\\\\Cursor.exe" "C:\\\\Users\\\\A B\\\\.sidepick\\\\claude-hook.js" pre');
+  assert.ok(platform.claudeHasHooks(platform.withClaudeHooks("", { nodePath: "C:\\n.exe", script: "C:\\Users\\A B\\.sidepick\\claude-hook.js" }), "C:\\Users\\A B\\.sidepick\\claude-hook.js"));
+  assert.strictEqual(platform.claudeHookCommand({ nodePath: "/a$b", script: '/x"y' }, "pre"), '"/a\\$b" "/x\\"y" pre');
+});
+
+test("settings Sidepick can't read are left alone", () => {
+  for (const bad of ["{ // a comment\n}", "[]", '{"hooks": []}', '{"hooks": {"PreToolUse": {}}}']) assert.throws(() => platform.withClaudeHooks(bad, { nodePath: "/n", script: SHIM }), /settings\.json/, bad);
+  assert.ok(!platform.claudeHasHooks("not json", SHIM));
+});
+
+test("the PreToolUse hook leaves a note for the call, read once by the MCP server", () => {
+  const hook = require("../mcp/hook.js");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sp-callers-"));
+  hook.preToolUse({ tool_use_id: "toolu_01A", tool_input: { url: "x" }, transcript_path: "/h/.claude/projects/p/s.jsonl" }, dir);
+  hook.preToolUse({ tool_use_id: "toolu_01B", tool_input: {}, agent_id: "a04d33", transcript_path: "/t.jsonl" }, dir);
+  assert.deepStrictEqual(hook.takeNote("toolu_01A", dir), { transcript: "/h/.claude/projects/p/s.jsonl" });
+  assert.strictEqual(hook.takeNote("toolu_01A", dir), null);
+  assert.deepStrictEqual(hook.takeNote("toolu_01B", dir), { agent: "a04d33", transcript: "/t.jsonl" });
+  // Ids that could name another file are refused.
+  hook.preToolUse({ tool_use_id: "../evil", tool_input: {} }, dir);
+  assert.deepStrictEqual(fs.readdirSync(dir), []);
+  assert.strictEqual(hook.takeNote("../x", dir), null);
+  // Notes nobody read go after ten minutes.
+  fs.writeFileSync(path.join(dir, "old.json"), "{}");
+  const t = new Date(Date.now() - 11 * 60 * 1000);
+  fs.utimesSync(path.join(dir, "old.json"), t, t);
+  hook.preToolUse({ tool_use_id: "toolu_01C", tool_input: {} }, dir);
+  assert.deepStrictEqual(fs.readdirSync(dir), ["toolu_01C.json"]);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test("agents' names come from Claude Code's files next to the transcript", () => {
+  const titles = require("../daemon/titles.js");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sp-titles-"));
+  const proj = path.join(dir, "projects", "-p");
+  fs.mkdirSync(path.join(proj, "s1", "subagents"), { recursive: true });
+  const tr = path.join(proj, "s1.jsonl");
+  const line = o => JSON.stringify(o) + "\n";
+  fs.writeFileSync(tr, line({ type: "user" }) + line({ type: "ai-title", aiTitle: "Fix the signup form" }));
+  assert.strictEqual(titles.sessionTitle(tr), "Fix the signup form");
+  // A /rename wins over Claude Code's own title.
+  fs.appendFileSync(tr, line({ type: "custom-title", customTitle: "Signup\nwork" }) + line({ type: "ai-title", aiTitle: "Later" }));
+  assert.strictEqual(titles.sessionTitle(tr), "Signup work");
+  fs.writeFileSync(path.join(proj, "s1", "subagents", "agent-a1.meta.json"), JSON.stringify({ agentType: "general-purpose", description: "check the pricing page on mobile and tablet sizes" }));
+  assert.strictEqual(titles.subagentTitle(tr, "a1"), "check the pricing page on mobile and ta…");
+  assert.strictEqual(titles.subagentTitle(path.join(proj, "s1", "subagents", "agent-a1.jsonl"), "a1"), "check the pricing page on mobile and ta…");
+  assert.strictEqual(titles.subagentTitle(tr, "../x"), null);
+  assert.strictEqual(titles.subagentTitle(tr, "nope"), null);
+  // Only a transcript in a projects folder is read.
+  const outside = path.join(dir, "s.jsonl");
+  fs.writeFileSync(outside, line({ type: "ai-title", aiTitle: "x" }));
+  assert.strictEqual(titles.sessionTitle(outside), null);
+  assert.strictEqual(titles.sessionTitle("relative/projects/s.jsonl"), null);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test("Cursor's hooks go into ~/.cursor/hooks.json next to the user's own", () => {
+  const SHIM = "/Users/a/.sidepick/claude-hook.js";
+  const before = JSON.stringify({ version: 1, hooks: { preToolUse: [{ command: "./mine.sh" }], stop: [{ command: "./done.sh" }] } }, null, 2);
+  const after = platform.withCursorHooks(before, { nodePath: "/opt/node", script: SHIM });
+  const conf = JSON.parse(after);
+  assert.deepStrictEqual(conf.hooks.preToolUse[0], { command: "./mine.sh" });
+  assert.deepStrictEqual(conf.hooks.preToolUse[1], { command: '"/opt/node" "/Users/a/.sidepick/claude-hook.js" cursor-pre', matcher: "MCP", timeout: 10 });
+  assert.match(conf.hooks.subagentStop[0].command, /cursor-subagent-stop$/);
+  assert.deepStrictEqual(conf.hooks.stop, [{ command: "./done.sh" }]);
+  assert.ok(platform.cursorHasHooks(after, SHIM));
+  assert.strictEqual(platform.withCursorHooks(after, { nodePath: "/opt/node", script: SHIM }), after);
+  assert.strictEqual(platform.withCursorHooks(after, { remove: true }), before + "\n");
+  assert.deepStrictEqual(Object.keys(JSON.parse(platform.withCursorHooks("", { nodePath: "/n", script: SHIM }))), ["version", "hooks"]);
+  for (const bad of ["{ // x\n}", "[]", '{"hooks": []}', '{"hooks": {"subagentStop": {}}}']) assert.throws(() => platform.withCursorHooks(bad, { nodePath: "/n", script: SHIM }), /hooks\.json/, bad);
+});
+
+test("Cursor's preToolUse hook names a subagent's caller only when every Sidepick server takes it out", () => {
+  const hook = require("../mcp/hook.js");
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "sp-cursor-"));
+  const cursorHelper = { pid: 10, ppid: 1, name: "Cursor Helper: mcp-process", command: "Cursor Helper: mcp-process" };
+  const newServer = { pid: 11, ppid: 10, name: "node", command: "/opt/homebrew/bin/node /Users/a/.sidepick/mcp-server.js" };
+  const oldServer = { pid: 12, ppid: 10, name: "node", command: "/opt/homebrew/bin/node /Users/a/.sidepick/mcp-server.js" };
+  // A Claude Code inside Cursor runs its own MCP servers: an old one there is not Cursor's.
+  const claudeInCursor = { pid: 20, ppid: 1, name: "claude", command: "/Users/a/.cursor/extensions/anthropic.claude-code-2.1/resources/native-binary/claude" };
+  const claudeServer = { pid: 13, ppid: 20, name: "node", command: "/opt/homebrew/bin/node /Users/a/.sidepick/mcp-server.js" };
+  const sub = { tool_name: "MCP:browser_navigate", tool_input: { url: "http://x" }, conversation_id: "child", parent_agent_id: "chat", workspace_roots: [] };
+  const run = (input, procs, servers) => hook.cursorPre(input, { procs: () => procs, servers: () => new Set(servers), home });
+  const added = run(sub, [cursorHelper, newServer, claudeInCursor, claudeServer], [11]);
+  assert.deepStrictEqual(added, { updated_input: { url: "http://x", _sidepick: { agent: "child", parent: "chat" } } });
+  assert.deepStrictEqual(run(sub, [cursorHelper, newServer, oldServer], [11]), {}, "an older server in Cursor: leave the call alone");
+  assert.deepStrictEqual(run(sub, [cursorHelper], []), {}, "no Sidepick server known in Cursor");
+  assert.deepStrictEqual(hook.cursorPre(sub, { procs: () => [cursorHelper, newServer], servers: () => new Set([11]), home, platform: "win32" }), {}, "off on Windows");
+  assert.deepStrictEqual(run({ ...sub, parent_agent_id: undefined }, [cursorHelper, newServer], [11]), {}, "a chat's own call");
+  assert.deepStrictEqual(run({ ...sub, tool_name: "MCP:read_file" }, [cursorHelper, newServer], [11]), {}, "another server's tool");
+  fs.mkdirSync(path.join(home, ".cursor"));
+  fs.writeFileSync(path.join(home, ".cursor", "mcp.json"), JSON.stringify({ mcpServers: { playwright: { command: "npx", args: ["@playwright/mcp"] } } }));
+  assert.deepStrictEqual(run(sub, [cursorHelper, newServer], [11]), {}, "Playwright MCP has browser_* tools of the same names");
+  fs.rmSync(home, { recursive: true, force: true });
+});
+
+test("the MCP server registers itself as taking the Cursor caller out", () => {
+  const hook = require("../mcp/hook.js");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sp-servers-"));
+  fs.writeFileSync(path.join(dir, "999999.json"), JSON.stringify({ proto: 1 })); // a server that is gone
+  hook.registerServer("9.9.9", dir);
+  assert.deepStrictEqual(fs.readdirSync(dir), [`${process.pid}.json`]);
+  hook.unregisterServer(dir);
+  assert.deepStrictEqual(fs.readdirSync(dir), []);
+  fs.rmSync(dir, { recursive: true, force: true });
+});

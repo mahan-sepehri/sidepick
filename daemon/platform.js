@@ -343,6 +343,110 @@ function cursorHasMcp(text) {
   }
 }
 
+// ---------- Claude Code: hooks in ~/.claude/settings.json ----------
+// A Claude Code subagent calls Sidepick's tools through its chat's MCP server,
+// and only a hook can tell which agent made a call (mcp/hook.js). Sidepick's
+// two hooks: PreToolUse on its own tools only, and SubagentStop. Claude Code
+// runs hook commands in a shell (bash, also on Windows), hence the quoting.
+const CLAUDE_HOOK_EVENTS = { PreToolUse: { matcher: "mcp__sidepick__.*", mode: "pre" }, SubagentStop: { mode: "subagent-stop" } };
+const shQuote = s => `"${String(s).replace(/(["\\$`])/g, "\\$1")}"`;
+function claudeHookCommand({ nodePath, env = {}, script }, mode) {
+  const envs = Object.entries(env).map(([k, v]) => `${k}=${shQuote(v)} `).join("");
+  return `${envs}${shQuote(nodePath)} ${shQuote(script)} ${mode}`;
+}
+// A hook entry Sidepick wrote: its command runs Sidepick's hook script.
+const isSidepickHook = h => plainObject(h) && typeof h.command === "string" && /sidepick[\\/]+claude-hook\.js/i.test(h.command);
+function claudeSettings(text) {
+  const body = (text || "").replace(/^\uFEFF/, "");
+  if (!body.trim()) return {};
+  let conf;
+  try {
+    conf = JSON.parse(body);
+  } catch {
+    conf = null;
+  }
+  if (!plainObject(conf) || ("hooks" in conf && !plainObject(conf.hooks))) throw new Error("~/.claude/settings.json is not in the form Sidepick knows (it must be plain JSON)");
+  for (const ev of Object.keys(CLAUDE_HOOK_EVENTS)) if (conf.hooks && ev in conf.hooks && !Array.isArray(conf.hooks[ev])) throw new Error(`~/.claude/settings.json: hooks.${ev} is not a list`);
+  return conf;
+}
+// The settings text with Sidepick's hooks set (or taken out: remove), every
+// other setting and hook as it was. Unchanged settings keep the user's formatting.
+function withClaudeHooks(text, { nodePath, env = {}, script, remove = false }) {
+  const conf = claudeSettings(text);
+  const was = JSON.stringify(conf);
+  const hooks = { ...(conf.hooks || {}) };
+  for (const [ev, { matcher, mode }] of Object.entries(CLAUDE_HOOK_EVENTS)) {
+    // Earlier Sidepick entries out (an older path, or another Node), the user's own kept.
+    const list = (hooks[ev] || [])
+      .map(g => (plainObject(g) && Array.isArray(g.hooks) && g.hooks.some(isSidepickHook) ? { ...g, hooks: g.hooks.filter(h => !isSidepickHook(h)) } : g))
+      .filter(g => !(plainObject(g) && Array.isArray(g.hooks) && !g.hooks.length));
+    if (!remove) list.push({ ...(matcher ? { matcher } : {}), hooks: [{ type: "command", command: claudeHookCommand({ nodePath, env, script }, mode), timeout: 10 }] });
+    if (list.length) hooks[ev] = list;
+    else delete hooks[ev];
+  }
+  if (Object.keys(hooks).length) conf.hooks = hooks;
+  else delete conf.hooks;
+  if (JSON.stringify(conf) === was && (text || "").trim()) return text;
+  const indent = (/^([ \t]+)"/m.exec(text || "") || [])[1] || "  ";
+  const out = JSON.stringify(conf, null, indent) + "\n";
+  return /\r\n/.test(text || "") ? out.replace(/\n/g, "\r\n") : out;
+}
+// Both of Sidepick's hooks are there, running this script.
+function claudeHasHooks(text, script) {
+  try {
+    const hooks = claudeSettings(text).hooks || {};
+    return Object.keys(CLAUDE_HOOK_EVENTS).every(ev => (hooks[ev] || []).some(g => plainObject(g) && Array.isArray(g.hooks) && g.hooks.some(h => isSidepickHook(h) && (!script || h.command.includes(shQuote(script))))));
+  } catch {
+    return false;
+  }
+}
+
+// Cursor's hooks (~/.cursor/hooks.json): the same script, Cursor's own modes.
+// preToolUse's matcher "MCP" matches every MCP tool ("MCP:<tool>"); the script
+// answers {} (no change) for anything but a Sidepick subagent's call.
+const CURSOR_HOOK_EVENTS = { preToolUse: { matcher: "MCP", mode: "cursor-pre" }, subagentStop: { mode: "cursor-subagent-stop" } };
+function cursorHooksConf(text) {
+  const body = (text || "").replace(/^\uFEFF/, "");
+  if (!body.trim()) return {};
+  let conf;
+  try {
+    conf = JSON.parse(body);
+  } catch {
+    conf = null;
+  }
+  if (!plainObject(conf) || ("hooks" in conf && !plainObject(conf.hooks))) throw new Error("~/.cursor/hooks.json is not in the form Sidepick knows (it must be plain JSON)");
+  for (const ev of Object.keys(CURSOR_HOOK_EVENTS)) if (conf.hooks && ev in conf.hooks && !Array.isArray(conf.hooks[ev])) throw new Error(`~/.cursor/hooks.json: hooks.${ev} is not a list`);
+  return conf;
+}
+// Not installed on Windows: Cursor runs hook commands through PowerShell there
+// (Cursor 3.34's hook runner), and that is untested.
+function withCursorHooks(text, { nodePath, env = {}, script, remove = false }) {
+  const conf = cursorHooksConf(text);
+  const was = JSON.stringify(conf);
+  const hooks = { ...(conf.hooks || {}) };
+  for (const [ev, { matcher, mode }] of Object.entries(CURSOR_HOOK_EVENTS)) {
+    const list = (hooks[ev] || []).filter(h => !isSidepickHook(h));
+    if (!remove) list.push({ command: claudeHookCommand({ nodePath, env, script }, mode), ...(matcher ? { matcher } : {}), timeout: 10 });
+    if (list.length) hooks[ev] = list;
+    else delete hooks[ev];
+  }
+  if (Object.keys(hooks).length) conf.hooks = hooks;
+  else delete conf.hooks;
+  if (JSON.stringify(conf) === was && (text || "").trim()) return text;
+  const indent = (/^([ \t]+)"/m.exec(text || "") || [])[1] || "  ";
+  const out = JSON.stringify(conf.hooks && !("version" in conf) ? { version: 1, ...conf } : conf, null, indent) + "\n";
+  return /\r\n/.test(text || "") ? out.replace(/\n/g, "\r\n") : out;
+}
+function cursorHasHooks(text, script) {
+  const quoted = shQuote(script);
+  try {
+    const hooks = cursorHooksConf(text).hooks || {};
+    return Object.keys(CURSOR_HOOK_EVENTS).every(ev => (hooks[ev] || []).some(h => isSidepickHook(h) && (!script || h.command.includes(quoted))));
+  } catch {
+    return false;
+  }
+}
+
 // The line above a pick in browser_picked's answer: how old it is, and for the
 // newest one a caution once it is old. An agent asks for the last pick whenever
 // the user says "the one I picked" and no card is in the prompt, also when the
@@ -362,6 +466,11 @@ function pickedHeading(index, ageMs) {
 }
 
 module.exports.withCursorMcp = withCursorMcp;
+module.exports.withClaudeHooks = withClaudeHooks;
+module.exports.claudeHasHooks = claudeHasHooks;
+module.exports.withCursorHooks = withCursorHooks;
+module.exports.cursorHasHooks = cursorHasHooks;
+module.exports.claudeHookCommand = claudeHookCommand;
 module.exports.pickAge = pickAge;
 module.exports.pickedHeading = pickedHeading;
 module.exports.cursorHasMcp = cursorHasMcp;

@@ -458,7 +458,9 @@
         txt.textContent = "";
         b.textContent = owned;
         txt.append(b, " is working in this tab");
-        txt.title = `${owned} works in this tab on its own, so it doesn't get in the way of the other chat. Your picks and marks here still reach ${agentName()}.`;
+        txt.title = state.ownedSub
+          ? `${owned} works in this tab on its own, so it doesn't get in the way of you, its chat or other subagents. The tab closes when the subagent finishes. Your picks and marks here still reach ${agentName()}.`
+          : `${owned} works in this tab on its own, so it doesn't get in the way of the other chat. Your picks and marks here still reach ${agentName()}.`;
       } else {
         txt.textContent = `${state.awayAgent || "An agent"} is working in another tab: `;
         b.textContent = state.away || "";

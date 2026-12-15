@@ -18,6 +18,7 @@ const platform = require("./platform.js");
 const { AsyncLocalStorage } = require("async_hooks");
 const { WebSocketServer } = require("ws");
 const puppeteer = require("puppeteer-core");
+const titles = require("./titles.js");
 
 const chromium = require("./chromium");
 
@@ -27,6 +28,8 @@ const HOME = process.env.SIDEPICK_HOME || path.join(os.homedir(), ".sidepick");
 const PROFILE = path.join(HOME, "profile");
 const TOKEN_FILE = path.join(HOME, "token");
 const PID_FILE = path.join(HOME, "engine.pid");
+// The port it listens on, for Sidepick's hooks (mcp/hook.js), which can't ask the editor.
+const PORT_FILE = path.join(HOME, "engine.port");
 const SESSION_FILE = path.join(HOME, "session.json");
 const SHOTS_DIR = path.join(HOME, "screenshots");
 const INPAGE = fs.readFileSync(path.join(__dirname, "inpage.js"), "utf8");
@@ -1281,12 +1284,14 @@ class Engine {
       await this.ensure();
       if (!url) return this.active;
     }
-    this.creatingTab = true;
+    // A count, not a flag: subagents open their tabs at the same time, and the
+    // first one done must not make the other's new tab look like the user's.
+    this.creatingTab = (this.creatingTab || 0) + 1;
     let page;
     try {
       page = await this.openPage();
     } finally {
-      this.creatingTab = false;
+      this.creatingTab--;
     }
     const tab = await this.addTab(page);
     if (!opts.background) await this.activate(tab, opts);
@@ -1532,10 +1537,11 @@ class Engine {
       this.browserCdp = await this.browser.target().createCDPSession();
       this.browserCdp.on("*", this.heard);
     }
-    const known = new Set(this.browser.targets());
-    const hasWindow = [...known].some(t => t.type() === "page");
-    await this.browserCdp.send("Target.createTarget", { url: "about:blank", background: true, ...(hasWindow ? {} : { newWindow: true }) });
-    const target = await this.browser.waitForTarget(t => t.type() === "page" && !known.has(t), { timeout: 8000 });
+    const hasWindow = this.browser.targets().some(t => t.type() === "page");
+    const { targetId } = await this.browserCdp.send("Target.createTarget", { url: "about:blank", background: true, ...(hasWindow ? {} : { newWindow: true }) });
+    // By its id: two sessions (subagents) open tabs at the same moment, and
+    // "the first new page" would give both the same one.
+    const target = await this.browser.waitForTarget(t => t.type() === "page" && t._targetId === targetId, { timeout: 8000 });
     const page = await target.page();
     if (!page) throw new Error("could not open a tab");
     return page;
@@ -1547,14 +1553,46 @@ class Engine {
   // always did. While it does, any other session gets a tab of its own: a
   // background tab of the same window that runs as if it were in view, so two
   // agents never click, type or navigate in each other's page.
-  session(id) {
+  // A subagent (caller.sub: from Sidepick's hook in Claude Code and Cursor,
+  // from the call itself in Codex) is a session of its own,
+  // "<chat>/<subagent id>", under its chat's.
+  session(id, caller) {
     if (!id) return null;
+    const sub = caller && typeof caller.sub === "string" && /^[\w.-]{1,80}$/.test(caller.sub) ? caller.sub : "";
+    const parent = sub ? id : "";
+    if (sub) id = `${id}/${sub}`;
     let s = this.sessions.get(id);
     if (!s) {
-      s = { id, n: ++this.sessionSeq, tab: null, at: 0, url: "" };
+      s = { id, n: ++this.sessionSeq, tab: null, at: 0, url: "", sub, parent };
       this.sessions.set(id, s);
     }
+    // Codex threads: a chat's own, and for a subagent its chat's (to name it after that chat).
+    if (caller && caller.thread && !sub) s.thread = caller.thread;
+    if (caller && caller.parentThread) s.parentThread = caller.parentThread;
+    const tr = caller && caller.transcript;
+    if (titles.okTranscript(tr) && s.transcript !== tr) {
+      s.transcript = tr;
+      s.titleAt = 0;
+    }
     return s;
+  }
+
+  // A readable name for a session, for the notice in its own tab and the tab
+  // list: the chat's title or the subagent's description, from Claude Code's
+  // files (re-read at most every 30 s: a /rename shows up), else "Claude chat 2".
+  sessionName(s) {
+    if (s.transcript && Date.now() - (s.titleAt || 0) > 30000) {
+      s.titleAt = Date.now();
+      s.title = s.sub ? titles.subagentTitle(s.transcript, s.sub) : titles.sessionTitle(s.transcript);
+    }
+    const agent = s.agent || "Claude";
+    if (s.sub) {
+      // Its chat: the same MCP server (Claude Code), or the Codex chat whose thread started it.
+      const chat = [...this.sessions.values()].find(x => !x.sub && (x.id === s.parent || (s.parentThread && x.thread === s.parentThread)) && x.at);
+      if (s.title) return `${agent}'s subagent “${s.title}”`;
+      return chat ? `A subagent of ${agent} chat ${chat.n}` : `A ${agent} subagent`;
+    }
+    return s.title ? `${agent} chat “${s.title}”` : `${agent} chat ${s.n}`;
   }
 
   // The session of the tool call that is running (null outside one).
@@ -1586,6 +1624,18 @@ class Engine {
     if (s.tab || TABLESS_TOOLS.has(name)) return "";
     // A pick names its own tab: the user pointed there.
     if (args && args.pick != null && (name === "verify" || name === "inspect")) return "";
+    // A subagent always works in a tab of its own: never in the shared tab the
+    // user watches, never in another subagent's.
+    if (s.sub) {
+      await this.ensure();
+      const shared = this.active;
+      const here = shared && !isStartUrl(shared.nav.url) ? shared.failedUrl || shared.nav.url : "";
+      const url = name === "navigate" && args && args.url ? "" : s.url || here;
+      const lost = s.lost;
+      s.lost = false;
+      await this.ownTab(s, url);
+      return `[${lost ? "This subagent's own tab is gone (it was closed, or the browser restarted), so it has a new one" : "This subagent works in a browser tab of its own"}${url ? `, opened at ${url} (a fresh load: form input, scroll position and in-page state start over)` : ""}. Every browser_* tool of this subagent acts on that tab: a background tab of the user's browser window that runs as if it were in view, so nothing here disturbs the user, the main chat or other subagents. ${s.agent === "Codex" ? "It is closed when this subagent's work ends." : "It is closed when this subagent finishes."} Stay in your own tabs (browser_tabs lists them).]`;
+    }
     if (!this.sharedBusyFor(s)) {
       s.lost = false;
       this.holdShared(s);
@@ -1610,16 +1660,20 @@ class Engine {
     const t = s.tab && this.tabs.includes(s.tab) ? s.tab : !s.tab && this.sharedBy && this.sharedBy.id === s.id ? this.active : null;
     const url = t ? t.failedUrl || t.nav.url : "";
     if (url && !isStartUrl(url) && !/^(about:|chrome)/.test(url)) s.url = url;
+    // Its name may have changed (the chat was renamed, the subagent's description just got written).
+    if (s.tab) this.pushAway();
   }
 
   // A new background tab that belongs to one session.
   async ownTab(s, url) {
-    this.creatingTab = true;
+    // A count, not a flag: subagents open their tabs at the same time, and the
+    // first one done must not make the other's new tab look like the user's.
+    this.creatingTab = (this.creatingTab || 0) + 1;
     let page;
     try {
       page = await this.openPage();
     } finally {
-      this.creatingTab = false;
+      this.creatingTab--;
     }
     const tab = await this.addTab(page, { owner: s.id });
     tab.owner = s.id;
@@ -1654,7 +1708,7 @@ class Engine {
 
   ownedFor(tab) {
     const s = tab && tab.owner ? this.sessions.get(tab.owner) : null;
-    return s ? `${s.agent || "Claude"} chat ${s.n}` : "";
+    return s ? this.sessionName(s) : "";
   }
 
   // Whether the running tool call may read from this tab (not another session's).
@@ -1785,6 +1839,9 @@ class Engine {
   // A session is over (its MCP server exited): the tabs it had to itself are
   // closed, except one the user is looking at.
   async endSession(id) {
+    // A chat that ends takes its subagents with it, also when only they used
+    // the browser (a Codex subagent has an MCP server of its own).
+    for (const sub of [...this.sessions.values()].filter(x => x.parent === id)) await this.endSession(sub.id);
     const s = this.sessions.get(id);
     if (!s) return;
     this.sessions.delete(id);
@@ -1797,9 +1854,16 @@ class Engine {
       await this.setFocusEmu(t, false);
       if (this.tabs.length > 1 && !(await this.pageVisible(t))) await t.page.close().catch(() => {});
     }
-    log(`Claude session ${s.n} ended`);
+    log(`Claude session ${s.n}${s.sub ? " (a subagent)" : ""} ended`);
     this.pushAway();
     this.saveSession();
+  }
+
+  // A subagent finished (Sidepick's subagent-stop hook, Claude Code and
+  // Cursor): it is done with its tab. Subagent ids are unique, whatever chat
+  // they belong to.
+  async endAgent(agent) {
+    for (const s of [...this.sessions.values()].filter(x => x.sub && x.sub === agent)) await this.endSession(s.id);
   }
 
   // Shows where Claude acts: Claude's own pointer drawn over the page (the
@@ -2602,6 +2666,7 @@ class Engine {
       awayAgent: this.awayAgent(),
       // A Claude session has this tab to itself: the notice says which.
       owned: tab ? this.ownedFor(tab) : "",
+      ownedSub: !!(tab && tab.owner && (this.sessions.get(tab.owner) || {}).sub),
     };
   }
 
@@ -4252,8 +4317,9 @@ class Engine {
   // A tool call. `sid` names the Claude session it comes from ("" when unknown:
   // then it acts on the shared tab, as every call did before sessions).
   // agent: who calls ("Codex", "Claude"), from the MCP server; "" when unknown.
-  async tool(name, args = {}, sid = "", agent = "") {
-    const s = this.session(sid);
+  // caller: which agent of that session calls ({ sub, transcript, thread, parentThread }), see session().
+  async tool(name, args = {}, sid = "", agent = "", caller = null) {
+    const s = this.session(sid, caller);
     if (s && agent) s.agent = agent;
     const ctx = { s, live: true, agent: agent || (s && s.agent) || "" };
     try {
@@ -4740,8 +4806,9 @@ class Engine {
         const s = this.ctxSession();
         const mine = t => !!s && t.owner === s.id;
         const others = t => !!t.owner && !mine(t);
-        // Another session works in the shared tab: this one keeps to tabs of its own.
-        const apart = () => !!s && (!!s.tab || this.sharedBusyFor(s));
+        // Another session works in the shared tab, or this is a subagent: it keeps to tabs of its own.
+        const busy = () => !!s && (!!s.sub || this.sharedBusyFor(s));
+        const apart = () => !!s && (!!s.tab || busy());
         const where = t => `[${this.tabs.indexOf(t)}]`;
         if (action === "new") {
           if (apart()) await this.ownTab(s, args.url || "");
@@ -4753,6 +4820,7 @@ class Engine {
           const tab = this.tabByRef(args.index ?? args.id);
           if (!tab) throw new Error(`No tab ${args.index ?? args.id}`);
           if (others(tab)) throw new Error(`Tab ${where(tab)} is in use by another agent session: leave it alone. For a tab of your own call browser_tabs with action "new" (and a url).`);
+          if (!mine(tab) && s && s.sub) throw new Error(`Tab ${where(tab)} is not one of this subagent's tabs: a subagent keeps to tabs of its own. Open that page with browser_tabs action "new" and its url.`);
           if (!mine(tab) && s && this.sharedBusyFor(s)) {
             throw new Error(
               tab === this.active
@@ -4778,19 +4846,21 @@ class Engine {
         const tag = t =>
           others(t)
             ? "   (in use by another agent session: leave it alone)"
-            : t === this.active && s && this.sharedBusyFor(s)
-              ? "   (the shared tab: another agent session is working in it, leave it alone)"
+            : t === this.active && s && busy()
+              ? s.sub
+                ? "   (the shared tab the user watches: leave it alone)"
+                : "   (the shared tab: another agent session is working in it, leave it alone)"
               : mine(t)
                 ? "   (this session's own tab)"
                 : "";
-        if (s && (this.tabs.some(others) || this.tabs.some(mine) || this.sharedBusyFor(s))) {
+        if (s && (this.tabs.some(others) || this.tabs.some(mine) || busy())) {
           const ownNote =
             at && mine(at)
               ? "\n▶ is this session's own tab: a background tab of the user's browser window that runs as if it were in view. Every tool works on it as usual and nothing here disturbs the user or the other agent sessions."
-              : this.sharedBusyFor(s)
+              : busy()
                 ? "\nThis session has no tab yet: its next tool call opens one of its own (or call this tool with action \"new\" and a url)."
                 : "";
-          return text(this.tabs.map((t, i) => `${t === at && (mine(t) || !this.sharedBusyFor(s)) ? "▶" : " "} [${i}] ${isStartUrl(t.nav.url) ? "New Tab" : t.nav.title || t.nav.url || "New Tab"}${t.nav.url && t.nav.title && t.nav.title !== t.nav.url ? `  — ${t.nav.url}` : ""}${tag(t)}`).join("\n") + ownNote);
+          return text(this.tabs.map((t, i) => `${t === at && (mine(t) || !busy()) ? "▶" : " "} [${i}] ${isStartUrl(t.nav.url) ? "New Tab" : t.nav.title || t.nav.url || "New Tab"}${t.nav.url && t.nav.title && t.nav.title !== t.nav.url ? `  — ${t.nav.url}` : ""}${tag(t)}`).join("\n") + ownNote);
         }
         const bgNote =
           this.active && this.active.bg
@@ -4885,8 +4955,10 @@ const server = http.createServer(async (req, res) => {
     req.on("data", c => (body += c));
     req.on("end", async () => {
       try {
-        const { name, args, session, agent } = JSON.parse(body || "{}");
-        const content = await engine.tool(name, args || {}, typeof session === "string" ? session.slice(0, 80) : "", typeof agent === "string" ? agent.slice(0, 40) : "");
+        const { name, args, session, agent, caller } = JSON.parse(body || "{}");
+        const str = k => (caller && typeof caller[k] === "string" ? caller[k].slice(0, 1024) : "");
+        const who = caller && typeof caller === "object" ? { sub: str("sub"), transcript: str("transcript"), thread: str("thread"), parentThread: str("parentThread") } : null;
+        const content = await engine.tool(name, args || {}, typeof session === "string" ? session.slice(0, 80) : "", typeof agent === "string" ? agent.slice(0, 40) : "", who);
         json(200, { content });
       } catch (e) {
         log("tool error", e.message);
@@ -4905,6 +4977,19 @@ const server = http.createServer(async (req, res) => {
       } catch {}
       json(200, { ok: true });
       if (id) engine.endSession(id).catch(e => log("session end", e.message));
+    });
+    return;
+  }
+  if (req.method === "POST" && url.pathname === "/api/agent-end") {
+    let body = "";
+    req.on("data", c => (body += c));
+    req.on("end", () => {
+      let agent = "";
+      try {
+        agent = String(JSON.parse(body || "{}").agent || "").slice(0, 80);
+      } catch {}
+      json(200, { ok: true });
+      if (agent) engine.endAgent(agent).catch(e => log("agent end", e.message));
     });
     return;
   }
@@ -4936,6 +5021,7 @@ async function shutdown() {
   engine.expectedStop = true;
   try {
     fs.rmSync(PID_FILE, { force: true });
+    fs.rmSync(PORT_FILE, { force: true });
   } catch {}
   try {
     if (engine.browser) await withTimeout(engine.browser.close(), 4000, "close");
@@ -4983,6 +5069,7 @@ server.on("error", e => {
 server.listen(PORT, "127.0.0.1", () => {
   try {
     fs.writeFileSync(PID_FILE, String(process.pid));
+    fs.writeFileSync(PORT_FILE, String(PORT));
   } catch {}
   log(`sidepick engine ${VERSION} listening on 127.0.0.1:${PORT} (pid ${process.pid})`);
 });

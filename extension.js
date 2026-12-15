@@ -7,7 +7,7 @@ const vscode = require("vscode");
 const fs = require("fs");
 const path = require("path");
 const os = require("os");
-const { findNode, findClaude, runCli, mcpAddArgs, mcpEntryBroken, withCodexMcp, codexApprovesAll, codexHasMcp, withCursorMcp, cursorHasMcp, chooseAgent, PASTE_KEY } = require("./daemon/platform.js");
+const { findNode, findClaude, runCli, mcpAddArgs, mcpEntryBroken, withCodexMcp, codexApprovesAll, codexHasMcp, withCursorMcp, cursorHasMcp, withClaudeHooks, claudeHasHooks, withCursorHooks, cursorHasHooks, chooseAgent, PASTE_KEY } = require("./daemon/platform.js");
 const { ensureEngine, stopEngine, migrateLegacyHome, writeConfig, HOME } = require("./daemon/launcher.js");
 
 // A small log of what the editor side does (bridge, picks, mentions), next to
@@ -490,11 +490,19 @@ async function onPick(pick) {
 // MCP server of whatever version is installed, so the registration survives
 // extension updates (each version lives in its own folder).
 const MCP_SHIM = path.join(HOME, "mcp-server.js");
+const HOOK_SHIM = path.join(HOME, "claude-hook.js");
 function writeMcpShim(extPath) {
   const body = `// Written by the Sidepick extension: runs the MCP server of the installed version.\n"use strict";\nrequire(${JSON.stringify(path.join(extPath, "mcp", "server.js"))});\n`;
   try {
     fs.mkdirSync(HOME, { recursive: true });
     if (!fs.existsSync(MCP_SHIM) || fs.readFileSync(MCP_SHIM, "utf8") !== body) fs.writeFileSync(MCP_SHIM, body);
+  } catch (e) {
+    console.error("[sidepick]", e);
+  }
+  // The same for Sidepick's hooks in Claude Code and Cursor (mcp/hook.js). A version without one exits silently.
+  const hookBody = `// Written by the Sidepick extension: runs the Claude Code and Cursor hooks of the installed version.\n"use strict";\nlet hook;\ntry {\n  hook = require(${JSON.stringify(path.join(extPath, "mcp", "hook.js"))});\n} catch {\n  process.exit(0);\n}\nhook.main();\n`;
+  try {
+    if (!fs.existsSync(HOOK_SHIM) || fs.readFileSync(HOOK_SHIM, "utf8") !== hookBody) fs.writeFileSync(HOOK_SHIM, hookBody);
   } catch (e) {
     console.error("[sidepick]", e);
   }
@@ -546,7 +554,10 @@ async function registerMcp() {
     const r = await runCli(cli, addArgs);
     xlog("register:", cli, addArgs, "→", r.code, r.out.slice(0, 500));
     if (r.code === 0) {
-      vscode.window.showInformationMessage("Sidepick: registered with Claude Code. Start a new Claude Code session to get the browser_* tools.");
+      const hooks = installClaudeHooks();
+      vscode.window.showInformationMessage(
+        `Sidepick: registered with Claude Code${hooks === true ? ", with two hooks in ~/.claude/settings.json that give subagents browser tabs of their own" : ""}. Start a new Claude Code session to get the browser_* tools.${typeof hooks === "string" ? ` (Subagent tabs not set up: ${hooks})` : ""}`
+      );
       return true;
     }
     const copy = "Copy command";
@@ -554,6 +565,49 @@ async function registerMcp() {
     if (a === copy) await vscode.env.clipboard.writeText(shown);
     return false;
   });
+}
+
+// ---------- Claude Code hooks: a browser tab of its own for each subagent ----------
+// A subagent calls Sidepick through its chat's MCP server, and only a Claude
+// Code hook can say which agent made a call (mcp/hook.js). Sidepick's two hooks
+// go into the user's Claude Code settings, next to whatever is there; the file
+// as it was is kept next to it with .sidepick.bak added.
+const CLAUDE_SETTINGS = path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), ".claude"), "settings.json");
+// → true (set up or already there), or why it could not be.
+function installClaudeHooks() {
+  try {
+    const before = fs.existsSync(CLAUDE_SETTINGS) ? fs.readFileSync(CLAUDE_SETTINGS, "utf8") : "";
+    const { nodePath, env } = nodeRuntime();
+    replaceConfigFile(CLAUDE_SETTINGS, before, withClaudeHooks(before, { nodePath, env, script: HOOK_SHIM }));
+    xlog("Claude Code hooks set in", CLAUDE_SETTINGS);
+    return true;
+  } catch (err) {
+    xlog("Claude Code hooks", err);
+    return err.message;
+  }
+}
+const claudeHooksSet = () => {
+  try {
+    return claudeHasHooks(fs.readFileSync(CLAUDE_SETTINGS, "utf8"), HOOK_SHIM);
+  } catch {
+    return false;
+  }
+};
+
+// Registered with Claude Code before the hooks existed: offer them once.
+async function offerClaudeHooks(context) {
+  if (!mcpRegistered() || claudeHooksSet() || context.globalState.get("claudeHooksOffered")) return;
+  context.globalState.update("claudeHooksOffered", true);
+  const yes = "Set up";
+  const a = await vscode.window.showInformationMessage(
+    "Sidepick: give Claude Code's subagents browser tabs of their own? Then several subagents can use the browser at once without getting in each other's way or into your tab. This adds two hooks for Sidepick's tools to ~/.claude/settings.json (the file as it was is kept as settings.json.sidepick.bak).",
+    yes,
+    "Not now"
+  );
+  if (a !== yes) return;
+  const r = installClaudeHooks();
+  if (r === true) vscode.window.showInformationMessage("Sidepick: set up. It applies to Claude Code sessions started from now on.");
+  else vscode.window.showErrorMessage(`Sidepick: could not set up the hooks: ${r}`);
 }
 
 // ---------- MCP registration with Codex ----------
@@ -635,7 +689,9 @@ async function registerCursor() {
     const { nodePath, env } = nodeRuntime();
     replaceConfigFile(CURSOR_MCP, before, withCursorMcp(before, { nodePath, env, script: MCP_SHIM }));
     xlog("registered with Cursor in", CURSOR_MCP);
-    vscode.window.showInformationMessage("Sidepick: registered with Cursor (~/.cursor/mcp.json). Start a new Cursor chat to get the browser_* tools.");
+    const hooks = installCursorHooks();
+    vscode.window.showInformationMessage(`Sidepick: registered with Cursor (~/.cursor/mcp.json${hooks === true ? ", and hooks in ~/.cursor/hooks.json so its subagents get browser tabs of their own" : ""}). Start a new Cursor chat to get the browser_* tools.`);
+    if (hooks !== true && process.platform !== "win32") vscode.window.showWarningMessage(`Sidepick: Cursor's subagents will share their chat's tab: the hooks could not be set: ${hooks}`);
     return true;
   } catch (err) {
     vscode.window.showErrorMessage(`Sidepick: registering with Cursor failed: ${err.message}`);
@@ -649,6 +705,46 @@ const cursorRegistered = () => {
     return false;
   }
 };
+
+// Cursor's hooks: a subagent of Cursor's agent then gets a browser tab of its
+// own (mcp/hook.js). They go into ~/.cursor/hooks.json next to the user's own;
+// the file as it was is kept with .sidepick.bak added.
+const CURSOR_HOOKS = path.join(os.homedir(), ".cursor", "hooks.json");
+function installCursorHooks() {
+  if (process.platform === "win32") return "not available on Windows yet";
+  try {
+    const before = fs.existsSync(CURSOR_HOOKS) ? fs.readFileSync(CURSOR_HOOKS, "utf8") : "";
+    const { nodePath, env } = nodeRuntime();
+    replaceConfigFile(CURSOR_HOOKS, before, withCursorHooks(before, { nodePath, env, script: HOOK_SHIM }));
+    xlog("Cursor hooks set in", CURSOR_HOOKS);
+    return true;
+  } catch (err) {
+    xlog("Cursor hooks", err);
+    return err.message;
+  }
+}
+const cursorHooksSet = () => {
+  try {
+    return cursorHasHooks(fs.readFileSync(CURSOR_HOOKS, "utf8"), HOOK_SHIM);
+  } catch {
+    return false;
+  }
+};
+// Registered with Cursor before the hooks existed: offer them once.
+async function offerCursorHooks(context) {
+  if (process.platform === "win32" || !inCursor() || !cursorRegistered() || cursorHooksSet() || context.globalState.get("cursorHooksOffered")) return;
+  context.globalState.update("cursorHooksOffered", true);
+  const yes = "Set up";
+  const a = await vscode.window.showInformationMessage(
+    "Sidepick: give the subagents of Cursor's own agent browser tabs of their own? Then they can use the browser at once without getting in each other's way or into your tab. This adds two hooks to ~/.cursor/hooks.json (the file as it was is kept as hooks.json.sidepick.bak).",
+    yes,
+    "Not now"
+  );
+  if (a !== yes) return;
+  const r = installCursorHooks();
+  if (r === true) vscode.window.showInformationMessage("Sidepick: set up. It applies to subagents Cursor starts from now on.");
+  else vscode.window.showErrorMessage(`Sidepick: could not set up the hooks: ${r}`);
+}
 
 async function offerCursorRegistration(context) {
   if (!inCursor() || cursorRegistered() || context.globalState.get("cursorOfferDismissed")) return;
@@ -717,8 +813,10 @@ async function activate(context) {
   // Each agent's offer on its own: an unanswered one doesn't hold up the other.
   setTimeout(() => {
     offerMcpRegistration(context).catch(err => xlog("Claude Code offer", err));
+    offerClaudeHooks(context).catch(err => xlog("Claude Code hooks offer", err));
     offerCodexRegistration(context).catch(err => xlog("Codex offer", err));
     offerCursorRegistration(context).catch(err => xlog("Cursor offer", err));
+    offerCursorHooks(context).catch(err => xlog("Cursor hooks offer", err));
   }, 3000);
   trackClaudeTab();
   context.subscriptions.push(vscode.extensions.onDidChange(reportAgents), vscode.window.tabGroups.onDidChangeTabs(trackClaudeTab), vscode.window.tabGroups.onDidChangeTabGroups(trackClaudeTab));

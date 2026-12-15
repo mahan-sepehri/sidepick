@@ -9,13 +9,59 @@ const { StdioServerTransport } = require("@modelcontextprotocol/sdk/server/stdio
 const { z } = require("zod");
 const http = require("http");
 const crypto = require("crypto");
+const { AsyncLocalStorage } = require("async_hooks");
 const { ensureEngine, callTool } = require("../daemon/launcher.js");
+const { takeNote, registerServer, unregisterServer } = require("./hook.js");
 const VERSION = require("../package.json").version;
 
 const PORT = Number(process.env.SIDEPICK_PORT || 47321);
 // One MCP server runs per agent session: this id lets the engine tell the
 // sessions apart and give each its own tab when several work at once.
 const SESSION = crypto.randomBytes(8).toString("hex");
+
+// Which Claude Code agent makes a call: Sidepick's PreToolUse hook (hook.js)
+// leaves a note named by the call's tool_use_id, which Claude Code also sends
+// here in the call's _meta. It is read when the message arrives, kept by
+// request id, and the tool's handler runs with it (caller.getStore()). No note
+// (Cursor, a Claude Code without the hook): no caller, and the call is the
+// chat's own, as before.
+// Codex needs no hook: it names the calling thread in every call's _meta
+// ("x-codex-turn-metadata": thread_id, and parent_thread_id for a subagent,
+// checked with Codex 0.178), and runs a separate MCP server per subagent.
+// Cursor: Sidepick's preToolUse hook adds _sidepick: { agent, parent } to a
+// subagent's call (hook.js); it is taken out here, before the tool's schema
+// (which refuses arguments it doesn't know) sees it.
+const callers = new Map();
+const caller = new AsyncLocalStorage();
+function takeCaller(msg) {
+  if (!msg || msg.method !== "tools/call" || !msg.params) return;
+  const meta = msg.params._meta;
+  const fromCursor = cursorCaller(msg.params.arguments); // always taken out of the arguments
+  const c = (meta && (takeNote(meta["claudecode/toolUseId"]) || codexCaller(meta))) || fromCursor;
+  if (!c) return;
+  // A call refused by its schema never reaches its handler: don't keep its caller forever.
+  if (callers.size > 200) callers.delete(callers.keys().next().value);
+  callers.set(msg.id, {
+    sub: typeof c.agent === "string" ? c.agent.slice(0, 80) : "",
+    transcript: typeof c.transcript === "string" ? c.transcript.slice(0, 1024) : "",
+    thread: typeof c.thread === "string" ? c.thread.slice(0, 80) : "",
+    parentThread: typeof c.parentThread === "string" ? c.parentThread.slice(0, 80) : "",
+  });
+}
+function cursorCaller(args) {
+  if (!args || typeof args !== "object" || !("_sidepick" in args)) return null;
+  const s = args._sidepick;
+  delete args._sidepick;
+  if (!s || typeof s !== "object" || typeof s.agent !== "string" || !s.agent) return null;
+  const parent = typeof s.parent === "string" ? s.parent : "";
+  return { agent: parent ? s.agent : "", thread: s.agent, parentThread: parent };
+}
+function codexCaller(meta) {
+  const t = meta["x-codex-turn-metadata"];
+  if (!t || typeof t !== "object" || typeof t.thread_id !== "string" || !t.thread_id) return null;
+  const parent = typeof t.parent_thread_id === "string" ? t.parent_thread_id : "";
+  return { agent: parent ? t.thread_id : "", thread: t.thread_id, parentThread: parent };
+}
 
 const server = new McpServer(
   { name: "sidepick", version: VERSION },
@@ -51,18 +97,18 @@ async function call(name, args) {
     if (!engine) engine = await ensureEngine({ port: PORT, nodePath: process.execPath });
     let res;
     try {
-      res = await callTool(engine.port, engine.token, name, args, SESSION, agentLabel());
+      res = await callTool(engine.port, engine.token, name, args, SESSION, agentLabel(), caller.getStore());
     } catch (e) {
       // A call that timed out reached the engine and may still be running:
       // sending it again would run the tool twice (and double the wait).
       if (e.timedOut) throw e;
       // Engine may have exited (idle) — restart once.
       engine = await ensureEngine({ port: PORT, nodePath: process.execPath });
-      res = await callTool(engine.port, engine.token, name, args, SESSION, agentLabel());
+      res = await callTool(engine.port, engine.token, name, args, SESSION, agentLabel(), caller.getStore());
     }
     if (res && res.error === "bad token") {
       engine = await ensureEngine({ port: PORT, nodePath: process.execPath });
-      res = await callTool(engine.port, engine.token, name, args, SESSION, agentLabel());
+      res = await callTool(engine.port, engine.token, name, args, SESSION, agentLabel(), caller.getStore());
     }
     return { content: res.content || [{ type: "text", text: JSON.stringify(res) }], isError: !!res.isError };
   } catch (e) {
@@ -90,7 +136,13 @@ server.registerTool = (name, config, handler) => {
         : ctx.defaultError,
   });
   const annotations = READ_ONLY.has(name) ? { readOnlyHint: true, ...config.annotations } : config.annotations;
-  return registerTool(name, { ...config, ...(annotations ? { annotations } : {}), inputSchema: z.object(shape, { errorMap }).strict() }, handler);
+  const run = (args, extra) => {
+    const id = extra && extra.requestId;
+    const c = callers.get(id) || null;
+    callers.delete(id);
+    return caller.run(c, () => handler(args, extra));
+  };
+  return registerTool(name, { ...config, ...(annotations ? { annotations } : {}), inputSchema: z.object(shape, { errorMap }).strict() }, run);
 };
 
 const target = {
@@ -449,6 +501,7 @@ let ended = false;
 function endSession() {
   if (ended) return;
   ended = true;
+  unregisterServer();
   const done = () => process.exit(0);
   if (!engine) return done();
   const body = JSON.stringify({ session: SESSION });
@@ -468,7 +521,18 @@ process.stdin.on("end", endSession);
 process.stdin.on("close", endSession);
 for (const sig of ["SIGTERM", "SIGINT", "SIGHUP"]) process.on(sig, endSession);
 
-server.connect(new StdioServerTransport()).catch(e => {
-  process.stderr.write(`sidepick mcp failed: ${e.stack}\n`);
-  process.exit(1);
-});
+registerServer(VERSION);
+const transport = new StdioServerTransport();
+server
+  .connect(transport)
+  .then(() => {
+    const handle = transport.onmessage;
+    transport.onmessage = (msg, extra) => {
+      takeCaller(msg);
+      return handle(msg, extra);
+    };
+  })
+  .catch(e => {
+    process.stderr.write(`sidepick mcp failed: ${e.stack}\n`);
+    process.exit(1);
+  });
