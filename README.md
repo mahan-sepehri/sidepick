@@ -187,7 +187,7 @@ One click shows the page at three sizes, live. Navigation, scrolling and in-app 
 | 🎚️ **Tweak** | Change the page by hand: rewrite text, and pick font size, weight, line height, alignment, wrapping, colours, padding, margin, gap, border and corner radius from the values your project's CSS already has (utility classes, design tokens, font files). Cut long text short with "…" on one line or a few. Hover a value to see it on the page, click to keep it. Drag an element to move it to another place in the page, or step it earlier, later or out of its container. Change one element, the similar ones next to it, or any you click together. Undo, flip between before and after, discard; unsent changes survive a reload. **Send** hands your agent the list of changes, with the class or token name of each value, to make them in the code. Works with any CSS, not only Tailwind. |
 | 🔴 **Errors badge** | Console errors and failed requests, with stacks mapped to your source. Click one to send it to your agent. |
 | 🤖 **Agent menu** (*to Claude Code ▾*) | Which agent's chat gets your picks, marks and errors: Claude Code, Codex or, in Cursor, Cursor's own agent. See [Claude Code, Codex or Cursor](#-claude-code-codex-or-cursor). |
-| 🛠 **DevTools** | The real Chrome DevTools for the shared tab. |
+| ⋯ **More** | Hard reload, copy the address, the real Chrome DevTools for the shared tab, device size, light or dark mode, clear site data, restart. |
 
 <table><tr>
 <td><img src="docs/images/measure-hover.jpg" alt="Measure: padding values on hover"></td>

@@ -31,7 +31,6 @@
     pick: '<svg viewBox="0 0 16 16"><path d="M2.5 2.5h4M2.5 2.5v4M13.5 2.5h-4M13.5 2.5v4M2.5 13.5h3M2.5 13.5v-3M8 7l6 2.2-2.6 1.1L10.3 13 8 7Z"/></svg>',
     annotate: '<svg viewBox="0 0 16 16"><rect x="2" y="3" width="8.5" height="7" rx="1" stroke-dasharray="2 1.6"/><path d="M8.5 13.5 14 8M14 8h-3.2M14 8v3.2"/></svg>',
     multi: '<svg viewBox="0 0 16 16"><rect x="1.5" y="5.5" width="3" height="6" rx="0.8"/><rect x="6" y="4" width="4" height="8" rx="0.8"/><rect x="11.5" y="3" width="3" height="10" rx="0.8"/></svg>',
-    devtools: '<svg viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M1.5 9.5h13M4.5 11.5h2"/></svg>',
     shot: '<svg viewBox="0 0 16 16"><path d="M2 5.5A1.5 1.5 0 0 1 3.5 4h1.3l1-1.5h4.4l1 1.5h1.3A1.5 1.5 0 0 1 14 5.5v6A1.5 1.5 0 0 1 12.5 13h-9A1.5 1.5 0 0 1 2 11.5z"/><circle cx="8" cy="8.5" r="2.3"/></svg>',
     tweak: '<svg viewBox="0 0 16 16"><path d="M2 4.5h6M11.5 4.5H14M2 11.5h2.5M8 11.5h6"/><circle cx="9.7" cy="4.5" r="1.7"/><circle cx="6.2" cy="11.5" r="1.7"/></svg>',
     measure: '<svg viewBox="0 0 16 16"><path d="M1.8 10.5 10.5 1.8l3.7 3.7-8.7 8.7z"/><path d="M4.4 7.9l1.4 1.4M6.4 5.9l1 1M8.4 3.9l1.4 1.4"/></svg>',
@@ -112,6 +111,7 @@
     .collapsed:hover { opacity: 1; }
     .collapsed svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
     .pop { position: fixed; min-width: 230px; max-width: min(560px, calc(100vw - 16px)); max-height: min(70vh, 520px); overflow: auto; background: #252527; border: 1px solid #3a3a3d; border-radius: 9px; padding: 4px; box-shadow: 0 10px 32px rgba(0,0,0,.45); pointer-events: auto; }
+    .pop.menu { max-height: min(calc(100vh - 16px), 600px); }
     .mi { display: flex; align-items: center; gap: 16px; width: 100%; padding: 6px 10px; border-radius: 6px; white-space: nowrap; }
     .mi:hover { background: #d97757; color: #fff; }
     .mi .hint { margin-left: auto; color: #8a8a90; font-size: 11px; }
@@ -369,7 +369,6 @@
     btns.phone = button("phone", "Open on my phone: a QR code of this page with localhost swapped for this Mac's network address", b => togglePhone(b));
     btns.fill = button("fill", "Fill this form with test data (the form you used last, else the biggest one on the page)", b => toggleFill(b));
     btns.sweep = button("sweep", "Sweep device sizes: the page goes from the window's size through common laptop, tablet and phone sizes (width and height) down to the first iPhone SE, 320×568", () => send({ a: "sweep", cmd: state.sweep && state.sweep.on ? "stop" : "start" }));
-    btns.devtools = button("devtools", `DevTools for this tab — one panel for every pane (${isMac ? "⌥⌘I" : "F12"})`, () => send({ a: "devtools" }));
     btns.shot = button("shot", "Screenshot to the clipboard (also saved in ~/.sidepick/screenshots)", async () => {
       const r = await send({ a: "screenshot" });
       if (r && r.error) toast(r.error);
@@ -382,8 +381,8 @@
       e.stopPropagation();
       toggleAgents();
     };
-    btns.more = button("more", "More: reload, device size, appearance, clear site data, restart…", b => toggleMenu(b));
-    bar.append(btns.pick, btns.annotate, ...(docked() ? [] : [btns.tweak]), btns.multi, ...(docked() ? [] : [btns.measure, btns.fill, btns.sweep]), btns.phone, el("span", "sep"), btns.agent, btns.mocks, btns.errors, btns.devtools, btns.shot, btns.more);
+    btns.more = button("more", "More: reload, DevTools, device size, appearance, clear site data, restart…", b => toggleMenu(b));
+    bar.append(btns.pick, btns.annotate, ...(docked() ? [] : [btns.tweak]), btns.multi, ...(docked() ? [] : [btns.measure, btns.fill, btns.sweep]), btns.phone, el("span", "sep"), btns.agent, btns.mocks, btns.errors, btns.shot, btns.more);
     dot = el("button", "collapsed", ICONS.dot);
     dot.title = "Show the Sidepick toolbar";
     dot.onclick = e => {
@@ -426,7 +425,6 @@
     btns.annotate.classList.toggle("on", annot.on);
     btns.tweak.classList.toggle("on", tweak.on);
     btns.multi.classList.toggle("on", multiOn);
-    btns.devtools.classList.toggle("on", !!state.devtools);
     renderSweep();
     btns.measure.classList.toggle("on", measure.on);
     renderMocks();
@@ -619,6 +617,7 @@
     pop = el("div", "pop");
     pop.append(...kids);
     if (kind === "agents") pop.classList.add("agents");
+    if (kind === "menu") pop.classList.add("menu");
     root.append(pop);
     popFor = kind;
     placePop(anchor);
@@ -946,6 +945,8 @@
     const kids = [
       item("Reload, ignoring the cache", `${m}⇧R`, () => send({ a: "hardReload" })),
       item("Copy page address", "", () => send({ a: "copyUrl" }).then(r => r && toast("Address copied"))),
+      // Chrome's own DevTools for the tab: one panel for every pane of side by side.
+      item("DevTools", isMac ? "⌥⌘I" : "F12", () => send({ a: "devtools" }), !!state.devtools),
       msep(),
     ];
     if (!(state.multi && state.multi.on)) {

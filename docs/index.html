@@ -534,7 +534,6 @@ html.paused .tbglow rect{animation-play-state:paused}
 /* fill */
 /* sweep */
 /* phone */
-/* devtools */
 /* screenshot */
 /* more */
 
@@ -682,7 +681,6 @@ footer{border-top:1px solid var(--line);padding:60px 0 40px}
   <symbol id="i-fill" viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="9" height="3" rx=".8"/><rect x="1.5" y="8" width="6" height="3" rx=".8"/><path d="M9.5 13.8l.4-1.9 4.2-4.2a1 1 0 0 1 1.5 1.5l-4.2 4.2z"/></symbol>
   <symbol id="i-sweep" viewBox="0 0 16 16"><path d="M1.5 3v10M14.5 3v10M3.8 8h3M5.4 6.4 7 8l-1.6 1.6M12.2 8h-3M10.6 6.4 9 8l1.6 1.6"/></symbol>
   <symbol id="i-phone" viewBox="0 0 16 16"><rect x="4" y="1.5" width="8" height="13" rx="1.6"/><path d="M7 12.3h2"/></symbol>
-  <symbol id="i-devtools" viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M1.5 9.5h13M4.5 11.5h2"/></symbol>
   <symbol id="i-shot" viewBox="0 0 16 16"><path d="M2 5.5A1.5 1.5 0 0 1 3.5 4h1.3l1-1.5h4.4l1 1.5h1.3A1.5 1.5 0 0 1 14 5.5v6A1.5 1.5 0 0 1 12.5 13h-9A1.5 1.5 0 0 1 2 11.5z"/><circle cx="8" cy="8.5" r="2.3"/></symbol>
   <symbol id="i-more" viewBox="0 0 16 16"><path d="M3.5 8h.01M8 8h.01M12.5 8h.01" stroke-width="2.2"/></symbol>
   <symbol id="i-mock" viewBox="0 0 16 16"><path d="M2.5 5.5h10M10 3l2.5 2.5L10 8M13.5 10.5h-10M6 8l-2.5 2.5L6 13"/></symbol>
@@ -945,7 +943,6 @@ touch on phone and tablet
         <button type="button" data-f="sweep" aria-label="Sweep sizes" data-t="Sweep sizes" data-d="Runs the page through laptop, tablet and phone sizes, down to the first iPhone SE." aria-expanded="false" aria-controls="tpop"><svg class="ic" aria-hidden="true"><use href="#i-sweep"/></svg></button>
         <button type="button" data-f="phone" aria-label="Open on my phone" data-t="Open on my phone" data-d="A QR code of the page, with localhost swapped for your computer&#39;s network address." aria-expanded="false" aria-controls="tpop"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg></button>
         <i class="sep" aria-hidden="true"></i>
-        <button type="button" data-f="dev" aria-label="DevTools" data-t="DevTools" data-d="Chrome DevTools for the shared tab: the one your agent is working in." aria-expanded="false" aria-controls="tpop"><svg class="ic" aria-hidden="true"><use href="#i-devtools"/></svg></button>
         <button type="button" data-f="shot" aria-label="Screenshot" data-t="Screenshot" data-d="Copies the page to the clipboard, ready to paste into your agent&#39;s prompt." aria-expanded="false" aria-controls="tpop"><svg class="ic" aria-hidden="true"><use href="#i-shot"/></svg></button>
         <button type="button" data-f="more" aria-label="More: agent and settings" data-t="More" data-d="Reload without the cache, device size, light or dark mode, clear site data, restart." aria-expanded="false" aria-controls="tpop"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button>
       </div>
@@ -958,7 +955,7 @@ touch on phone and tablet
       <article class="grp" data-reveal style="--c:var(--bl)">
         <span class="lbl">01</span><h3>Browser control</h3>
         <ul>
-          <li data-f="dev"><b>Your own Chrome window</b> Tabs, popups, OAuth and logins that persist between sessions.</li>
+          <li><b>Your own Chrome window</b> Tabs, popups, OAuth and logins that persist between sessions.</li>
           <li><b>Agent in the same tab</b> It navigates, clicks, types, scrolls and selects while you watch, and you can take over at any moment.</li>
           <li><b>Downloads and uploads</b> Files the page downloads, and file inputs your agent can fill.</li>
           <li data-f="phone"><b>Open on my phone</b> A QR code of the page with localhost swapped for your LAN address.</li>
@@ -970,7 +967,7 @@ touch on phone and tablet
           <li data-f="pick"><b>Pick and inspect</b> Styles, CSS rules, layout, events and HTML of any element, on any web stack.</li>
           <li data-f="pick"><b>React component inspection</b> Component names, props, hooks, context and source lines from a React dev build. Vue and Svelte dev builds get component names.</li>
           <li><b>Console and network</b> Errors with source-mapped stacks, requests with headers, bodies and timing. Click the errors badge to send one to your agent.</li>
-          <li data-f="dev"><b>Real DevTools</b> Chrome DevTools for the shared tab.</li>
+          <li><b>Real DevTools</b> Chrome DevTools for the shared tab.</li>
         </ul>
       </article>
       <article class="grp" data-reveal style="--c:var(--gr);--d:120ms">
