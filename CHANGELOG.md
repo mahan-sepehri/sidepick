@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.40.1
+
+- **A full-page screenshot of a page that is one screen tall came out wrong.** On a right-to-left page with locked mobile zoom and nothing to scroll (an app whose body is clipped and whose inner box scrolls), `browser_screenshot({ fullPage: true })` gave a picture with the content moved to the right and cut off, and an open DevTools drew its "375px × 667px" size label into it. Each such picture also sent the page a `resize` event though no size changed. A part of the page that is on screen already is now taken as it is shown: no move, no label, no event.
+- The same holds for the other pictures of something on screen: an element screenshot, the picture of a pick and the before and after pictures of `browser_verify` no longer send the page a `resize` event.
+- A full-page picture of a page that does scroll, and a picture of an element that reaches past the screen, still need Chrome to draw past the screen. Chrome sends the page one `resize` event for that (its size does not change), and an open DevTools draws its size label into the picture.
+- **Right-to-left pages that overflow sideways.** Viewport and element screenshots of such a page were moved sideways by the width of the overflow, so an element's picture showed the wrong part of the page.
+- **Screenshots in a zoomed window.** With the window's page zoom not at 100% and a desktop size (or no fixed size), a screenshot showed the page at the zoom's scale in the corner of a picture with an empty edge, and an element's picture showed the wrong part. Pictures are in the page's own px again at any zoom.
+
 ## 0.40.0
 
 - **`browser_verify` says what an edit did to the layout around the element.** It used to compare only the element it was given. An edit that left that element in place but pushed the paragraph under it out of its section, and under the cards below, came back as fine. Every check now also compares the element's neighbours and parents with how they were, and adds a part called **Changed around it**: what moved and by how much, what changed size or wrapped onto a new line, and, marked ✗, what now sticks out of its parent, is cut off, overlaps another element or is hidden under one. A page that starts to scroll sideways is said too.

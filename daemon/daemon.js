@@ -3416,22 +3416,58 @@ class Engine {
     return run;
   }
 
-  shoot(tab, clip, beyond) {
-    return this.oneShot(tab, () => this.shootNow(tab, clip, beyond));
+  shoot(tab, clip, beyond, origin) {
+    return this.oneShot(tab, () => this.shootNow(tab, clip, beyond, origin));
   }
 
-  async shootNow(tab, clip, beyond) {
+  // What turns the page's own coordinates into Chrome's.
+  // x, y: where the page's start in Chrome's. Chrome counts a picture's place
+  // from the left edge of everything the page can scroll to; the page counts
+  // from the left edge of its first screen. In a right-to-left page that
+  // overflows sideways the first screen is the rightmost one, so the two
+  // differ by the overflow (and a picture came out that much off).
+  // zoom: Chrome counts in window px, and a zoomed page's own px are zoom × as
+  // large (under a mobile device size the page has no zoom).
+  async pageOrigin(tab) {
+    const at = () => tab.page.evaluate(() => ({ x: scrollX, y: scrollY })).catch(() => null);
+    const a = await at();
+    const m = await withTimeout(tab.cdp.send("Page.getLayoutMetrics"), 2000, "origin").catch(() => null);
+    const b = await at();
+    const raw = m && m.cssVisualViewport && m.cssVisualViewport.zoom;
+    const zoom = raw > 0 ? Math.round(raw * 1000) / 1000 : tab.mobile ? 1 : tab.zoom || 1;
+    const v = m && m.cssLayoutViewport;
+    // A page that scrolled meanwhile gives two readings that don't belong together.
+    if (!v || !a || !b || a.x !== b.x || a.y !== b.y) return { x: 0, y: 0, zoom };
+    const whole = d => (Math.abs(d) < 1 ? 0 : Math.round(d));
+    return { x: whole(v.pageX - a.x), y: whole(v.pageY - a.y), zoom };
+  }
+
+  // clip: a part of the page in the page's own coordinates. beyond: the part
+  // may reach past what is on screen.
+  async shootNow(tab, clip, beyond, origin) {
     let c = { ...clip };
+    const v = await tab.page.evaluate(() => ({ x: visualViewport.pageLeft, y: visualViewport.pageTop, width: visualViewport.width, height: visualViewport.height, scale: visualViewport.scale }));
+    // To draw past the screen Chrome changes how the page is shown for the
+    // moment of the picture. The page gets a resize event for it, an open
+    // DevTools draws its size label into the picture, and a right-to-left page
+    // of exactly one screen comes out moved sideways. A part that is on screen
+    // already needs none of that: it is taken as it is shown.
+    if (beyond && Math.abs(v.scale - 1) < 0.01 && c.x >= v.x - 0.5 && c.y >= v.y - 0.5 && c.x + c.width <= v.x + v.width + 0.5 && c.y + c.height <= v.y + v.height + 0.5) beyond = false;
     if (!beyond) {
       // Inside the viewport only, as puppeteer does it.
-      const v = await tab.page.evaluate(() => ({ x: visualViewport.pageLeft, y: visualViewport.pageTop, width: visualViewport.width, height: visualViewport.height }));
       const x = Math.max(c.x, v.x);
       const y = Math.max(c.y, v.y);
       c = { ...c, x, y, width: Math.max(Math.min(c.x + c.width, v.x + v.width) - x, 0), height: Math.max(Math.min(c.y + c.height, v.y + v.height) - y, 0) };
     }
+    const o = origin || (await this.pageOrigin(tab));
+    c.x += o.x;
+    c.y += o.y;
     const x = Math.round(c.x);
     const y = Math.round(c.y);
     c = { x, y, width: Math.max(1, Math.round(c.width + c.x - x)), height: Math.max(1, Math.round(c.height + c.y - y)), scale: c.scale || 1 };
+    // The same part in window px, and the picture still in the page's px.
+    const z = o.zoom || 1;
+    if (z !== 1) c = { x: c.x * z, y: c.y * z, width: c.width * z, height: c.height * z, scale: c.scale / z };
     const { data } = await withTimeout(tab.cdp.send("Page.captureScreenshot", { format: "png", clip: c, captureBeyondViewport: !!beyond }), 20000, "screenshot");
     return data;
   }
@@ -4670,10 +4706,13 @@ class Engine {
         const css = this.cssSize(eff);
         const scale = args.hiDpi ? 1 : 1 / (eff.dpr || 1);
         let clip;
+        let origin;
         let shrunk = "";
         if (args.fullPage) {
           const dims = await page.evaluate(() => ({ w: document.documentElement.scrollWidth, h: Math.min(document.documentElement.scrollHeight, 8000) }));
-          clip = { x: 0, y: 0, width: dims.w, height: dims.h, scale };
+          // From the left and top edge of all the page can scroll to.
+          origin = await this.pageOrigin(this.cur);
+          clip = { x: -origin.x, y: -origin.y, width: dims.w, height: dims.h, scale };
         } else {
           const s = await page.evaluate(() => {
             const v = window.visualViewport;
@@ -4689,7 +4728,7 @@ class Engine {
         await this.uiCapture(this.cur, "all");
         let data;
         try {
-          data = await this.shoot(this.cur, clip, !!args.fullPage);
+          data = await this.shoot(this.cur, clip, !!args.fullPage, origin);
         } finally {
           await this.uiCapture(this.cur, null);
         }
