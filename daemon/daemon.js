@@ -19,6 +19,7 @@ const { AsyncLocalStorage } = require("async_hooks");
 const { WebSocketServer } = require("ws");
 const puppeteer = require("puppeteer-core");
 const titles = require("./titles.js");
+const { aroundDiff, textLines } = require("./around.js");
 
 const chromium = require("./chromium");
 
@@ -143,6 +144,25 @@ function getToken() {
 const TOKEN = getToken();
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// The screen's own pixel ratio: the page's devicePixelRatio is that times the
+// page zoom it is shown at.
+const screenScale = (dpr, zoom) => Math.round(((dpr || 1) / (zoom || 1)) * 1000) / 1000 || 1;
+// The factor between a point sent as input and the point where it arrived, or
+// 0 when the two are not one factor apart on both axes (then it is not Chrome's
+// scaling). The page reports whole px, so the factor is read from the longer
+// axis and the other only has to fit it.
+const ZOOM_STEPS = [0.25, 1 / 3, 0.5, 2 / 3, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5];
+function inputFactor(sent, got) {
+  const long = Math.abs(sent.x) >= Math.abs(sent.y) ? "x" : "y";
+  const short = long === "x" ? "y" : "x";
+  if (Math.abs(sent[long]) < 12) return 0;
+  const f = got[long] / sent[long];
+  if (!(f > 0.2 && f < 5.5) || Math.abs(got[short] - sent[short] * f) > 2) return 0;
+  // Page zooms are a few fixed steps: a factor within the rounding of one is that step.
+  const slack = 1.5 / Math.abs(sent[long]);
+  const step = ZOOM_STEPS.filter(z => Math.abs(z - f) <= slack).sort((a, b) => Math.abs(a - f) - Math.abs(b - f))[0];
+  return step || Math.round(f * 1000) / 1000;
+}
 // How long Chrome may take to answer one protocol call (an evaluate included).
 const PROTOCOL_TIMEOUT = 60000;
 const LAUNCH_TIMEOUT = 100000; // below the 120 s a tool call may take
@@ -1730,9 +1750,20 @@ class Engine {
     if (!tab || !tab.cdp) return;
     tab.ownVp = vp || null;
     tab.viewportKey = "own";
-    if (vp) await tab.cdp.send("Emulation.setDeviceMetricsOverride", { width: vp.width, height: vp.height, deviceScaleFactor: 0, mobile: !!vp.mobile, screenWidth: vp.width, screenHeight: vp.height }).catch(e => log("own viewport", e.message));
-    else await tab.cdp.send("Emulation.clearDeviceMetricsOverride").catch(() => {});
     const mobile = !!(vp && vp.mobile);
+    if (vp) {
+      // A desktop size depends on the window's page zoom (see applyViewport).
+      await this.readZoom(tab);
+      for (let i = 0; i < 2; i++) {
+        const z = tab.zoom || 1;
+        await tab.cdp.send("Emulation.setDeviceMetricsOverride", this.metrics(tab, vp.width, vp.height, vp.mobile)).catch(e => log("own viewport", e.message));
+        if (mobile || !tab.mobile) break;
+        tab.mobile = false;
+        await tab.cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false }).catch(() => {});
+        if (!/^(about:|chrome)/.test(tab.page.url())) await this.reloadTab(tab);
+        if ((await this.zoomAfterMobile(tab)) === z) break;
+      }
+    } else await tab.cdp.send("Emulation.clearDeviceMetricsOverride").catch(() => {});
     await tab.cdp.send("Emulation.setTouchEmulationEnabled", { enabled: mobile }).catch(() => {});
     if (mobile !== !!tab.mobile) {
       // Mobile layout (meta viewport, overlay scrollbars) needs a fresh load.
@@ -1798,14 +1829,31 @@ class Engine {
         2000,
         "size check"
       ).catch(() => null);
-    const off = m => !!m && (want.mobile ? Math.abs(m.dw - want.width) > 2 : m.iw !== want.width);
+    // With a page zoom a desktop size is a whole number of window px, which
+    // can come out one CSS px beside the size asked for (see metrics()).
+    const off = m => !!m && (want.mobile ? Math.abs(m.dw - want.width) > 2 : Math.abs(m.iw - want.width) > ((tab.zoom || 1) === 1 ? 0 : 1));
     let m = await read();
     if (!off(m)) return "";
     // A size that was only just set may still be on its way.
     await sleep(wait);
     m = await read();
     if (!off(m) || this.fixedSize(tab) === null) return "";
+    // The user changed the page zoom: the size is still set, in window px that
+    // are now the wrong number of CSS px. Chrome did not drop it: it is set
+    // again for the new zoom, and the note says that.
+    const z0 = tab.zoom || 1;
+    const rezoomed = !want.mobile && (await this.readZoom(tab)).zoom !== z0 && Math.abs(m.iw * (tab.zoom || 1) - want.width * z0) <= 2;
     tab.sizeLost = (tab.sizeLost || 0) + 1;
+    if (rezoomed) {
+      log(`page zoom changed ${when} (${z0} -> ${tab.zoom}): the page is ${m.iw}x${m.ih}, expected ${want.width}x${want.height}. Setting the size again for the new zoom.`);
+      if (tab.owner) await this.setOwnViewport(tab, tab.ownVp);
+      else {
+        tab.viewportKey = null;
+        await this.applyViewport();
+      }
+      await sleep(200);
+      return `[The page zoom of the browser window changed to ${Math.round((tab.zoom || 1) * 100)}%, which made the page ${m.iw}×${m.ih} instead of ${want.width}×${want.height}; the fixed viewport was set again for the new zoom before this call.]\n`;
+    }
     log(`viewport lost ${when}: the page is ${m.iw}x${m.ih}${want.mobile ? ` (visual ${m.dw})` : ""}, expected ${want.width}x${want.height}${want.mobile ? " mobile" : ""}${tab.owner ? " (a session's own tab)" : ""}. Recent tools: ${this.recentTools.join(", ")}. Setting it again.`);
     // Chrome ignores a size it believes is set already: take it off first.
     await tab.cdp.send("Emulation.clearDeviceMetricsOverride").catch(() => {});
@@ -1830,10 +1878,11 @@ class Engine {
   }
 
   async ownSize(tab) {
-    const m = await withTimeout(tab.page.evaluate(() => ({ w: innerWidth, h: innerHeight, dpr: devicePixelRatio })), 3000, "measure").catch(() => null);
+    const [m, z] = await Promise.all([withTimeout(tab.page.evaluate(() => ({ w: innerWidth, h: innerHeight, dpr: devicePixelRatio })), 3000, "measure").catch(() => null), this.readZoom(tab)]);
     const vp = tab.ownVp;
-    if (vp) return { width: vp.width, height: vp.height, dpr: (m && m.dpr) || 1, mobile: !!vp.mobile };
-    return m ? { width: m.w, height: m.h, dpr: m.dpr || 1, mobile: false } : this.effective;
+    const dpr = m ? screenScale(m.dpr, z.shown) : this.screenDpr;
+    if (vp) return { width: vp.width, height: vp.height, dpr, mobile: !!vp.mobile };
+    return m ? { width: m.w, height: m.h, dpr, mobile: false } : this.effective;
   }
 
   // A session is over (its MCP server exited): the tabs it had to itself are
@@ -2916,8 +2965,16 @@ class Engine {
       lines.push(`Element (${label}): ${snap.what}${how && base ? ` — ${how}` : ""}${state}`);
       if (base) {
         const diff = snapDiff(base, snap);
+        const wrap = textLines(base.around, snap.around);
+        if (wrap) diff.splice(diff[0] && diff[0].startsWith("size:") ? 1 : 0, 0, wrap);
         lines.push(diff.length ? `Changed since ${base.verifiedAt ? "the last check" : "the pick"}:\n${diff.map(d => "  " + d).join("\n")}` : `No change in size, position, text, classes or computed styles since ${base.verifiedAt ? "the last check" : "the pick"}.`);
         if (base.hovered !== snap.hovered) lines.push(`  (the pointer was over it ${base.hovered ? "before" : "now"}: hover styles may explain some of this)`);
+        // What that did to the layout next to it. Said only when something there changed.
+        const near = aroundDiff(base.around, snap.around);
+        if (near.length) {
+          const resized = Math.abs((base.vw || 0) - (snap.vw || 0)) > 1 ? ` (the page was ${base.vw} px wide then and is ${snap.vw} px wide now, which moves things too)` : "";
+          lines.push(`Changed around it${resized}:\n${near.map(d => "  " + d).join("\n")}`);
+        }
       } else lines.push("  (no earlier snapshot of it to compare with: this one is kept for the next browser_verify)");
     }
 
@@ -3751,6 +3808,7 @@ class Engine {
       await tab.cdp.send("Emulation.clearDeviceMetricsOverride").catch(() => {});
       await sleep(60);
       const m = await withTimeout(tab.page.evaluate(() => ({ w: innerWidth, h: innerHeight })), 3000, "measure");
+      await this.readZoom(tab);
       s = { from: m.w, h: m.h, restore, run: 0 };
       tab.sweep = s;
       tab.viewportKey = "sweep";
@@ -3790,7 +3848,7 @@ class Engine {
       if (`${w}x${h}` !== s.sent) {
         s.sent = `${w}x${h}`;
         // At its real size (never scaled): what doesn't fit the window runs off its bottom.
-        await withTimeout(tab.cdp.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 0, mobile: false, screenWidth: w, screenHeight: h }), 2000, "sweep").catch(() => {});
+        await withTimeout(tab.cdp.send("Emulation.setDeviceMetricsOverride", this.metrics(tab, w, h, false)), 2000, "sweep").catch(() => {});
       }
       if (s.seg >= pts.length - 1) {
         s.done = true;
@@ -3817,6 +3875,58 @@ class Engine {
       // navigates must not wait for the old document to answer.
       set(false, at);
     }
+  }
+
+  // ---------- where Claude's pointer arrives ----------
+  // Chrome multiplies the points of the input it is sent by the window's page
+  // zoom. The page divides by its own zoom, which is the same one, except under
+  // a mobile device size: that switches the zoom off inside the page, and a
+  // point sent as it is then arrives at zoom × the point. inputScale() is that
+  // factor as far as the engine knows it; aim() has the page say where the
+  // pointer really arrived, so a factor that is wrong is found, and put right,
+  // before anything is pressed.
+  inputScale(tab) {
+    if (!tab) return 1;
+    if (tab.inputK && tab.inputK.mobile === !!tab.mobile && tab.inputK.zoom === (tab.zoom || 1)) return tab.inputK.k;
+    return tab.mobile ? tab.zoom || 1 : 1;
+  }
+
+  // Moves Claude's pointer to a point of the tool target (`loc`, in the
+  // target's own px) and returns the point that had to be sent for it.
+  // opts.target: the press that follows is meant for the element locate() found;
+  // opts.steps: move there in steps (a hover).
+  async aim(page, T, loc, opts = {}) {
+    const tab = this.cur;
+    const fr = T.frame;
+    const at = { x: T.ox + loc.x * T.s, y: T.oy + loc.y * T.s };
+    const watching = await withTimeout(fr.evaluate(t => !!(window.__cb && window.__cb.watchPointer && window.__cb.watchPointer(t)), !!opts.target), 1500, "pointer").catch(() => false);
+    let k = this.inputScale(tab);
+    for (let round = 0; ; round++) {
+      const sent = { x: at.x / k, y: at.y / k };
+      await page.mouse.move(sent.x, sent.y, round === 0 && opts.steps ? { steps: opts.steps } : undefined);
+      if (!watching) return sent;
+      const seen = await withTimeout(fr.evaluate(() => (window.__cb && window.__cb.pointerSeen ? window.__cb.pointerSeen(false) : null)), 1500, "pointer").catch(() => null);
+      // Not seen by the page (an iframe of it took the move): nothing to check.
+      if (!seen || !seen.move) return sent;
+      const got = { x: T.ox + seen.move.x * T.s, y: T.oy + seen.move.y * T.s };
+      if (Math.abs(got.x - at.x) <= 1.5 && Math.abs(got.y - at.y) <= 1.5) return sent;
+      // Off by one factor on both axes is Chrome's scaling. Anything else is a
+      // move of the user's own mouse, seen in place of Claude's.
+      const real = inputFactor(sent, got);
+      if (!real) return sent;
+      if (round > 0) throw new Error(`Chrome delivers the pointer at (${Math.round(seen.move.x)}, ${Math.round(seen.move.y)}) when it is sent to (${Math.round(loc.x)}, ${Math.round(loc.y)}), and correcting for it did not help, so nothing was pressed. Call browser_status and report this with its output.`);
+      log(`input scale: sent to (${Math.round(sent.x)}, ${Math.round(sent.y)}), arrived at (${Math.round(got.x)}, ${Math.round(got.y)}); factor ${k} -> ${real}${tab && tab.mobile ? " (mobile size)" : ""}`);
+      k = real;
+      if (tab) tab.inputK = { k, mobile: !!tab.mobile, zoom: tab.zoom || 1 };
+    }
+  }
+
+  // What took the press that followed aim(), as the page saw it: { x, y, hit,
+  // label, toolbar, onTarget } in the target's own px, or null when the page
+  // did not see it (it went to an iframe, or the page is already gone).
+  async pressed(T) {
+    const seen = await withTimeout(T.frame.evaluate(() => (window.__cb && window.__cb.pointerSeen ? window.__cb.pointerSeen(true) : null)), 800, "pointer").catch(() => null);
+    return (seen && seen.down) || null;
   }
 
   // Back to the window's own size (or the device size chosen before).
@@ -3936,10 +4046,62 @@ class Engine {
   // Measure it so screenshots and tools know it.
   async measureWindow(tab = this.cur) {
     if (!tab) return;
-    const m = await withTimeout(tab.page.evaluate(() => ({ w: innerWidth, h: innerHeight, dpr: devicePixelRatio })), 3000, "measure").catch(() => null);
+    const [m, z] = await Promise.all([withTimeout(tab.page.evaluate(() => ({ w: innerWidth, h: innerHeight, dpr: devicePixelRatio })), 3000, "measure").catch(() => null), this.readZoom(tab)]);
     if (!m) return;
-    this.screenDpr = m.dpr || 1;
+    this.screenDpr = screenScale(m.dpr, z.shown);
     this.effective = { width: m.w, height: m.h, dpr: this.screenDpr, mobile: false };
+  }
+
+  // ---------- page zoom ----------
+  // The window's page zoom (Cmd+−/+; Chrome keeps it per site) changes three
+  // things the engine counts on. A device size is given to Chrome in window px:
+  // a desktop page of that size lays out 1/zoom as large. The page's
+  // devicePixelRatio is the screen's times the zoom. And Chrome multiplies the
+  // points of the input it is sent by the zoom, which a mobile device size
+  // switches off inside the page (see aim()).
+  // Reads the zoom of a tab's page. `shown` is the zoom the page itself has now
+  // (1 under a mobile device size); `zoom` is the window's, which under a
+  // mobile size is the one last seen.
+  async readZoom(tab) {
+    if (!tab || !tab.cdp) return { zoom: 1, shown: 1 };
+    const r = await withTimeout(tab.cdp.send("Page.getLayoutMetrics"), 2000, "zoom").catch(() => null);
+    const raw = r && r.cssVisualViewport && r.cssVisualViewport.zoom;
+    if (!(raw > 0)) return { zoom: tab.zoom || 1, shown: tab.mobile ? 1 : tab.zoom || 1 };
+    const shown = Math.round(raw * 1000) / 1000;
+    if (shown !== 1 || !tab.mobile) tab.zoom = shown;
+    return { zoom: tab.zoom || 1, shown };
+  }
+
+  // The window's zoom of a tab that has just left a mobile device size, where
+  // it could not be read. The page takes a moment to show its zoom again.
+  async zoomAfterMobile(tab) {
+    let z = 1;
+    for (let i = 0; i < 6; i++) {
+      await sleep(50);
+      z = (await this.readZoom(tab)).zoom;
+      if (z !== 1) break;
+    }
+    return z;
+  }
+
+  // The device metrics that give a page of w×h CSS px in this tab.
+  metrics(tab, w, h, mobile) {
+    const z = mobile ? 1 : (tab && tab.zoom) || 1;
+    // Chrome takes whole window px: the nearest size that is not narrower than
+    // asked for (so a min-width query at that width matches), unless that
+    // comes out a whole px too wide.
+    const px = v => {
+      if (z === 1) return v;
+      let d = Math.ceil(v * z - 1e-3);
+      if (Math.floor(d / z + 1e-3) > v) d--;
+      return Math.max(1, d);
+    };
+    return { width: px(w), height: px(h), deviceScaleFactor: 0, mobile: !!mobile, screenWidth: px(w), screenHeight: px(h) };
+  }
+
+  zoomNote(tab) {
+    const z = (tab && tab.zoom) || 1;
+    return z === 1 ? "" : `, page zoom ${Math.round(z * 100)}%`;
   }
 
   async applyViewport() {
@@ -3978,23 +4140,21 @@ class Engine {
         tab.vpWanted = null;
         const css = this.cssSize(e);
         try {
-          await withTimeout(
-            tab.cdp.send("Emulation.setDeviceMetricsOverride", {
-              width: css.width,
-              height: css.height,
-              deviceScaleFactor: 0,
-              mobile: !!e.mobile,
-              screenWidth: css.width,
-              screenHeight: css.height,
-            }),
-            8000,
-            "resize"
-          );
-          if (!!e.mobile !== tab.mobile) {
-            // Mobile layout (meta viewport, overlay scrollbars) needs a fresh load.
-            tab.mobile = !!e.mobile;
-            await tab.cdp.send("Emulation.setTouchEmulationEnabled", { enabled: tab.mobile }).catch(() => {});
-            if (!/^(about:|chrome)/.test(tab.page.url())) this.reloadTab(tab);
+          // A desktop size depends on the window's page zoom. Under a mobile
+          // size the zoom cannot be read: coming from one, it is read again
+          // once the desktop size is set, and the size set once more if it differs.
+          await this.readZoom(tab);
+          for (let i = 0; i < 2; i++) {
+            const z = tab.zoom || 1;
+            await withTimeout(tab.cdp.send("Emulation.setDeviceMetricsOverride", this.metrics(tab, css.width, css.height, e.mobile)), 8000, "resize");
+            const was = !!tab.mobile;
+            if (!!e.mobile !== was) {
+              // Mobile layout (meta viewport, overlay scrollbars) needs a fresh load.
+              tab.mobile = !!e.mobile;
+              await tab.cdp.send("Emulation.setTouchEmulationEnabled", { enabled: tab.mobile }).catch(() => {});
+              if (!/^(about:|chrome)/.test(tab.page.url())) this.reloadTab(tab);
+            }
+            if (e.mobile || !was || (await this.zoomAfterMobile(tab)) === z) break;
           }
         } catch (err) {
           tab.viewportKey = null;
@@ -4455,7 +4615,7 @@ class Engine {
           try {
             for (const key of DEVICE_ORDER) {
               const d = this.device(key);
-              await tab.cdp.send("Emulation.setDeviceMetricsOverride", { width: d.width, height: d.height, deviceScaleFactor: 1, mobile: !!d.mobile, screenWidth: d.width, screenHeight: d.height });
+              await tab.cdp.send("Emulation.setDeviceMetricsOverride", { ...this.metrics(tab, d.width, d.height, d.mobile), deviceScaleFactor: 1 });
               await tab.cdp.send("Emulation.setTouchEmulationEnabled", { enabled: !!d.mobile }).catch(() => {});
               await sleep(700);
               const { data } = await this.oneShot(tab, () => withTimeout(tab.cdp.send("Page.captureScreenshot", { format: "png" }), 8000, "screenshot"));
@@ -4540,27 +4700,46 @@ class Engine {
       }
 
       case "click": {
+        let hit = null;
         const loc = await this.pastToolbar(page, async rest => {
           const loc = await this.locate(args, T);
           this.agentAt("click", loc, T);
-          const at = toTab(loc.x, loc.y);
-          rest(at);
-          await page.mouse.click(at.x, at.y, { button: args.button || "left", count: args.double ? 2 : 1 });
+          rest(toTab(loc.x, loc.y));
+          const sent = await this.aim(page, T, loc, { target: loc.tag !== "point" });
+          await page.mouse.click(sent.x, sent.y, { button: args.button || "left", count: args.double ? 2 : 1 });
+          hit = await this.pressed(T);
           return loc;
         });
+        const what = `${loc.tag}${loc.label ? ` "${loc.label}"` : ""}`;
+        const got = hit ? `<${hit.hit}>${hit.label ? ` "${hit.label}"` : ""}` : "";
+        // The page says what took the press: a click that went somewhere else
+        // is never reported as a click on the target.
+        if (hit && hit.toolbar) throw new Error(`The click at (${Math.round(loc.x)}, ${Math.round(loc.y)}) landed on Sidepick's own toolbar, not on the page, so ${what} was not clicked. Call browser_click again.`);
+        if (hit && (Math.abs(hit.x - loc.x) > 1.5 || Math.abs(hit.y - loc.y) > 1.5)) {
+          const tab = this.cur;
+          const k = this.inputScale(tab);
+          const real = inputFactor({ x: toTab(loc.x, loc.y).x / k, y: toTab(loc.x, loc.y).y / k }, toTab(hit.x, hit.y));
+          if (real && tab) tab.inputK = { k: real, mobile: !!tab.mobile, zoom: tab.zoom || 1 };
+          throw new Error(`The click was sent to (${Math.round(loc.x)}, ${Math.round(loc.y)}) but arrived at (${Math.round(hit.x)}, ${Math.round(hit.y)}), on ${got}: ${what} was not clicked, and ${got} was.${real ? " The engine has corrected for the difference: call browser_click again." : ""}`);
+        }
         const nav = await this.settle(prevUrl);
-        const warn = loc.covered ? `\nWarning: the element was covered by <${loc.covered}> at that point; the click may have hit it instead.` : "";
+        const warn =
+          hit && hit.onTarget === false
+            ? `\nWarning: the click was taken by ${got}, which is on top of the ${loc.tag} at that point, not by the ${loc.tag} itself.`
+            : !hit && loc.covered
+              ? `\nWarning: the element was covered by <${loc.covered}> at that point; the click may have hit it instead.`
+              : "";
         const chooser = this.cur && this.cur.pendingChooser && this.cur.pendingChooser.at > startedAt ? "\nA file chooser opened: call browser_upload with the file path(s)." : "";
-        return text(`${paneNote}${chooser ? chooser.trim() + "\n" : ""}Clicked ${loc.tag}${loc.label ? ` "${loc.label}"` : ""} at (${Math.round(loc.x)}, ${Math.round(loc.y)}).${warn}${nav}${this.newErrorsSince(seq)}`);
+        return text(`${paneNote}${chooser ? chooser.trim() + "\n" : ""}Clicked ${what} at (${Math.round(loc.x)}, ${Math.round(loc.y)})${loc.tag === "point" && got ? `, on ${got}` : ""}.${warn}${nav}${this.newErrorsSince(seq)}`);
       }
 
       case "hover": {
         const loc = await this.pastToolbar(page, async rest => {
           const loc = await this.locate(args, T);
           this.agentAt("hover", loc, T);
-          const at = toTab(loc.x, loc.y);
-          rest(at);
-          await page.mouse.move(at.x, at.y, { steps: 4 });
+          rest(toTab(loc.x, loc.y));
+          await this.aim(page, T, loc, { steps: 4 });
+          await this.pressed(T);
           return loc;
         });
         await sleep(200);
@@ -4572,9 +4751,10 @@ class Engine {
           await this.pastToolbar(page, async rest => {
             const loc = await this.locate({ ref: args.ref, selector: args.selector, text: args.text_match }, T);
             this.agentAt("click", loc, T);
-            const at = toTab(loc.x, loc.y);
-            rest(at);
-            await page.mouse.click(at.x, at.y);
+            rest(toTab(loc.x, loc.y));
+            const sent = await this.aim(page, T, loc, { target: true });
+            await page.mouse.click(sent.x, sent.y);
+            await this.pressed(T);
           });
         }
         if (args.clear) {
@@ -4616,8 +4796,12 @@ class Engine {
         this.agentAt("scroll", { x, y }, T);
         await this.pastToolbar(page, async rest => {
           rest(at);
-          await page.mouse.move(at.x, at.y);
-          await page.mouse.wheel({ deltaX: (args.dx || 0) * T.s, deltaY: (args.dy ?? 600) * T.s });
+          await this.aim(page, T, { x, y });
+          await this.pressed(T);
+          // Chrome takes the wheel's distance in window px: a zoomed page
+          // scrolls 1/zoom as far (under a mobile size the page has no zoom).
+          const wz = T.s * (this.cur && !this.cur.mobile ? this.cur.zoom || 1 : 1);
+          await page.mouse.wheel({ deltaX: (args.dx || 0) * wz, deltaY: (args.dy ?? 600) * wz });
         });
         await sleep(350);
         const pos = await fr.evaluate(() => `${Math.round(scrollX)},${Math.round(scrollY)} of ${document.documentElement.scrollWidth}×${document.documentElement.scrollHeight}`);
@@ -4774,7 +4958,7 @@ class Engine {
           else if (args.width && args.height) await this.setOwnViewport(own, { width: args.width, height: args.height, mobile: !!args.mobile });
           if (!own.ownVp) await sleep(300);
           const e = await this.ownSize(own);
-          return text(`Viewport of this session's tab: ${e.width}×${e.height} @${e.dpr}x${e.mobile ? " mobile" : ""}${own.ownVp ? " (fixed)" : " (fits the window)"}${swept}`);
+          return text(`Viewport of this session's tab: ${e.width}×${e.height} @${e.dpr}x${e.mobile ? " mobile" : ""}${own.ownVp ? " (fixed)" : " (fits the window)"}${this.zoomNote(own)}${swept}`);
         }
         if (args.sizes && typeof args.sizes === "object") {
           for (const [key, size] of Object.entries(args.sizes)) await this.setMultiSize(key, size);
@@ -4798,7 +4982,7 @@ class Engine {
           await this.measureWindow();
         }
         const e = this.effective;
-        return text(`Viewport: ${e.width}×${e.height} @${e.dpr}x${e.mobile ? " mobile" : ""}${this.override ? " (fixed)" : " (fits the window)"}${swept}`);
+        return text(`Viewport: ${e.width}×${e.height} @${e.dpr}x${e.mobile ? " mobile" : ""}${this.override ? " (fixed)" : " (fits the window)"}${this.zoomNote(this.active)}${swept}`);
       }
 
       case "tabs": {
@@ -4922,7 +5106,7 @@ class Engine {
         const e = own ? await this.ownSize(own) : this.effective;
         const b = this.browserInfo;
         return text(
-          `Engine: ${VERSION}  Browser: ${b ? `${b.kind === "managed" ? "own Chromium" : b.kind === "system" ? "installed browser" : "custom"} ${b.version || ""} (${b.executablePath})` : "not running"}\nURL: ${this.nav.url}${this.active && this.active.failedUrl ? "  (failed to load)" : ""}\nTitle: ${this.nav.title}\nPage responding: ${this.active && this.active.hung ? "NO — call browser_restart, or browser_navigate with action reload" : "yes"}\nViewport: ${e.width}×${e.height} @${e.dpr}x${e.mobile ? " mobile" : ""}\nTabs: ${this.tabs.length} (active ${this.tabs.indexOf(this.active)})\nEditor windows connected: ${this.clients.size}\nPicks stored: ${this.picks.length}${this.sessionsNote()}`
+          `Engine: ${VERSION}  Browser: ${b ? `${b.kind === "managed" ? "own Chromium" : b.kind === "system" ? "installed browser" : "custom"} ${b.version || ""} (${b.executablePath})` : "not running"}\nURL: ${this.nav.url}${this.active && this.active.failedUrl ? "  (failed to load)" : ""}\nTitle: ${this.nav.title}\nPage responding: ${this.active && this.active.hung ? "NO — call browser_restart, or browser_navigate with action reload" : "yes"}\nViewport: ${e.width}×${e.height} @${e.dpr}x${e.mobile ? " mobile" : ""}${this.zoomNote(this.cur)}\nTabs: ${this.tabs.length} (active ${this.tabs.indexOf(this.active)})\nEditor windows connected: ${this.clients.size}\nPicks stored: ${this.picks.length}${this.sessionsNote()}`
         );
       }
     }

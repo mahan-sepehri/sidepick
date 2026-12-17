@@ -1542,6 +1542,7 @@
     const y = r.top + Math.min(r.height / 2, Math.max(1, r.height - 1));
     const hit = document.elementFromPoint(x, y);
     const covered = hit && hit !== el && !el.contains(hit) && !hit.contains(el);
+    located = el;
     return {
       x,
       y,
@@ -1550,6 +1551,64 @@
       label: clip(labelFor(el) || el.innerText || el.value || "", 60),
       covered: covered ? `${hit.tagName.toLowerCase()}${hit.className && typeof hit.className === "string" ? "." + hit.className.split(" ")[0] : ""}` : null,
     };
+  }
+
+  // ---------- where Claude's pointer really arrived ----------
+  // The engine sends Claude's mouse to a point of the page; the page says where
+  // the pointer arrived and what took the press. The two can differ: Chrome
+  // scales the input it is sent by the window's page zoom, and a mobile device
+  // size switches that zoom off inside the page.
+  let located = null; // the element locate() found last
+  let seen = null;
+  const POINTER_EVENTS = ["mousemove", "mouseout", "mousedown"];
+  function onPointer(e) {
+    if (!seen) return;
+    if (e.type === "mousemove") {
+      seen.move = { x: e.clientX, y: e.clientY };
+      return;
+    }
+    if (e.type === "mouseout") {
+      // The pointer left the page: a point that arrived outside of it.
+      if (!e.relatedTarget && (e.clientX < 0 || e.clientY < 0 || e.clientX >= innerWidth || e.clientY >= innerHeight)) seen.move = { x: e.clientX, y: e.clientY };
+      return;
+    }
+    if (seen.down) return;
+    const path = e.composedPath ? e.composedPath() : [];
+    const hit = path[0] && path[0].nodeType === 1 ? path[0] : e.target;
+    if (!hit || hit.nodeType !== 1) return;
+    const el = seen.el;
+    const tag = hit.tagName.toLowerCase();
+    const whole = hit === document.documentElement || hit === document.body;
+    seen.down = {
+      x: e.clientX,
+      y: e.clientY,
+      hit: tag + (hit.id ? "#" + hit.id : hit.className && typeof hit.className === "string" && hit.className.trim() ? "." + hit.className.trim().split(/\s+/)[0] : ""),
+      label: whole ? "" : clip(labelFor(hit) || hit.innerText || hit.value || "", 40),
+      toolbar: tag === "cb-browser-ui",
+      // The press is the target's when it reached the target, something inside
+      // it, or something it is inside of (as locate()'s own check has it).
+      onTarget: el ? hit === el || path.includes(el) || hit.contains(el) : null,
+    };
+  }
+  function watchPointer(forLocated) {
+    if (!seen) {
+      for (const t of POINTER_EVENTS) window.addEventListener(t, onPointer, true);
+    }
+    seen = { el: forLocated ? located : null, move: null, down: null };
+    return true;
+  }
+  // What was seen since watchPointer(); `done` ends the watch. A move is
+  // reported once, so the next one read is the next one made.
+  function pointerSeen(done) {
+    const s = seen;
+    if (!s) return null;
+    const out = { move: s.move, down: s.down };
+    s.move = null;
+    if (done) {
+      for (const t of POINTER_EVENTS) window.removeEventListener(t, onPointer, true);
+      seen = null;
+    }
+    return out;
   }
 
   // ---------- touch emulation (phone/tablet panes of the side-by-side view) ----------
@@ -1966,6 +2025,209 @@
     });
   }
 
+  // ---------- browser_verify: the layout around the element ----------
+  // An edit to one element can push, shrink or cover what is next to it. So a
+  // snapshot also holds the boxes of the element's parents up to <body> and, at
+  // each of those levels, of the children nearest to its branch. The engine
+  // compares two such lists (daemon/around.js). Boxes and a few flags only: no
+  // styles, no pictures, at most AROUND_MAX elements.
+  const AROUND_MAX = 60;
+  const AROUND_AFTER = 6; // per level: the children after the element's branch …
+  const AROUND_BEFORE = 4; // … and before it
+  const AROUND_SKIP = /^(script|style|noscript|template|meta|link|head|title|base|br|wbr|cb-browser-ui)$/;
+  const AROUND_TEXTY = /^(a|button|label|h[1-6]|p|li|summary|td|th|dt|dd|figcaption|span|strong|em|b|i|small|code|option|legend|caption)$/;
+  const tenth = v => Math.round(v * 10) / 10;
+
+  // `p "Northwind sends the invoice…"`, `section.features "Send"`, `nav#main`.
+  function aroundName(el) {
+    let s = shortTag(el);
+    if (!s.includes("#")) {
+      const c = (el.getAttribute("class") || "").trim().split(/\s+/)[0];
+      if (c && c.length <= 40) s += "." + c;
+    }
+    let t = "";
+    try {
+      t = !el.firstElementChild || AROUND_TEXTY.test(el.localName) ? nameOf(el, 36) : sectionName(el);
+    } catch {}
+    return t ? `${s} "${t}"` : s;
+  }
+
+  // Side by side: the two boxes share more than half of the lower one's height.
+  const sameRow = (a, b) => a.height > 0 && b.height > 0 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > Math.min(a.height, b.height) / 2;
+
+  // How many lines an element's own text takes ("t"), or how many rows its
+  // children make ("c"). null when it has neither, or too much to count.
+  function rowsOf(el) {
+    const nodes = el.childNodes;
+    let chars = 0;
+    if (nodes.length <= 40) for (const n of nodes) if (n.nodeType === 3 && n.nodeValue.trim()) chars += n.nodeValue.length;
+    if (chars) {
+      if (chars > 3000) return null;
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const rects = range.getClientRects();
+      if (rects.length > 400) return null;
+      const boxes = [...rects].filter(r => r.width > 0 && r.height > 0).sort((a, b) => a.top - b.top);
+      let lines = 0;
+      let bottom = -Infinity;
+      for (const r of boxes) {
+        if ((r.top + r.bottom) / 2 >= bottom) {
+          lines++;
+          bottom = r.bottom;
+        } else bottom = Math.max(bottom, r.bottom);
+      }
+      return lines ? { k: "t", n: lines } : null;
+    }
+    const kids = el.children;
+    if (kids.length < 2 || kids.length > 24) return null;
+    let rows = 0;
+    let shown = 0;
+    let prev = null;
+    for (const c of kids) {
+      if (AROUND_SKIP.test(c.localName)) continue;
+      const r = c.getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+      shown++;
+      if (!prev || !sameRow(prev, r)) rows++;
+      prev = r;
+    }
+    return shown > 1 ? { k: "c", n: rows, of: shown } : null;
+  }
+
+  // What is painted over an element, from five points of its box: 0 for
+  // nothing, null when that can't be told (off screen, inline, takes no
+  // pointer), else { by, n, of, solid }. Fixed and sticky layers are left out:
+  // what they cover changes with every scroll.
+  function coverOf(el, r, cs) {
+    if (r.width < 8 || r.height < 8 || cs.display === "inline" || cs.pointerEvents === "none" || cs.visibility !== "visible") return null;
+    const hits = new Map();
+    let of = 0;
+    for (const [fx, fy] of [[0.5, 0.5], [0.2, 0.2], [0.8, 0.2], [0.2, 0.8], [0.8, 0.8]]) {
+      const x = r.left + r.width * fx;
+      const y = r.top + r.height * fy;
+      if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;
+      of++;
+      const top = document.elementsFromPoint(x, y).find(e => e.localName !== "cb-browser-ui");
+      if (!top || top === el || el.contains(top) || top.contains(el)) continue;
+      // The layer that hides it: the nearest one with a background of its own.
+      let painter = /^(img|video|canvas|svg|iframe|picture|input|textarea|select)$/.test(top.localName) ? top : null;
+      let pinned = false;
+      for (let n = top; n && !n.contains(el); n = n.parentElement) {
+        const s = getComputedStyle(n);
+        if (s.position === "fixed" || s.position === "sticky") {
+          pinned = true;
+          break;
+        }
+        if (!painter && (s.backgroundImage !== "none" || !/^(rgba\(0, 0, 0, 0\)|transparent)$/.test(s.backgroundColor))) painter = n;
+      }
+      if (pinned) {
+        of--;
+        continue;
+      }
+      const by = painter || top;
+      const h = hits.get(by) || { n: 0, solid: !!painter };
+      h.n++;
+      hits.set(by, h);
+    }
+    if (of < 3) return null;
+    let best = null;
+    let n = 0;
+    for (const [by, h] of hits) {
+      n += h.n;
+      if (!best || h.n > best.h.n) best = { by, h };
+    }
+    return best ? { by: aroundName(best.by) + (hits.size > 1 ? ` and ${hits.size - 1} more` : ""), n, of, solid: best.h.solid } : 0;
+  }
+
+  function around(el) {
+    const root = document.documentElement;
+    const up = []; // the element, its parent, … <html>
+    for (let n = el; n && n.nodeType === 1; n = n.parentElement) up.push(n);
+    if (up.length < 3 || up[up.length - 1] !== root) return null; // <body> itself, or inside a shadow tree
+    // Per level: the scroll its box is shifted by (so a scrolled page or list
+    // is not a move), its styles, and its place in the page (child indexes).
+    const info = new Map();
+    let sx = 0;
+    let sy = 0;
+    let path = "";
+    for (let i = up.length - 1; i >= 0; i--) {
+      const n = up[i];
+      const cs = getComputedStyle(n);
+      if (cs.position === "fixed") sx = sy = 0;
+      if (i < up.length - 1) path += "/" + Array.prototype.indexOf.call(up[i + 1].children, n);
+      info.set(n, { sx, sy, cs, path, rect: null });
+      sx += n.scrollLeft;
+      sy += n.scrollTop;
+    }
+    const rectOf = p => {
+      const pi = info.get(p);
+      return pi.rect || (pi.rect = p.getBoundingClientRect());
+    };
+    const list = [];
+    const add = (n, rel, lvl, side, k) => {
+      const p = n.parentElement;
+      const pi = info.get(p);
+      const mine = info.get(n);
+      const cs = mine ? mine.cs : getComputedStyle(n);
+      const fixed = cs.position === "fixed";
+      const r = n.getBoundingClientRect();
+      const s = fixed ? [0, 0] : [pi.sx + p.scrollLeft, pi.sy + p.scrollTop];
+      const rec = { k, ref: refFor(n), tag: n.localName, name: aroundName(n), rel, lvl, b: [tenth(r.left + s[0]), tenth(r.top + s[1]), tenth(r.width), tenth(r.height)] };
+      if (side) rec.side = side;
+      if (s[0] || s[1]) rec.s = s;
+      if (fixed || cs.position === "sticky") rec.pin = 1;
+      const size = r.width > 0 && r.height > 0;
+      if (size) {
+        // How far it reaches out of its parent's box, per side (left, top,
+        // right, bottom). Not for a parent that clips or scrolls (`ex` below
+        // has that), nor for <body>, which is often shorter than its content.
+        const pcs = pi.cs;
+        const pr = rectOf(p);
+        if (!fixed && p !== document.body && p !== root && pcs.display !== "inline" && pr.width > 0 && pr.height > 0) {
+          const hx = pcs.overflowX === "visible";
+          const hy = pcs.overflowY === "visible";
+          rec.out = [hx ? tenth(Math.max(0, pr.left - r.left)) : null, hy ? tenth(Math.max(0, pr.top - r.top)) : null, hx ? tenth(Math.max(0, r.right - pr.right)) : null, hy ? tenth(Math.max(0, r.bottom - pr.bottom)) : null];
+        }
+        // Beside the child before it, or on a line of its own.
+        for (let q = n.previousElementSibling, i = 0; q && i < 6; q = q.previousElementSibling, i++) {
+          if (AROUND_SKIP.test(q.localName)) continue;
+          const qr = q.getBoundingClientRect();
+          if (!qr.width || !qr.height) continue;
+          rec.join = sameRow(qr, r);
+          if (rec.join) rec.pv = aroundName(q);
+          break;
+        }
+        const rows = rowsOf(n);
+        if (rows) rec.rows = rows;
+        if (rel !== "anc") rec.cover = coverOf(n, r, cs);
+      }
+      if (mine && (cs.overflowX !== "visible" || cs.overflowY !== "visible")) {
+        rec.ov = [cs.overflowX, cs.overflowY];
+        rec.ex = [n.scrollWidth - n.clientWidth, n.scrollHeight - n.clientHeight];
+      }
+      list.push(rec);
+    };
+    add(el, "self", 0, 0, info.get(el).path);
+    for (let lvl = 0; lvl < up.length - 2 && list.length < AROUND_MAX; lvl++) {
+      const branch = up[lvl];
+      const parent = up[lvl + 1];
+      const kids = parent.children;
+      const at = Array.prototype.indexOf.call(kids, branch);
+      const base = info.get(parent).path;
+      for (const [step, max] of [[1, AROUND_AFTER], [-1, AROUND_BEFORE]]) {
+        for (let i = at + step, n = 0, seen = 0; i >= 0 && i < kids.length && n < max && seen < 30 && list.length < AROUND_MAX; i += step, seen++) {
+          const c = kids[i];
+          if (AROUND_SKIP.test(c.localName)) continue;
+          add(c, "sib", lvl, step, base + "/" + i);
+          const b = list[list.length - 1].b;
+          if (b[2] > 0 && b[3] > 0) n++; // hidden ones are kept, so that one that shows up is known, but don't use up the places
+        }
+      }
+      if (parent !== document.body && parent !== root && list.length < AROUND_MAX) add(parent, "anc", lvl + 1, 0, base);
+    }
+    return { doc: Math.round(performance.timeOrigin), page: { sw: root.scrollWidth, cw: root.clientWidth }, list };
+  }
+
   // What verify compares: identity, box, text, classes, computed styles.
   function verifySnap(spec, fp, scrollIn) {
     let el = findEl(spec);
@@ -1992,8 +2254,13 @@
     try {
       hovered = el.matches(":hover");
     } catch {}
+    let near = null;
+    try {
+      near = around(el);
+    } catch {}
     return {
       found: true,
+      around: near,
       how,
       ref: refFor(el),
       selector: cssPath(el),
@@ -2014,7 +2281,7 @@
     };
   }
 
-  window.__cb = { react, describeMarks, syncScroll, setResolvedSrc, setPick, snapshot, locate, resolve, refFor, setValue, buildReport, findEl, inspect, stateSnapshot, stateDiff, finishTransitions, reactHandlers, roleOf, nameOf, verifySnap, domQuiet, devOverlay, isPicking: () => picking };
+  window.__cb = { react, describeMarks, syncScroll, setResolvedSrc, setPick, snapshot, locate, watchPointer, pointerSeen, resolve, refFor, setValue, buildReport, findEl, inspect, stateSnapshot, stateDiff, finishTransitions, reactHandlers, roleOf, nameOf, verifySnap, domQuiet, devOverlay, isPicking: () => picking };
   let isTop = false;
   try {
     isTop = window.top === window;

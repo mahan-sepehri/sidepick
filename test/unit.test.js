@@ -609,3 +609,169 @@ test("the MCP server registers itself as taking the Cursor caller out", () => {
   assert.deepStrictEqual(fs.readdirSync(dir), []);
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+// ---------- browser_verify: the layout around the element ----------
+
+const { aroundDiff, textLines } = require("../daemon/around.js");
+
+// One recorded element, as around() in inpage.js gives it. k is its place in
+// the page (child indexes from <html>), b its box [x, y, width, height].
+const near = (k, name, rel, lvl, b, more = {}) => ({ k, ref: "e" + k, tag: name.split(/[.# ]/)[0], name, rel, lvl, b, ...more });
+
+// A page like ~/Downloads/northwind-site: a headline and a paragraph in a hero
+// of a fixed height, three cards under it.
+function heroPage(headline) {
+  const big = headline === 56;
+  const push = big ? 79 : 0;
+  return {
+    doc: 1,
+    page: { sw: 1440, cw: 1440 },
+    list: [
+      near("/1/1/0/0", 'h1 "Invoices that pay themselves."', "self", 0, [376, 118, 688, big ? 123 : 44], { out: [0, 0, 0, 0], rows: { k: "t", n: big ? 2 : 1 }, cover: 0 }),
+      near("/1/1/0/1", 'p "Northwind sends the invoice, chases …"', "sib", 0, [376, 174 + push, 688, 54], { side: 1, out: [0, 0, 0, big ? 45 : 0], join: false, rows: { k: "t", n: 2 }, cover: big ? { by: 'article.card "Send" and 2 more', n: 4, of: 5, solid: true } : 0 }),
+      near("/1/1/0", 'section.hero "Invoices that pay themselves."', "anc", 1, [360, 62, 720, 200], { out: [0, 0, 0, 0] }),
+      near("/1/1/1", 'section.features "Send"', "sib", 1, [360, 262, 720, 171], { side: 1, out: [0, 0, 0, 0], join: false, cover: 0 }),
+      near("/1/1", 'main "Invoices that pay themselves."', "anc", 2, [0, 62, 1440, 371]),
+      near("/1/2", "footer.site-footer", "sib", 2, [360, 433, 720, 81], { side: 1, join: false, cover: 0 }),
+      near("/1/0", "header.site-header", "sib", 2, [0, 0, 1440, 62], { side: -1, cover: 0 }),
+    ],
+  };
+}
+
+// The same page's header: logo, nav and a button in a wrapping flex row.
+function headerPage(wrapped) {
+  const d = wrapped ? 51 : 0;
+  return {
+    doc: 1,
+    page: { sw: 1440, cw: 1440 },
+    list: [
+      near("/1/0/0/2", 'a.cta "Get started"', "self", 0, wrapped ? [913, 49, 151, 49] : [960, 14, 104, 33], { out: [0, 0, 0, 0], join: !wrapped, ...(wrapped ? {} : { pv: "nav.nav" }), rows: { k: "t", n: 1 }, cover: 0 }),
+      near("/1/0/0/1", "nav.nav", "sib", 0, [487, wrapped ? 15 : 20, 377, 22], { side: -1, out: [0, 0, 0, 0], join: true, pv: 'a.logo "Northwind"', rows: { k: "c", n: 1, of: 6 }, cover: 0 }),
+      near("/1/0/0/0", 'a.logo "Northwind"', "sib", 0, [376, wrapped ? 14 : 19, 87, 23], { side: -1, out: [0, 0, 0, 0], rows: { k: "t", n: 1 }, cover: 0 }),
+      near("/1/0/0", "div.bar", "anc", 1, [360, 0, 720, 61 + d], { out: [0, 0, 0, 0], rows: { k: "c", n: wrapped ? 2 : 1, of: 3 } }),
+      near("/1/1", 'main "Invoices that pay themselves."', "sib", 2, [0, 62 + d, 1440, 371], { side: 1, join: false, cover: 0 }),
+      near("/1/2", "footer.site-footer", "sib", 2, [360, 433 + d, 720, 81], { side: 1, join: false, cover: 0 }),
+      near("/1/0", "header.site-header", "anc", 2, [0, 0, 1440, 62 + d]),
+    ],
+  };
+}
+
+test("verify: an edit that changes nothing around the element adds no lines", () => {
+  assert.deepStrictEqual(aroundDiff(heroPage(40), heroPage(40)), []);
+  // Less than a pixel is layout rounding.
+  const jitter = heroPage(40);
+  for (const r of jitter.list) r.b = r.b.map(v => v + 0.4);
+  assert.deepStrictEqual(aroundDiff(heroPage(40), jitter), []);
+  // A "before" from an engine that did not record the neighbours yet.
+  assert.deepStrictEqual(aroundDiff(undefined, heroPage(56)), []);
+  assert.deepStrictEqual(aroundDiff(heroPage(40), null), []);
+});
+
+test("verify: a neighbour pushed out of its parent, into the next section and under it", () => {
+  assert.deepStrictEqual(aroundDiff(heroPage(40), heroPage(56)), [
+    '✗ p "Northwind sends the invoice, chases …" (next to it): moved 79 px down; now sticks out of section.hero by 45 px at the bottom; now overlaps section.features "Send" by 45 px; now mostly hidden under article.card "Send" and 2 more',
+  ]);
+  // The fix shows too, and is not marked as a problem.
+  assert.deepStrictEqual(aroundDiff(heroPage(56), heroPage(40)), [
+    'p "Northwind sends the invoice, chases …" (next to it): moved 79 px up; back inside section.hero; no longer overlaps section.features "Send"; no longer hidden under article.card "Send" and 2 more',
+  ]);
+});
+
+test("verify: the element wraps onto a new line and pushes the page down", () => {
+  assert.deepStrictEqual(aroundDiff(headerPage(false), headerPage(true)), [
+    "This element: wrapped onto a new line (it was beside nav.nav)",
+    'nav.nav, a.logo "Northwind" (next to it): moved 5 px up',
+    "div.bar (its parent): 51 px taller (720×61 → 720×112); its children now make 2 rows (was 1)",
+    'main "Invoices that pay themselves.", footer.site-footer (after it): moved 51 px down',
+    "header.site-header (contains it): 51 px taller (1440×62 → 1440×113)",
+  ]);
+  assert.strictEqual(aroundDiff(headerPage(true), headerPage(false))[0], "This element: now on one line with nav.nav");
+});
+
+test("verify: after a reload the neighbours are found by their place in the page", () => {
+  const after = heroPage(56);
+  after.doc = 2;
+  // Refs start again in a new document: the same ref is another element now.
+  const refs = after.list.map(r => r.ref);
+  after.list.forEach((r, i) => (r.ref = refs[(i + 3) % refs.length]));
+  assert.match(aroundDiff(heroPage(40), after)[0], /^✗ p "Northwind sends .* moved 79 px down; now sticks out of section\.hero by 45 px/);
+  assert.strictEqual(aroundDiff(heroPage(40), after).length, 1);
+  // The checked element is somewhere else in the page now: nothing to compare.
+  const moved = heroPage(56);
+  moved.doc = 2;
+  moved.list.forEach(r => (r.k = "/1/4" + r.k.slice(4)));
+  assert.deepStrictEqual(aroundDiff(heroPage(40), moved), []);
+});
+
+test("verify: scrolling and sticky elements are not reported as moves or overlaps", () => {
+  const before = heroPage(40);
+  const after = heroPage(40);
+  // A sticky header follows the scroll, and a fixed one stays while the rest scrolls under it.
+  const header = after.list.find(r => r.name === "header.site-header");
+  header.pin = 1;
+  header.b = [0, 300, 1440, 62];
+  before.list.find(r => r.name === "header.site-header").pin = 1;
+  assert.deepStrictEqual(aroundDiff(before, after), []);
+  // A list scrolled by 100 px between the two: its rows are where they were (b
+  // has the scroll taken out), though on screen they now lie over the title above.
+  const list = scrolled => ({
+    doc: 1,
+    page: { sw: 800, cw: 800 },
+    list: [
+      near("/1/1/0", 'li "One"', "self", 0, [0, 100, 300, 40], { s: [0, scrolled], cover: 0 }),
+      near("/1/1/1", 'li "Two"', "sib", 0, [0, 140, 300, 40], { side: 1, s: [0, scrolled], cover: 0 }),
+      near("/1/1", "ul.rows", "anc", 1, [0, 100, 300, 200], { ov: ["hidden", "auto"], ex: [0, 400] }),
+      near("/1/0", 'h2 "Rows"', "sib", 1, [0, 40, 300, 60], { side: -1, cover: 0 }),
+    ],
+  });
+  assert.deepStrictEqual(aroundDiff(list(0), list(100)), []);
+});
+
+test("verify: content that no longer fits a parent that clips or scrolls", () => {
+  const card = (content, overflow) => ({
+    doc: 1,
+    page: { sw: 800, cw: 800 },
+    list: [
+      near("/1/0/0", 'p "Long text"', "self", 0, [20, 20, 260, content], { cover: 0 }),
+      near("/1/0", "div.card", "anc", 1, [0, 0, 300, 120], { ov: ["visible", overflow], ex: [0, Math.max(0, content + 40 - 120)] }),
+      near("/1/1", "div.next", "sib", 1, [0, 120, 300, 80], { side: 1, cover: 0 }),
+    ],
+  });
+  // Cut off, and not an overlap with what follows: the parent keeps it in.
+  assert.deepStrictEqual(aroundDiff(card(60, "hidden"), card(140, "hidden")), ["✗ div.card (its parent): now cuts off 60 px of its content at the bottom"]);
+  assert.deepStrictEqual(aroundDiff(card(60, "auto"), card(140, "auto")), ["div.card (its parent): now scrolls up and down: its content is 60 px taller than it"]);
+  assert.deepStrictEqual(aroundDiff(card(140, "hidden"), card(60, "hidden")), ["div.card (its parent): its content fits again (height)"]);
+});
+
+test("verify: the page starting to scroll sideways is said first", () => {
+  const wide = heroPage(40);
+  wide.page = { sw: 1480, cw: 1440 };
+  assert.deepStrictEqual(aroundDiff(heroPage(40), wide), ["✗ The page now scrolls sideways: its content is 40 px wider than the window."]);
+  assert.deepStrictEqual(aroundDiff(wide, heroPage(40)), ["The page no longer scrolls sideways."]);
+});
+
+test("verify: the list of changes around an element is capped", () => {
+  const rows = shift => ({
+    doc: 1,
+    page: { sw: 800, cw: 800 },
+    list: [
+      near("/1/0/0", 'li "First"', "self", 0, [0, 0, 300, 40], { cover: 0 }),
+      // Every row moves by another amount, so none of them share a line.
+      ...Array.from({ length: 12 }, (_, i) => near(`/1/0/${i + 1}`, `li "Row ${i + 1}"`, "sib", 0, [0, 40 * (i + 1) + shift * (i + 1), 300, 40], { side: 1, cover: 0 })),
+    ],
+  });
+  const lines = aroundDiff(rows(0), rows(3));
+  assert.strictEqual(lines.length, 9);
+  assert.strictEqual(lines[0], 'li "Row 1" (next to it): moved 3 px down');
+  assert.strictEqual(lines[8], "… and 4 more around it changed");
+  // Moved by the same amount, they are one line.
+  const same = rows(0);
+  same.list.slice(1).forEach(r => (r.b[1] += 20));
+  assert.deepStrictEqual(aroundDiff(rows(0), same), ['li "Row 1", li "Row 2", li "Row 3", li "Row 4" and 8 more (next to it): moved 20 px down']);
+});
+
+test("verify: the element's own text taking more lines is part of its changes", () => {
+  assert.strictEqual(textLines(heroPage(40), heroPage(56)), "lines of text: 1 → 2");
+  assert.strictEqual(textLines(heroPage(40), heroPage(40)), "");
+  assert.strictEqual(textLines(undefined, heroPage(56)), "");
+});

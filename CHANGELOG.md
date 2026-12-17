@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.40.0
+
+- **`browser_verify` says what an edit did to the layout around the element.** It used to compare only the element it was given. An edit that left that element in place but pushed the paragraph under it out of its section, and under the cards below, came back as fine. Every check now also compares the element's neighbours and parents with how they were, and adds a part called **Changed around it**: what moved and by how much, what changed size or wrapped onto a new line, and, marked ✗, what now sticks out of its parent, is cut off, overlaps another element or is hidden under one. A page that starts to scroll sideways is said too.
+- That part is a few lines of text, eight at most, with no extra pictures. Elements that moved in the same way share a line. Nothing around the element changed: no such part. Scrolling between two checks is not a move, and after a fix the next check says what is back in place.
+- The element's own changes now include how many lines its text takes (`lines of text: 1 → 2`).
+- **Page zoom.** Sidepick now works with the browser window zoomed in or out (Cmd or Ctrl with + and −, which Chrome remembers per site). A fixed viewport size is that many CSS px again: at 80% zoom a 1280 px desktop size used to give a page 1600 px wide. This holds for the size sweep and the screenshots per device size too.
+- On a phone or tablet size in a zoomed window, clicks, hovers and typing went to the wrong point. The engine now checks where its pointer arrives and corrects for it before it presses anything.
+- `browser_scroll` scrolls the distance it is asked for at any zoom.
+- `browser_viewport` and `browser_status` give the screen's own pixel ratio, not that times the zoom, and name the zoom when it is not 100%. When you change the zoom while a fixed size is set, the size is set again for the new zoom and the agent's next tool result says so.
+- **`browser_click` reports what took the click.** A click that arrived somewhere else, or on Sidepick's own toolbar, is an error that names what was clicked, not a "Clicked". When an element on top of the target took the click, the result warns and names it. A click at a point says which element it landed on.
+
 ## 0.39.0
 
 - **Subagents get browser tabs of their own.** When Claude Code, Codex or Cursor's agent runs subagents at the same time, each one works in a background tab of its own: never in the tab you watch, never in another subagent's. Before, a chat's subagents all shared the chat's tab and got in each other's way.

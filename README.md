@@ -165,7 +165,7 @@ Then just say *"make this stand out more"*. Your agent edits the right file with
 
 ### ✅ Your agent verifies its own changes
 
-`browser_verify` closes the loop: it waits for your dev server's hot reload (Vite, webpack, Next.js), lets the page settle, then reports the build error or overlay if there is one, finds the picked element again and diffs its **size, position, text, classes and computed styles**, attaches **before/after** pictures, and lists console errors and failed requests that appeared since the change.
+`browser_verify` closes the loop: it waits for your dev server's hot reload (Vite, webpack, Next.js), lets the page settle, then reports the build error or overlay if there is one, finds the picked element again and diffs its **size, position, text, classes and computed styles**, attaches **before/after** pictures, says what the edit did **around it** (a neighbour pushed down, a header that wraps, text that now overlaps the next section or sticks out of its parent), and lists console errors and failed requests that appeared since the change.
 
 ### 📱 Side by side: mobile, tablet, desktop at once
 

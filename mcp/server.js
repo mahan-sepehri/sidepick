@@ -373,6 +373,7 @@ server.registerTool(
     description:
       "Check a code change in the browser in one call. Waits for the dev server's hot update or reload to reach the page (Vite, webpack, Next.js), then reports: " +
       "build errors and error overlays; the element (a pick, or ref/selector/text) found again, with what changed in its size, position, text, classes and computed styles since the pick or the last verify, plus before/after pictures of it; " +
+      "what the change did to the layout around it (\"Changed around it\": neighbours and parents that moved, changed size or wrapped, and with ✗ what now sticks out of its parent, is cut off, overlaps something or is hidden under it; no such part means nothing around it changed); " +
       "and console errors, exceptions and failed requests since the change. Without an element it returns a screenshot of the page instead. " +
       "Call it right after the edit; each call becomes the 'before' of the next.",
     inputSchema: {
